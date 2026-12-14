@@ -34,7 +34,7 @@ export const PIP_TOURS = {
     steps: [
       { mood: "normal", text: "First lesson: a class is the blueprint. An object is a real thing made from it." },
       { target: ".lesson-grid", mood: "thinking", text: "Compare these two cards. Same shape, but one describes and the other has actual values." },
-      { target: ".scenario-section", mood: "normal", text: "Scroll down for scenarios that show one class turning into many objects." },
+      { target: ".scenario-section", mood: "normal", text: "Scroll down for scenarios that show one class turning into many objects. Press the method buttons to make each object do something!" },
       { target: ".lesson-breadcrumb", mood: "happy", text: "Lost? This trail takes you back to all topics. The links at the bottom go to the next one." },
     ],
   },
@@ -43,8 +43,11 @@ export const PIP_TOURS = {
     title: "Class Construction",
     steps: [
       { mood: "normal", text: "A class box has three parts: the name, the attributes, and the methods." },
-      { target: ".cc-workspace", mood: "happy", text: "Drag each piece into the right part of the Student class." },
+      { target: ".cc-story", mood: "normal", text: "Read the scenario. It tells you which class you are building." },
+      { target: ".cc-workspace", mood: "happy", text: "Drag each piece into the right part of the class box. Every piece you place adds a part to the object beside it. Build the class correctly and it comes to life!" },
       { target: ".cc-actions", mood: "thinking", text: "When you're done, check your answers. I'll give you a hint for anything in the wrong spot." },
+      { target: ".cc-another-scenario", mood: "normal", text: "There are five classes to build. This button takes you to the next one." },
+      { target: ".cc-explain", mood: "thinking", text: "Stuck? This guide explains each part of a class box. Point at the Teacher box to see what goes where." },
     ],
   },
 
@@ -53,8 +56,10 @@ export const PIP_TOURS = {
     steps: [
       { mood: "normal", text: "Classes don't live alone. They connect to each other!" },
       { target: ".relationships-grid", mood: "thinking", text: "Four kinds of lines: association, inheritance, aggregation, and composition. Look closely at the arrowheads and diamonds." },
+      { target: ".decision-steps", mood: "thinking", text: "Not sure which line to use? Ask these questions in order. The first yes wins." },
       { target: ".multiplicity-table-wrap", mood: "normal", text: "Multiplicity says how many. 1, 0..1, 1..* and so on, written at each end of a line." },
-      { target: ".relationships-example", mood: "happy", text: "Now try it yourself. Place a connector in the example and I'll tell you if it fits." },
+      { target: ".mult-playground", mood: "happy", text: "Play with it! Add and remove players to see which numbers each multiplicity allows." },
+      { target: ".relationships-example", mood: "happy", text: "Now try it yourself. Place a connector, and once it's right you'll see the classes as real things. Try deleting the whole!" },
     ],
   },
 
@@ -63,7 +68,8 @@ export const PIP_TOURS = {
     steps: [
       { mood: "normal", text: "The four pillars hold up all of object-oriented design." },
       { target: ".four-oop-grid", mood: "thinking", text: "Encapsulation, abstraction, inheritance, polymorphism. Each card shows how it looks in a diagram." },
-      { target: ".four-oop-example", mood: "happy", text: "In the example, pick a pillar and watch where it appears in the diagram." },
+      { target: ".pillar-playground", mood: "happy", text: "Now play! Each pillar has a little demo. Try to break into the bank account, peek under the car's hood, or make all the animals talk at once." },
+      { target: ".four-oop-scenario", mood: "thinking", text: "Then pick a pillar in the example scenario and watch where it appears in the diagram." },
       { mood: "surprised", text: "After this lesson you're ready for Skill Development. Hoo!" },
     ],
   },

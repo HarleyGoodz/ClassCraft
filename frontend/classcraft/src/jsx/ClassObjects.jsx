@@ -2,7 +2,8 @@
  * ClassObjects.jsx: the Classes and Objects lesson (/learn-basics/classes-objects).
  * Purpose: teaches the difference between a class (blueprint) and an object (real instance).
  * What it does: explains both with code samples, then shows example scenarios of a class
- * diagram and the objects made from it.
+ * diagram and the objects made from it. Each object is drawn as an actual thing, and its
+ * method buttons change only that object's values.
  */
 import { SCENARIOS } from "../questionBank/classObjects.jsx";
 import { useEffect, useState } from "react";
@@ -12,6 +13,8 @@ import "../css/class_objects.css";
 import "../css/class_objects_scenarios.css";
 import "../css/lesson_path_header.css";
 import TopicPager from "../components/TopicPager";
+import LiveObject from "../components/LiveObject";
+import AnotherScenarioButton from "../components/AnotherScenarioButton";
 
 /*
   Plain-English meaning of each data type used in the scenarios.
@@ -33,9 +36,6 @@ const TYPE_MEANINGS = {
 
 const attributeLine = (a) => `- ${a.name}: ${a.type}`;
 const methodLine = (m) => `+ ${m.name}(${m.params}): ${m.returns}`;
-// Text values are shown in quotes, numbers and true/false are not.
-const formatValue = (attr, value) =>
-  attr.type === "String" ? `"${value}"` : value;
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", end: true },
@@ -85,6 +85,7 @@ export default function ClassObjects() {
   const navigate = useNavigate();
   const [username, setUsername] = useState("User");
   const [scenarioIndex, setScenarioIndex] = useState(0);
+  const [seenScenarios, setSeenScenarios] = useState(() => new Set([0]));
 
   useEffect(() => {
     async function loadUser() {
@@ -109,9 +110,16 @@ export default function ClassObjects() {
   const methodWithParams =
     scenario.methods.find((m) => m.params) || scenario.methods[0];
 
-  function showAnotherScenario() {
-    setScenarioIndex((i) => (i + 1) % SCENARIOS.length);
+  function goToScenario(index) {
+    setScenarioIndex(index);
+    setSeenScenarios((seen) => new Set(seen).add(index));
   }
+
+  function showAnotherScenario() {
+    goToScenario((scenarioIndex + 1) % SCENARIOS.length);
+  }
+
+  const unseenCount = SCENARIOS.length - seenScenarios.size;
 
   return (
     <div className="app-shell">
@@ -195,7 +203,7 @@ john.id = "2024-001";`}
 
         {/* ===== Another scenario ===== */}
         <section className="scenario-section" aria-labelledby="scenario-title">
-          <div className="scenario-top">
+          <div className="scenario-top lesson-section-top">
             <div>
               <h2 id="scenario-title">See it in another scenario</h2>
               <p className="scenario-intro">
@@ -203,9 +211,6 @@ john.id = "2024-001";`}
                 things made from it.
               </p>
             </div>
-            <span className="scenario-counter">
-              Scenario {scenarioIndex + 1} of {SCENARIOS.length}
-            </span>
           </div>
 
           <div className="scenario-body" aria-live="polite">
@@ -239,39 +244,38 @@ john.id = "2024-001";`}
               <span className="scenario-arrow-icon">→</span>
             </div>
 
-            {/* Objects (real things) */}
-            <div className="scenario-objects">
-              {scenario.objects.map((obj) => (
-                <div
-                  key={obj.name}
-                  className="scenario-card scenario-card--object"
-                >
-                  <span className="scenario-tag">Object (real thing)</span>
-                  <h3>{obj.name}</h3>
-                  <ul>
-                    {scenario.attributes.map((attr, i) => (
-                      <li key={attr.name}>
-                        <code>{attr.name}</code> ={" "}
-                        <strong>{formatValue(attr, obj.values[i])}</strong>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+            {/* Objects (real things), stamped out of the blueprint */}
+            <div className="scenario-objects" key={scenarioIndex}>
+              {scenario.objects.map((obj, objIndex) => (
+                <LiveObject
+                  key={`${scenarioIndex}-${obj.name}`}
+                  scenario={scenario}
+                  obj={obj}
+                  variant={objIndex}
+                  className="object-stamp"
+                  style={{ animationDelay: `${0.15 + objIndex * 0.25}s` }}
+                />
               ))}
             </div>
           </div>
           <p className="scenario-explain">{scenario.explain}</p>
+          <p className="object-try-hint">
+            Try pressing a method button under an object. Only that object changes: the other
+            object made from the same class keeps its own values.
+          </p>
 
-          <button
-            type="button"
-            className="next-button"
-            onClick={showAnotherScenario}
-          >
-            Show another scenario
-          </button>
+          <AnotherScenarioButton onClick={showAnotherScenario} />
         </section>
 
-        <TopicPager current="classes-objects" />
+        <TopicPager
+          current="classes-objects"
+          complete={unseenCount === 0}
+          confirmNext={
+            unseenCount > 0
+              ? `You have seen ${seenScenarios.size} of ${SCENARIOS.length} scenarios. Press "Show another scenario" to see ${unseenCount === 1 ? "the last one" : `the other ${unseenCount}`}, or move on anyway since this is just practice.`
+              : ""
+          }
+        />
       </main>
     </div>
   );

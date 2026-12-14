@@ -179,6 +179,80 @@ export function PillarDiagram({ type }) {
   );
 }
 
+// Small padlock drawn next to a private attribute.
+function Padlock({ x, y }) {
+  return (
+    <g className="annot-lock" transform={`translate(${x} ${y})`}>
+      <path d="M2 6 V3.5 a4 4 0 0 1 8 0 V6" />
+      <rect x="0" y="6" width="12" height="9" rx="1.5" />
+    </g>
+  );
+}
+
+// Strips the sign, type and description: "- title: String" -> "title", "+ open() plays video" -> "open()"
+const memberName = (text) => text.replace(/^[-+#~]\s*/, "").split(/[:\s]/)[0];
+
+// Extra drawing that explains the selected pillar, placed in the empty space around the classes.
+function PillarAnnotation({ scenario, selectedPillar }) {
+  if (selectedPillar === "Encapsulation") {
+    return (
+      <g className="pillar-annot">
+        {scenario.attributes.map((attribute, i) => (
+          <Padlock key={attribute} x={404} y={y0Attr(i) - 12} />
+        ))}
+        <path className="annot-pointer" d="M432 96 L452 96" />
+        <text className="annot-text" x="458" y="86">Private data:</text>
+        <text className="annot-text" x="458" y="102">only this class&apos;s</text>
+        <text className="annot-text" x="458" y="118">methods can change it</text>
+      </g>
+    );
+  }
+  if (selectedPillar === "Abstraction") {
+    return (
+      <g className="pillar-annot">
+        <path className="annot-pointer" d="M432 160 L452 160" />
+        <text className="annot-text" x="458" y="150">What it can do,</text>
+        <text className="annot-text" x="458" y="166">not how it does it</text>
+        <path className="annot-pointer" d="M188 22 L168 22" />
+        <text className="annot-text annot-text--end" x="162" y="18">«abstract»: you never</text>
+        <text className="annot-text annot-text--end" x="162" y="34">make one directly</text>
+      </g>
+    );
+  }
+  if (selectedPillar === "Inheritance") {
+    const inherited = [...scenario.attributes, ...scenario.parentMethods].map(memberName);
+    return (
+      <g className="pillar-annot">
+        <path className="annot-flow" d="M130 255 V235 H310 V214" />
+        <path className="annot-flow" d="M490 255 V235 H310 V214" />
+        <text className="annot-text annot-text--middle annot-text--strong" x="310" y="272">Both children get:</text>
+        {inherited.map((name, i) => (
+          <text key={name} className="annot-text annot-text--middle" x="310" y={290 + i * 15}>
+            {name}
+          </text>
+        ))}
+      </g>
+    );
+  }
+  if (selectedPillar === "Polymorphism") {
+    const call = memberName(scenario.childOneMethod);
+    return (
+      <g className="pillar-annot">
+        <text className="annot-text annot-text--middle" x="310" y="274">same call,</text>
+        <text className="annot-text annot-text--middle" x="310" y="289">different result</text>
+        <rect className="annot-pill" x="262" y="303" width="96" height="26" rx="13" />
+        <text className="annot-text annot-text--middle annot-text--strong" x="310" y="321">{call}</text>
+        <path className="annot-flow" d="M262 316 H232" />
+        <path className="annot-flow" d="M358 316 H388" />
+      </g>
+    );
+  }
+  return null;
+}
+
+// y of the n-th attribute line in the parent class (matches UmlClass's layout).
+const y0Attr = (i) => 12 + 58 + 24 + i * 25;
+
 export function ScenarioDiagram({ scenario, selectedPillar }) {
   const childrenHighlighted = ["Inheritance", "Polymorphism"].includes(
     selectedPillar,
@@ -253,6 +327,7 @@ export function ScenarioDiagram({ scenario, selectedPillar }) {
         highlighted={selectedPillar === "Inheritance"}
         highlightMethods={selectedPillar === "Polymorphism"}
       />
+      <PillarAnnotation key={selectedPillar} scenario={scenario} selectedPillar={selectedPillar} />
     </svg>
   );
 }

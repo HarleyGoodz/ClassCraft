@@ -17,6 +17,42 @@ const TIER_COLORS = {
 
 // 24×24 line icons, drawn in the tier colour.
 const ICONS = {
+  // Learn the Basics lesson badges
+  blueprint: (
+    <>
+      <rect x="3" y="4" width="13" height="16" />
+      <path d="M3 9h13M3 14h13M8 4v16" />
+      <path d="M19 8l2.5 2.5L19 13M16 10.5h5.5" />
+    </>
+  ),
+  hammer: (
+    <>
+      <path d="M14 3l7 7-2.5 2.5-7-7z" />
+      <path d="M12.8 8.2 3.5 17.5a1.8 1.8 0 0 0 2.5 2.5l9.3-9.3" />
+    </>
+  ),
+  nodes: (
+    <>
+      <rect x="2" y="3" width="8" height="6" />
+      <rect x="14" y="15" width="8" height="6" />
+      <path d="M6 9v9h8" />
+      <path d="M6 13l-2 2 2 2 2-2z" />
+    </>
+  ),
+  temple: (
+    <>
+      <path d="M2 8 12 3l10 5z" />
+      <path d="M5 10v8M10 10v8M14 10v8M19 10v8" />
+      <path d="M3 21h18M3 18.5h18" />
+    </>
+  ),
+  cap: (
+    <>
+      <path d="M1 9l11-5 11 5-11 5z" />
+      <path d="M6 11.5V17c3 2.5 9 2.5 12 0v-5.5" />
+      <path d="M21 10v6" />
+    </>
+  ),
   book: (
     <>
       <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z" />
