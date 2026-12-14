@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../utils/supabase";
 import AuthFieldHint from "../components/AuthFieldHint";
+import { emailHasAccount } from "../utils/emailCheck";
 import "../App.css";
 
 export default function ForgotPassword() {
@@ -10,11 +11,21 @@ export default function ForgotPassword() {
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [emailHint, setEmailHint] = useState("");
+  const [noAccount, setNoAccount] = useState(false);
 
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    setNoAccount(false);
     setLoading(true);
+
+    // Check there's an account first. If the check can't run, send the link anyway.
+    const hasAccount = await emailHasAccount(email.trim());
+    if (hasAccount === false) {
+      setLoading(false);
+      setNoAccount(true);
+      return;
+    }
 
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(
       email.trim(),
@@ -39,8 +50,8 @@ export default function ForgotPassword() {
 
         {sent ? (
           <p>
-            If an account exists for <strong>{email.trim()}</strong>, a password
-            reset link has been sent. Check your inbox and spam folder.
+            We sent a password reset link to <strong>{email.trim()}</strong>. Check your
+            inbox and spam folder.
           </p>
         ) : (
           <>
@@ -63,6 +74,7 @@ export default function ForgotPassword() {
                 }}
                 onChange={(event) => {
                   setEmail(event.target.value);
+                  setNoAccount(false);
                   if (emailHint) {
                     setEmailHint(!event.currentTarget.value.trim()
                       ? "Please enter your email address."
@@ -86,6 +98,13 @@ export default function ForgotPassword() {
                 <AuthFieldHint id="forgot-email-hint" title="Email check">{emailHint}</AuthFieldHint>
               )}
             </div>
+
+            {noAccount && (
+              <p className="simple-auth-error" role="alert">
+                No account found for <strong>{email.trim()}</strong>. Check the spelling, or{" "}
+                <Link to="/register">create an account</Link>.
+              </p>
+            )}
 
             {error && <p className="simple-auth-error">{error}</p>}
 

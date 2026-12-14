@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Navigate, Outlet } from "react-router-dom";
-import { supabase } from "../utils/supabase";
+import { cameFromRecoveryLink, supabase } from "../utils/supabase";
 import { getUserHomePath } from "../utils/authRoles";
 import { useLocation } from "react-router-dom";
 
@@ -26,6 +26,8 @@ export default function RequireAccountSetup() {
     };
   }, []);
 
+  // A password reset link that landed on an app page goes to Reset password first.
+  if (cameFromRecoveryLink()) return <Navigate to="/reset-password" replace />;
   if (status === "checking") return null;
   if (status === "incomplete") return <Navigate to="/complete-signup" replace />;
   // Admins stay inside the /admin pages; learners can't open them.
