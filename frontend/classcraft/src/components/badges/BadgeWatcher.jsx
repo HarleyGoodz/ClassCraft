@@ -15,6 +15,7 @@ import {
   BADGES_BY_ID,
   getAwardedBadges,
   getBadgeStatuses,
+  getCompletedLessons,
   getOpenedLessons,
   markLessonOpened,
   PROGRESS_CHANGED_EVENT,
@@ -57,7 +58,11 @@ export default function BadgeWatcher() {
     if (!userId) return undefined;
 
     function check() {
-      const statuses = getBadgeStatuses(getCachedLearningAttempts(userId), getOpenedLessons(userId));
+      const statuses = getBadgeStatuses(
+        getCachedLearningAttempts(userId),
+        getOpenedLessons(userId),
+        getCompletedLessons(userId),
+      );
       const awarded = getAwardedBadges(userId);
       const fresh = statuses.filter((badge) => badge.earned && !awarded[badge.id]);
       if (!fresh.length) return;

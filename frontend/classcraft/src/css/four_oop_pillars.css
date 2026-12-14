@@ -90,9 +90,10 @@
   transition: fill 0.18s ease, stroke 0.18s ease, stroke-width 0.18s ease;
 }
 
+/* Highlights use the same lime as the selected pillar chip, so they are easy to spot. */
 .uml-class-outline.is-highlighted {
-  fill: var(--cc-blue-tint);
-  stroke: var(--cc-info);
+  fill: color-mix(in srgb, var(--cc-lime) 12%, var(--cc-surface));
+  stroke: var(--cc-lime);
   stroke-width: 3;
 }
 
@@ -105,7 +106,7 @@
 }
 
 .uml-connector.is-highlighted {
-  stroke: var(--cc-info);
+  stroke: var(--cc-lime);
   stroke-width: 3;
 }
 
@@ -117,8 +118,8 @@
 }
 
 .uml-generalization.is-highlighted {
-  fill: var(--cc-blue-tint);
-  stroke: var(--cc-info);
+  fill: color-mix(in srgb, var(--cc-lime) 12%, var(--cc-surface));
+  stroke: var(--cc-lime);
   stroke-width: 2.5;
 }
 
@@ -148,7 +149,7 @@
 }
 
 .uml-member.is-highlighted {
-  fill: var(--cc-info);
+  fill: var(--cc-lime);
   font-weight: 700;
 }
 
@@ -193,67 +194,15 @@
   background: var(--cc-surface-2);
 }
 
-.scenario-pillar-list {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.6rem 1.25rem;
-  margin: 0;
-  padding-left: 1.25rem;
-  color: var(--cc-text);
-  font-size: 0.9rem;
-  line-height: 1.55;
-}
-
 .scenario-explorer-hint {
   margin: 0 0 0.5rem;
   color: var(--cc-muted);
   font-size: 0.85rem;
 }
 
-.scenario-pillar-button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--cc-info);
-  font: inherit;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-
-.scenario-pillar-button.is-active {
-  color: var(--cc-ink);
-  text-decoration-thickness: 2px;
-}
-
-.scenario-pillar-button:focus-visible {
-  border-radius: var(--cc-radius);
-  outline: 2px solid var(--cc-info);
-  outline-offset: 2px;
-}
-
-.scenario-toggle:focus-visible {
-  outline: 2px solid var(--cc-info);
-  outline-offset: 2px;
-}
-
+/* Looks come from .lesson-btn (uml_theme.css); only the spacing is set here. */
 .scenario-toggle {
   margin-top: 1rem;
-  padding: 0.6rem 0.9rem;
-  border: 1px solid var(--cc-line-2);
-  border-radius: var(--cc-radius);
-  background: var(--cc-surface);
-  color: var(--cc-ink);
-  font-weight: 600;
-}
-
-.scenario-toggle:hover {
-  background: var(--cc-surface-2);
-}
-
-.scenario-toggle:focus-visible {
-  outline: 2px solid var(--cc-info);
-  outline-offset: 3px;
 }
 
 /* Wide screens: all four pillars side by side */
@@ -276,11 +225,898 @@
 }
 
 @media (max-width: 640px) {
-  .scenario-pillar-list {
-    grid-template-columns: 1fr;
-  }
 
   .four-oop-page {
     padding: 1.5rem 1rem;
   }
+}
+/* ---------- Pillar cards: icon and Try it ---------- */
+.four-oop-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.four-oop-try {
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+/* ---------- Pillar tabs (playground and scenario explorer) ---------- */
+.pillar-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 16px;
+}
+
+.pillar-tab {
+  font-size: 0.88rem;
+  padding: 7px 14px;
+}
+
+.pillar-tab-done {
+  color: var(--cc-ok);
+  font-weight: 800;
+}
+
+.pillar-explain {
+  margin: 12px 0 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--cc-lime);
+  background: var(--cc-surface);
+  color: var(--cc-text);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  animation: pillar-in 0.3s ease-out;
+}
+
+/* ---------- Playground ---------- */
+.pillar-playground {
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--cc-line);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface);
+  scroll-margin-top: 80px;
+}
+
+.pillar-playground h2 {
+  font-size: 1.15rem;
+}
+
+.pillar-demo {
+  animation: pillar-in 0.3s ease-out;
+}
+
+.pillar-demo-prompt {
+  margin: 14px 0 8px;
+  color: var(--cc-muted);
+  font-size: 0.88rem;
+}
+
+.pillar-demo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pillar-demo-actions .lesson-chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+@keyframes pillar-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes pillar-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+}
+
+@keyframes pillar-shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+/* Stages share one look: a sunken area where the "thing" lives */
+.encap-stage,
+.abs-stage,
+.inh-stage,
+.poly-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  min-height: 190px;
+  padding: 18px;
+  border: 1px dashed var(--cc-line-2);
+  background: var(--cc-sunken);
+}
+
+.abs-hood {
+  min-width: 240px;
+  padding: 12px 14px;
+  border: 2px solid var(--cc-line-3);
+  background: var(--cc-surface);
+}
+
+.abs-hood.is-open {
+  border-color: var(--cc-warn-line);
+}
+
+.abs-hood-title {
+  display: block;
+  margin-bottom: 6px;
+  font-family: var(--cc-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.abs-hidden-note {
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 0.85rem;
+}
+
+.abs-steps {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 0.85rem;
+  line-height: 1.8;
+}
+
+.abs-steps li.is-running {
+  animation: abs-step 0.5s ease-out backwards;
+}
+
+.abs-steps li.is-running code {
+  color: var(--cc-lime);
+}
+
+@keyframes abs-step {
+  from {
+    opacity: 0.2;
+    transform: translateX(-8px);
+  }
+}
+
+/* Inheritance: parent and child class cards */
+.inh-stage {
+  flex-direction: column;
+  gap: 4px;
+}
+
+.inh-class {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 260px;
+  padding: 10px 14px;
+  border: 2px solid var(--cc-info);
+  background: var(--cc-surface);
+}
+
+.inh-class--child {
+  border-color: var(--cc-ok);
+  animation: pillar-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.inh-class ul {
+  width: 100%;
+  margin: 6px 0 0;
+  padding: 6px 0 0;
+  border-top: 1px solid var(--cc-line-3);
+  list-style: none;
+  font-size: 0.82rem;
+}
+
+.inh-class li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 1px 0;
+}
+
+.inh-class li small {
+  color: var(--cc-muted);
+}
+
+.inh-class li.is-inherited code {
+  color: var(--cc-lime);
+}
+
+.inh-class li.is-own code {
+  color: var(--cc-ok);
+}
+
+.inh-class li.is-inherited,
+.inh-class li.is-own {
+  animation: inh-drop 0.4s ease-out backwards;
+}
+
+@keyframes inh-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-18px);
+  }
+}
+
+.inh-arrow {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  color: var(--cc-info);
+  font-size: 0.75rem;
+}
+
+.inh-arrow-head {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.inh-empty {
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 0.88rem;
+}
+
+/* Polymorphism: a row of animals answering the same call */
+.poly-code {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--cc-line);
+  background: var(--cc-sunken);
+  font-size: 0.85rem;
+}
+
+.poly-stage {
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.poly-animal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 70px;
+  padding-top: 44px;
+  animation: pillar-pop 0.3s ease-out;
+}
+
+.poly-name {
+  font-family: var(--cc-font-mono);
+  font-size: 0.78rem;
+  color: var(--cc-muted);
+}
+
+.poly-bubble {
+  position: absolute;
+  top: 0;
+  padding: 4px 10px;
+  border: 2px solid var(--cc-lime);
+  border-radius: 12px;
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-size: 0.85rem;
+  font-weight: 800;
+  white-space: nowrap;
+  animation: pillar-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.poly-remove {
+  position: absolute;
+  top: 40px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--cc-line-3);
+  border-radius: 50%;
+  background: var(--cc-surface);
+  color: var(--cc-muted);
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.poly-animal:hover .poly-remove,
+.poly-remove:focus-visible {
+  opacity: 1;
+}
+
+@keyframes poly-hop {
+  40% { transform: translateY(-10px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+.pillar-explain,
+.pillar-demo,
+.abs-steps li,
+.inh-class,
+.inh-class li,
+.poly-animal,
+.poly-bubble {
+    animation: none !important;
+  }
+}
+
+/* ---------- Pillar notes drawn on the scenario diagram ---------- */
+.pillar-annot {
+  animation: pillar-in 0.35s ease-out;
+}
+
+.annot-text {
+  fill: var(--cc-lime);
+  font-family: var(--cc-font-body);
+  font-size: 12px;
+}
+
+.annot-text--middle { text-anchor: middle; }
+.annot-text--end { text-anchor: end; }
+.annot-text--strong { font-weight: 700; }
+
+.annot-pointer {
+  fill: none;
+  stroke: var(--cc-lime);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+
+.annot-lock {
+  fill: none;
+  stroke: var(--cc-lime);
+  stroke-width: 1.8;
+  animation: pillar-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.annot-lock rect {
+  fill: color-mix(in srgb, var(--cc-lime) 25%, transparent);
+}
+
+/* Dashes that travel along a line: inheritance flows up to the parent,
+   polymorphism flows out from the one call to each child */
+.annot-flow {
+  fill: none;
+  stroke: var(--cc-lime);
+  stroke-width: 3;
+  stroke-dasharray: 6 8;
+  animation: annot-flow 0.9s linear infinite;
+}
+
+@keyframes annot-flow {
+  to { stroke-dashoffset: -28; }
+}
+
+.annot-pill {
+  fill: color-mix(in srgb, var(--cc-lime) 18%, var(--cc-surface));
+  stroke: var(--cc-lime);
+  stroke-width: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pillar-annot,
+  .annot-lock,
+  .annot-flow {
+    animation: none !important;
+  }
+}
+
+/* ---------- Drawings (pillarArt.jsx) ---------- */
+.art-animal {
+  display: block;
+  width: 90px;
+  height: auto;
+  overflow: visible;
+}
+
+.art-head,
+.art-tail,
+.art-wheel,
+.art-hood,
+.art-part,
+.art-safe-dial,
+.art-padlock {
+  transform-box: fill-box;
+}
+
+.art-head { transform-origin: 30% 100%; }
+.art-tail { transform-origin: 100% 100%; animation: art-wag 0.9s ease-in-out infinite alternate; }
+
+.art-animal.is-talking .art-head {
+  animation: art-talk 0.18s ease-in-out 4 alternate;
+  animation-delay: inherit;
+}
+
+@keyframes art-wag {
+  from { transform: rotate(-8deg); }
+  to { transform: rotate(10deg); }
+}
+
+@keyframes art-talk {
+  to { transform: translateY(-4px) rotate(-8deg); }
+}
+
+/* Car: the hood swings up around its hinge at the windshield */
+.art-car {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  overflow: visible;
+}
+
+.art-road {
+  stroke: var(--cc-line-3);
+  stroke-width: 2;
+  stroke-dasharray: 12 10;
+}
+
+.art-car.is-running .art-road {
+  animation: art-road 0.5s linear infinite;
+}
+
+@keyframes art-road {
+  to { stroke-dashoffset: 22; }
+}
+
+.art-hood {
+  transform-origin: 0% 0%;
+  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.art-car.is-hood-open .art-hood {
+  transform: rotate(-38deg);
+}
+
+.art-engine {
+  opacity: 0;
+  transition: opacity 0.3s ease 0.15s;
+}
+
+.art-car.is-hood-open .art-engine {
+  opacity: 1;
+}
+
+.art-part-label {
+  fill: #ffffff;
+  font-size: 7px;
+  font-weight: 800;
+  text-anchor: middle;
+}
+
+.art-part-label--dark { fill: #1b1e24; }
+
+/* start() with the hood open: each part lights up in turn */
+.art-car.is-running.is-hood-open .art-part {
+  transform-origin: center;
+  animation: art-part-on 0.5s ease-out backwards;
+}
+
+@keyframes art-part-on {
+  0% { filter: brightness(0.4); transform: scale(1); }
+  50% { filter: brightness(1.8) drop-shadow(0 0 4px #c6f432); transform: scale(1.25); }
+  100% { filter: none; transform: scale(1); }
+}
+
+.art-wheel { transform-origin: center; }
+
+.art-car.is-running .art-wheel {
+  animation: art-spin 0.5s linear infinite;
+}
+
+.art-car.is-running .art-car-body {
+  animation: art-idle 0.2s ease-in-out infinite alternate;
+}
+
+.art-exhaust circle {
+  fill: rgba(200, 205, 215, 0.45);
+  animation: art-puff 1s ease-out infinite;
+}
+
+.art-exhaust circle:nth-child(2) { animation-delay: 0.4s; }
+
+@keyframes art-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes art-idle {
+  to { transform: translateY(-1.5px); }
+}
+
+@keyframes art-puff {
+  from { opacity: 0.9; transform: scale(0.6); }
+  to { opacity: 0; transform: translate(-10px, -6px) scale(1.3); }
+}
+
+/* Safe */
+.art-safe {
+  display: block;
+  width: 220px;
+  height: auto;
+  overflow: visible;
+}
+
+.art-safe-screen { fill: #0b0d12; }
+
+.art-safe-text {
+  fill: var(--cc-lime);
+  font-family: var(--cc-font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.art-padlock path { stroke: var(--cc-ok); }
+.art-padlock rect { fill: var(--cc-ok); }
+
+.art-safe.is-blocked .art-safe-body {
+  animation: pillar-shake 0.4s ease-in-out;
+}
+
+.art-safe.is-blocked .art-padlock {
+  transform-origin: center;
+  animation: art-lock-pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.art-safe.is-blocked .art-padlock path { stroke: var(--cc-err); }
+.art-safe.is-blocked .art-padlock rect { fill: var(--cc-err); }
+.art-safe.is-blocked .art-safe-text { fill: #ff6b6b; }
+
+.art-safe.is-deposit .art-safe-dial,
+.art-safe.is-withdraw .art-safe-dial {
+  transform-origin: center;
+  animation: art-dial 0.6s ease-in-out;
+}
+
+@keyframes art-lock-pop {
+  from { transform: scale(1.8); }
+}
+
+@keyframes art-dial {
+  to { transform: rotate(270deg); }
+}
+
+.art-coin {
+  fill: #f5c542;
+  stroke: #b8860b;
+  stroke-width: 1.5;
+}
+
+.art-coin--in { animation: art-coin-in 0.6s ease-in forwards; }
+.art-coin--out { animation: art-coin-out 0.7s ease-out forwards; }
+
+@keyframes art-coin-in {
+  from { transform: translateY(-10px); opacity: 1; }
+  to { transform: translateY(12px); opacity: 0; }
+}
+
+@keyframes art-coin-out {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translate(40px, 24px); opacity: 0; }
+}
+
+/* Demo layouts that hold the drawings */
+.encap-object {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.encap-title {
+  font-family: var(--cc-font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.encap-doors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  color: var(--cc-ok);
+  font-family: var(--cc-font-mono);
+  font-size: 0.78rem;
+}
+
+.encap-private-tag {
+  color: var(--cc-muted);
+}
+
+.abs-car {
+  display: flex;
+  flex: 1 1 280px;
+  flex-direction: column;
+  align-items: center;
+  max-width: 360px;
+}
+
+.abs-status {
+  font-family: var(--cc-font-mono);
+  font-size: 0.8rem;
+  color: var(--cc-muted);
+}
+
+.abs-status.is-running { color: var(--cc-ok); }
+
+.inh-art {
+  width: 70px;
+}
+
+.poly-icon {
+  display: block;
+  animation-delay: inherit;
+}
+
+.poly-icon .art-animal {
+  width: 80px;
+  animation-delay: inherit;
+}
+
+/* ---------- Scenario: diagram and real things side by side ---------- */
+.scenario-visual {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(280px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+  margin-bottom: 1rem;
+}
+
+.scenario-visual .scenario-diagram {
+  margin: 0;
+  max-width: none;
+}
+
+@media (max-width: 1100px) {
+  .scenario-visual {
+    grid-template-columns: 1fr;
+  }
+}
+
+.scenario-live {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border: 1px solid var(--cc-line);
+  background: var(--cc-sunken);
+}
+
+.scenario-live-title {
+  color: var(--cc-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.scenario-live-note {
+  margin: 8px 0 0;
+  color: var(--cc-lime);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.scenario-live-things {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 10px 0 4px;
+}
+
+.scenario-live-thing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 8px;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface);
+  text-align: center;
+}
+
+.scenario-live-art {
+  width: 100%;
+  max-width: 130px;
+  height: auto;
+  overflow: visible;
+}
+
+.scenario-live-result {
+  padding: 2px 8px;
+  border: 1px solid var(--cc-lime);
+  color: var(--cc-lime);
+  font-size: 0.78rem;
+  font-weight: 700;
+  animation: pillar-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.scenario-live-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--cc-muted);
+  font-family: var(--cc-font-mono);
+  font-size: 0.78rem;
+}
+
+.scenario-live-state.is-emphasis {
+  color: var(--cc-lime);
+  font-weight: 700;
+}
+
+.scenario-live-lock {
+  width: 10px;
+  height: 12px;
+  fill: color-mix(in srgb, var(--cc-lime) 30%, transparent);
+  stroke: var(--cc-lime);
+  stroke-width: 1.8;
+}
+
+.scenario-live-inherited {
+  color: var(--cc-lime);
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+  line-height: 1.4;
+  animation: pillar-in 0.3s ease-out;
+}
+
+.scenario-live-controls {
+  margin-top: 10px;
+}
+
+.scenario-live-controls .lesson-btn {
+  font-size: 0.8rem;
+  padding: 0.5rem 0.8rem;
+}
+
+/* Live drawing animations */
+.live-progress {
+  transform-box: fill-box;
+  transform-origin: left;
+  animation: live-progress 3s linear forwards;
+}
+
+@keyframes live-progress {
+  from { transform: scaleX(0); }
+}
+
+.live-check {
+  stroke-dasharray: 24;
+  animation: live-draw 0.4s ease-out backwards;
+}
+
+@keyframes live-draw {
+  from { stroke-dashoffset: 24; }
+}
+
+.live-rays,
+.live-heat,
+.live-speed {
+  animation: live-fade 0.5s ease-in-out infinite alternate;
+}
+
+.live-glow {
+  animation: pillar-pop 0.4s ease-out;
+}
+
+.live-big-text {
+  font-size: 18px;
+  font-weight: 800;
+  text-anchor: middle;
+  font-family: var(--cc-font-mono);
+}
+
+.live-small-text {
+  fill: #e8ecf2;
+  font-size: 9px;
+  font-family: var(--cc-font-mono);
+}
+
+.live-logo {
+  fill: #1d6ff2;
+  font-size: 12px;
+  font-weight: 900;
+  text-anchor: middle;
+}
+
+.live-pop-text {
+  fill: #ff8a80;
+  font-size: 11px;
+  font-weight: 800;
+  text-anchor: end;
+  animation: pillar-in 0.4s ease-out;
+}
+
+.live-swipe {
+  animation: live-swipe 0.6s ease-in-out;
+}
+
+@keyframes live-swipe {
+  50% { transform: translateX(14px); }
+}
+
+.live-coin {
+  animation: live-coin 0.8s ease-out forwards;
+}
+
+@keyframes live-coin {
+  to { transform: translate(40px, -40px); opacity: 0; }
+}
+
+.live-sword {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: live-swing 0.5s ease-in-out;
+}
+
+@keyframes live-swing {
+  40% { transform: rotate(70deg); }
+}
+
+.live-slash {
+  stroke-dasharray: 80;
+  animation: live-slash 0.5s ease-out forwards;
+}
+
+@keyframes live-slash {
+  from { stroke-dashoffset: 80; opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 0; }
+}
+
+.live-orb {
+  animation: live-fade 0.3s ease-in-out infinite alternate;
+}
+
+.live-spell {
+  animation: live-spell 0.8s ease-out forwards;
+}
+
+@keyframes live-spell {
+  to { transform: translate(40px, 30px) scale(1.5); opacity: 0; }
+}
+
+.live-road {
+  stroke: var(--cc-line-3);
+  stroke-width: 2;
+  stroke-dasharray: 8 6;
+}
+
+.live-drive {
+  animation: art-idle 0.2s ease-in-out infinite alternate;
+}
+
+.live-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.live-wheel.is-spinning {
+  animation: art-spin 0.5s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .art-animal *,
+  .art-car *,
+  .art-safe *,
+  .scenario-live *,
+  .scenario-live-result,
+  .scenario-live-inherited {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@keyframes live-fade {
+  to { opacity: 0.25; }
 }

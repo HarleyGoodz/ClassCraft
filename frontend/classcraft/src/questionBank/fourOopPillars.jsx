@@ -96,5 +96,110 @@ export const SCENARIOS = [
           "turnOn() lights a room or starts heating, depending on the device.",
       },
     ],
+  },
+  {
+    title: "Payment app",
+    intro:
+      "A checkout page accepts different ways to pay. A credit card and GCash are both payment methods, but each one pays in its own way.",
+    parent: "PaymentMethod",
+    parentStereotype: "«abstract»",
+    attributes: ["- accountName: String", "- balance: double"],
+    parentMethods: ["+ pay(amount)", "+ getBalance()"],
+    childOne: "CreditCard",
+    childOneMethod: "+ pay() charges the card",
+    childTwo: "GCash",
+    childTwoMethod: "+ pay() sends from the wallet",
+    pillars: [
+      {
+        pillar: "Abstraction",
+        description:
+          "The checkout only calls pay(). It never sees how a card is charged or how a wallet transfer works.",
+      },
+      {
+        pillar: "Encapsulation",
+        description:
+          "balance is private, so the only way to spend it is through pay(), which checks there is enough money first.",
+      },
+      {
+        pillar: "Inheritance",
+        description:
+          "CreditCard and GCash both get accountName, balance and getBalance() from PaymentMethod.",
+      },
+      {
+        pillar: "Polymorphism",
+        description:
+          "The same pay() call charges a card or sends from a wallet, depending on which method the customer picked.",
+      },
+    ],
+  },
+  {
+    title: "Adventure game",
+    intro:
+      "A game has different characters. A Warrior and a Mage are both characters with health, but they attack in their own way.",
+    parent: "Character",
+    parentStereotype: "«abstract»",
+    attributes: ["- name: String", "- health: int"],
+    parentMethods: ["+ attack()", "+ takeDamage(amount)"],
+    childOne: "Warrior",
+    childOneMethod: "+ attack() swings a sword",
+    childTwo: "Mage",
+    childTwoMethod: "+ attack() casts a spell",
+    pillars: [
+      {
+        pillar: "Abstraction",
+        description:
+          "The game loop just tells a character to attack(). The details of the animation and damage are hidden inside.",
+      },
+      {
+        pillar: "Encapsulation",
+        description:
+          "health is private. Other code calls takeDamage(), which makes sure health never drops below zero.",
+      },
+      {
+        pillar: "Inheritance",
+        description:
+          "Warrior and Mage reuse name, health and takeDamage() from Character instead of writing them twice.",
+      },
+      {
+        pillar: "Polymorphism",
+        description:
+          "Calling attack() swings a sword for a Warrior and casts a spell for a Mage.",
+      },
+    ],
+  },
+  {
+    title: "Transport system",
+    intro:
+      "A city app tracks ways to get around. A Bus and a Bicycle are both vehicles, but they move differently.",
+    parent: "Vehicle",
+    parentStereotype: "«abstract»",
+    attributes: ["- speed: int", "- passengers: int"],
+    parentMethods: ["+ move()", "+ stop()"],
+    childOne: "Bus",
+    childOneMethod: "+ move() drives the route",
+    childTwo: "Bicycle",
+    childTwoMethod: "+ move() pedals forward",
+    pillars: [
+      {
+        pillar: "Abstraction",
+        description:
+          "The app calls move() and stop() without knowing about engines, gears or pedals.",
+      },
+      {
+        pillar: "Encapsulation",
+        description:
+          "speed and passengers are private, so they can only change through the vehicle's own methods.",
+      },
+      {
+        pillar: "Inheritance",
+        description:
+          "Bus and Bicycle both inherit speed, passengers and stop() from Vehicle.",
+      },
+      {
+        pillar: "Polymorphism",
+        description:
+          "move() drives a bus along its route, or pedals a bicycle forward, from the same call.",
+      },
+    ],
   }
 ];

@@ -10,6 +10,7 @@ export { PROGRESS_CHANGED_EVENT };
 
 const AWARDED_PREFIX = "classcraft:badges-awarded:";
 const LESSONS_PREFIX = "classcraft:lessons-opened:";
+const COMPLETED_PREFIX = "classcraft:lessons-completed:";
 const ACTIVITY_MASTERY_GOAL = 5;
 const ON_TARGET_GOAL = 5;
 const ATTEMPTS_GOAL = 25;
@@ -27,6 +28,12 @@ export const BADGE_GROUPS = [
   { key: "practice", label: "Practice" },
   { key: "mastery", label: "Mastery" },
 ];
+
+// A lesson counts as completed when the learner reached the bottom of the page and finished
+// every scenario in it (see TopicPager.jsx and the `complete` flag each lesson passes it).
+function lessonCompleted(lessonKey) {
+  return (stats) => ({ earned: stats.lessonsCompleted.includes(lessonKey) });
+}
 
 function activityMastery(activityKey) {
   return (stats) => {
@@ -49,6 +56,42 @@ export const BADGES = [
     check: (s) => ({
       earned: s.lessonsOpened >= LEARN_BASICS_TOPICS.length,
       progress: [s.lessonsOpened, LEARN_BASICS_TOPICS.length],
+    }),
+  },
+  {
+    id: "blueprint-reader", group: "learn", tier: "bronze", icon: "blueprint",
+    name: "Blueprint Reader",
+    description: "Complete Classes and Objects: read to the end and see every scenario.",
+    check: lessonCompleted("classes-objects"),
+  },
+  {
+    id: "class-builder", group: "learn", tier: "bronze", icon: "hammer",
+    name: "Class Builder",
+    description: "Complete Class Construction: read to the end and build every class correctly.",
+    check: lessonCompleted("class-construction"),
+  },
+  {
+    id: "connector", group: "learn", tier: "bronze", icon: "nodes",
+    name: "Connector",
+    description: "Complete Relationships and Multiplicity: read to the end and solve every scenario, including the multiplicity playground.",
+    check: lessonCompleted("relationships-multiplicity"),
+  },
+  {
+    id: "pillar-keeper", group: "learn", tier: "bronze", icon: "temple",
+    name: "Pillar Keeper",
+    description: "Complete The Four OOP Pillars: read to the end, try every demo, and explore every pillar and scenario.",
+    check: lessonCompleted("four-oop-pillars"),
+  },
+  {
+    id: "basics-graduate", group: "learn", tier: "gold", icon: "cap",
+    name: "Basics Graduate",
+    description: `Complete all ${LEARN_BASICS_TOPICS.length} Learn the Basics lessons.`,
+    check: (s) => ({
+      earned: LEARN_BASICS_TOPICS.every((topic) => s.lessonsCompleted.includes(topic.key)),
+      progress: [
+        LEARN_BASICS_TOPICS.filter((topic) => s.lessonsCompleted.includes(topic.key)).length,
+        LEARN_BASICS_TOPICS.length,
+      ],
     }),
   },
   {
@@ -129,7 +172,7 @@ function scorePct(score) {
 }
 
 /** Numbers every badge check reads from. */
-export function computeBadgeStats(attempts, openedLessons = []) {
+export function computeBadgeStats(attempts, openedLessons = [], completedLessons = []) {
   const scenarios = getScenarioMetrics(attempts);
   const masteredByActivity = {};
   PRACTICE_ACTIVITIES.forEach((key) => {
@@ -139,6 +182,7 @@ export function computeBadgeStats(attempts, openedLessons = []) {
 
   return {
     lessonsOpened: openedLessons.length,
+    lessonsCompleted: completedLessons,
     totalAttempts: attempts.length,
     perfectFirstTries: scenarios.filter((s) => s.accuracyValue !== null && s.accuracyValue >= 100).length,
     firstTriesOnTarget: scenarios.filter((s) => s.meetsTarget).length,
@@ -155,8 +199,8 @@ export function computeBadgeStats(attempts, openedLessons = []) {
 }
 
 /** Every badge with { earned, progress } for this learner. */
-export function getBadgeStatuses(attempts, openedLessons = []) {
-  const stats = computeBadgeStats(attempts, openedLessons);
+export function getBadgeStatuses(attempts, openedLessons = [], completedLessons = []) {
+  const stats = computeBadgeStats(attempts, openedLessons, completedLessons);
   const statuses = BADGES.map((badge) => {
     const { earned, progress = null } = badge.check(stats);
     return {
@@ -216,6 +260,21 @@ export function markLessonOpened(userId, lessonKey) {
   const opened = getOpenedLessons(userId);
   if (opened.includes(lessonKey)) return false;
   writeJson(LESSONS_PREFIX + userId, [...opened, lessonKey]);
+  return true;
+}
+
+export function getCompletedLessons(userId) {
+  if (!userId) return [];
+  const value = readJson(COMPLETED_PREFIX + userId, []);
+  return Array.isArray(value) ? value : [];
+}
+
+/** Remembers that a lesson was completed. Returns true if it was new. */
+export function markLessonCompleted(userId, lessonKey) {
+  if (!userId || !LEARN_BASICS_TOPICS.some((topic) => topic.key === lessonKey)) return false;
+  const completed = getCompletedLessons(userId);
+  if (completed.includes(lessonKey)) return false;
+  writeJson(COMPLETED_PREFIX + userId, [...completed, lessonKey]);
   return true;
 }
 

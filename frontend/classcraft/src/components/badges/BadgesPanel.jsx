@@ -12,6 +12,7 @@ import {
   BADGE_TIERS,
   getAwardedBadges,
   getBadgeStatuses,
+  getCompletedLessons,
   getOpenedLessons,
   PROGRESS_CHANGED_EVENT,
 } from "../../utils/badges";
@@ -46,7 +47,7 @@ export default function BadgesPanel({ attempts }) {
     return () => { alive = false; clearTimeout(timer); window.removeEventListener(PROGRESS_CHANGED_EVENT, bump); };
   }, []);
 
-  const statuses = getBadgeStatuses(attempts, getOpenedLessons(userId));
+  const statuses = getBadgeStatuses(attempts, getOpenedLessons(userId), getCompletedLessons(userId));
   // `version` is read so a progress event re-renders with fresh award dates.
   const awarded = version >= 0 ? getAwardedBadges(userId) : {};
   const earnedCount = statuses.filter((badge) => badge.earned).length;

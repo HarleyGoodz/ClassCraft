@@ -206,3 +206,505 @@
   line-height: 1.55;
   color: var(--cc-text);
 }
+/* ---------- Objects drawn as actual things ---------- */
+/* Each object card "stamps" out of the blueprint when a scenario appears. */
+.object-stamp {
+  animation: object-stamp-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+@keyframes object-stamp-in {
+  from {
+    opacity: 0;
+    transform: translateX(-40px) scale(0.6) rotate(-4deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.object-stage {
+  position: relative;
+  margin: 0 0 10px;
+  padding: 8px 8px 4px;
+  border: 1px solid var(--cc-line);
+  background: var(--cc-sunken);
+}
+
+.object-thing {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  height: auto;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.object-bubble {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border: 1px solid var(--cc-blue-line);
+  background: var(--cc-blue-tint);
+  color: var(--cc-ink);
+  font-size: 0.82rem;
+  line-height: 1.4;
+  animation: object-bubble-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes object-bubble-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.92);
+  }
+}
+
+/* A value that a method changed is highlighted, so learners see what changed. */
+.object-value-changed strong {
+  color: var(--cc-lime);
+}
+
+.object-value-changed {
+  animation: object-value-flash 0.8s ease-out;
+}
+
+@keyframes object-value-flash {
+  from {
+    background: color-mix(in srgb, var(--cc-lime) 30%, transparent);
+  }
+}
+
+.object-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.object-try-hint {
+  margin: 0 0 16px;
+  font-size: 0.85rem;
+  color: var(--cc-muted);
+}
+
+/* Text inside the drawings */
+.thing-label {
+  fill: #f2f4f8;
+  font-size: 9px;
+  font-weight: 600;
+  text-anchor: middle;
+  font-family: var(--cc-font-body);
+}
+
+.thing-label--bold { font-size: 10px; font-weight: 800; }
+.thing-label--tiny { font-size: 7px; opacity: 0.85; }
+.thing-label--faint { opacity: 0.4; }
+.thing-label--start { text-anchor: start; }
+.thing-label--end { text-anchor: end; }
+.thing-label--ink { fill: #6b604f; }
+
+.thing-phone-time {
+  fill: #f2f4f8;
+  font-size: 15px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+.thing-road {
+  stroke: var(--cc-line-3);
+  stroke-width: 2;
+  stroke-dasharray: 10 8;
+}
+
+/* Parts that rotate or swing turn around their own centre or base. */
+.thing-wheel,
+.thing-dog-head,
+.thing-phone-body,
+.thing-coin {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.thing-dog-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+}
+
+/* Car: a running engine idles, a moving car drives */
+.thing-car.is-running .thing-car-body {
+  animation: thing-idle 0.25s ease-in-out infinite alternate;
+}
+
+.thing-car.is-moving .thing-wheel {
+  animation: thing-spin 0.35s linear infinite;
+}
+
+.thing-car.is-moving .thing-road {
+  animation: thing-road-scroll 0.4s linear infinite;
+}
+
+.thing-speed-lines line {
+  stroke: var(--cc-muted);
+  stroke-width: 2;
+  stroke-linecap: round;
+  animation: thing-fade 0.5s ease-in-out infinite alternate;
+}
+
+.thing-exhaust circle {
+  fill: rgba(200, 205, 215, 0.45);
+  animation: thing-puff 1s ease-out infinite;
+}
+
+.thing-exhaust circle:nth-child(2) { animation-delay: 0.3s; }
+.thing-exhaust circle:nth-child(3) { animation-delay: 0.6s; }
+
+@keyframes thing-idle {
+  to { transform: translateY(-1.5px); }
+}
+
+@keyframes thing-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes thing-road-scroll {
+  to { stroke-dashoffset: 18; }
+}
+
+@keyframes thing-fade {
+  to { opacity: 0.2; }
+}
+
+@keyframes thing-puff {
+  from { opacity: 0.9; transform: translate(0, 0) scale(0.6); }
+  to { opacity: 0; transform: translate(-8px, -6px) scale(1.3); }
+}
+
+/* Dog: always wags a little, barks with a head bob, wags fast when it eats */
+.thing-dog-tail {
+  animation: thing-wag 0.9s ease-in-out infinite alternate;
+}
+
+.thing-dog.is-bark .thing-dog-head {
+  animation: thing-bark 0.22s ease-in-out 4 alternate;
+}
+
+.thing-dog.is-bark .thing-dog-tail,
+.thing-dog.is-eat .thing-dog-tail,
+.thing-dog.is-getAge .thing-dog-tail {
+  animation-duration: 0.18s;
+}
+
+@keyframes thing-wag {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(14deg); }
+}
+
+@keyframes thing-bark {
+  to { transform: translateY(-4px) rotate(-6deg); }
+}
+
+/* Phone: shakes while calling, bolt flashes while charging */
+.thing-phone.is-calling .thing-phone-body {
+  animation: thing-buzz 0.08s linear 10 alternate;
+}
+
+.thing-battery-fill {
+  transition: width 0.5s ease;
+}
+
+.thing-bolt {
+  animation: thing-fade 0.35s ease-in-out 4 alternate;
+}
+
+@keyframes thing-buzz {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg); }
+}
+
+/* Book: opens with a little pop */
+.thing-book.is-open {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: thing-open 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes thing-open {
+  from { transform: scaleX(0.3); opacity: 0.4; }
+}
+
+/* Bank account: new coins drop onto the stack, spent coins fly away */
+.thing-coin.is-new {
+  animation: thing-coin-drop 0.35s ease-out backwards;
+}
+
+.thing-coin.is-leaving {
+  animation: thing-coin-leave 0.5s ease-in forwards;
+}
+
+@keyframes thing-coin-leave {
+  to { transform: translate(30px, -30px); opacity: 0; }
+}
+
+.thing-bank.is-checking .thing-balance {
+  animation: thing-pulse 0.4s ease-in-out 2 alternate;
+}
+
+@keyframes thing-coin-drop {
+  from { transform: translateY(-24px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .object-stamp,
+  .object-bubble,
+  .object-value-changed,
+  .thing-car-body,
+  .thing-wheel,
+  .thing-road,
+  .thing-speed-lines line,
+  .thing-exhaust circle,
+  .thing-dog-tail,
+  .thing-dog-head,
+  .thing-phone-body,
+  .thing-bolt,
+  .thing-book,
+  .thing-coin {
+    animation: none !important;
+  }
+}
+
+/* ---------- Per-method animations ---------- */
+.thing-car-whole,
+.thing-pop,
+.thing-flash,
+.thing-balance,
+.thing-student-head,
+.thing-paper,
+.thing-stamp {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.thing-brake-light {
+  fill: #7a2b2b;
+}
+
+/* Car: brake slides it to a stop with the nose dipping and red lights on */
+.thing-car.is-braking .thing-car-whole {
+  transform-origin: 80% 100%;
+  animation: thing-brake 0.6s cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.thing-car.is-braking .thing-brake-light {
+  fill: #ff3b3b;
+  animation: thing-fade 0.3s ease-in-out 4 alternate;
+}
+
+.thing-skid line {
+  stroke: #1b1e24;
+  stroke-width: 4;
+  stroke-linecap: round;
+  animation: thing-skid 1.2s ease-out forwards;
+}
+
+@keyframes thing-brake {
+  0% { transform: translateX(-26px); }
+  60% { transform: translateX(3px) rotate(3deg); }
+  100% { transform: none; }
+}
+
+@keyframes thing-skid {
+  from { opacity: 0.9; }
+  to { opacity: 0.15; }
+}
+
+/* Car: start jolts the engine, accelerate lurches forward */
+.thing-car.is-starting .thing-car-whole {
+  animation: thing-jolt 0.08s linear 6 alternate;
+}
+
+.thing-car.is-accelerating .thing-car-whole {
+  animation: thing-lurch 0.5s ease-out;
+}
+
+@keyframes thing-jolt {
+  from { transform: translate(-1px, 0); }
+  to { transform: translate(1px, -1px); }
+}
+
+@keyframes thing-lurch {
+  from { transform: translateX(-14px) rotate(-2deg); }
+}
+
+/* Dog: WOOF pops out of its mouth */
+.thing-woof {
+  fill: #f5c542;
+  font-size: 14px;
+  font-weight: 900;
+  text-anchor: end;
+  font-family: var(--cc-font-body);
+  transform-box: fill-box;
+  transform-origin: left bottom;
+  animation: thing-woof 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.thing-woof--small {
+  font-size: 16px;
+  text-anchor: start;
+}
+
+@keyframes thing-woof {
+  from { transform: scale(0.2); opacity: 0; }
+}
+
+.thing-flame {
+  animation: thing-fade 0.25s ease-in-out infinite alternate;
+}
+
+/* Phone: ring waves while calling, cable while charging */
+.thing-ring path {
+  fill: none;
+  stroke: #9ecbff;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  animation: thing-fade 0.3s ease-in-out infinite alternate;
+}
+
+.thing-cable {
+  fill: none;
+  stroke: #e8ecf2;
+  stroke-width: 3;
+  stroke-dasharray: 200;
+  animation: thing-draw 0.5s ease-out;
+}
+
+@keyframes thing-draw {
+  from { stroke-dashoffset: 200; }
+}
+
+/* Book: title lights up for getTitle, BORROWED is stamped on */
+.thing-title-glow {
+  fill: transparent;
+}
+
+.thing-book.is-reading .thing-title-glow {
+  fill: rgba(245, 197, 66, 0.35);
+  animation: thing-pulse 0.4s ease-in-out 3 alternate;
+}
+
+.thing-label--stamp {
+  fill: #ff6b6b;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.thing-stamp {
+  animation: thing-stamp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes thing-stamp {
+  from { transform: scale(2.2); opacity: 0; }
+}
+
+/* Student */
+.thing-student.is-submitAssignment .thing-paper {
+  animation: thing-paper 0.9s ease-in-out forwards;
+}
+
+@keyframes thing-paper {
+  60% { transform: translate(60px, -24px) rotate(20deg); }
+  100% { transform: translate(92px, 40px) rotate(0deg) scale(0.9); }
+}
+
+.thing-student.is-promoteYearLevel .thing-student-head,
+.thing-student.is-updateName .thing-student-head {
+  animation: thing-hop 0.3s ease-out 2 alternate;
+}
+
+@keyframes thing-hop {
+  to { transform: translateY(-5px); }
+}
+
+.thing-pop {
+  animation: thing-woof 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.thing-flash {
+  fill: var(--cc-lime);
+  animation: thing-pulse 0.35s ease-in-out 3 alternate;
+}
+
+@keyframes thing-pulse {
+  to { opacity: 0.35; }
+}
+
+/* ---------- Building an object part by part (Class Construction) ---------- */
+.object-empty {
+  margin: 0;
+  padding: 0 12px;
+  color: var(--cc-muted);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.thing-part {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: thing-part-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes thing-part-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.6);
+  }
+}
+
+/* A part from a piece in the wrong compartment */
+.thing-part.is-broken {
+  filter: drop-shadow(0 0 2px #ff4d4d) drop-shadow(0 0 1px #ff4d4d) sepia(1) saturate(4) hue-rotate(-50deg);
+  animation: thing-broken 0.18s ease-in-out 6 alternate;
+}
+
+@keyframes thing-broken {
+  from { transform: rotate(-4deg); }
+  to { transform: rotate(4deg); }
+}
+
+/* The finished object comes alive with a glow */
+.object-alive {
+  animation: object-alive 0.9s ease-out;
+}
+
+.object-alive .object-thing {
+  animation: object-alive-jump 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes object-alive {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cc-lime) 70%, transparent); }
+  100% { box-shadow: 0 0 0 18px transparent; }
+}
+
+@keyframes object-alive-jump {
+  40% { transform: translateY(-10px) scale(1.06); }
+}
+
+.scenario-card--object.is-locked {
+  border-style: dashed;
+  border-color: var(--cc-line-3);
+  background: var(--cc-surface);
+}
+
+.object-locked-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--cc-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .object-alive,
+  .object-thing,
+  .object-thing *,
+  .thing-woof {
+    animation: none !important;
+  }
+}

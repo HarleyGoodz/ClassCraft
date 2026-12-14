@@ -1452,8 +1452,7 @@ form.simple-auth-form h2::after {
 }
 
 /* ========== Lesson actions ========== */
-.submit-button,
-.another-example-button {
+.submit-button {
   font-family: var(--cc-font-mono);
   font-weight: 700;
   transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
@@ -1480,13 +1479,56 @@ form.simple-auth-form h2::after {
   color: var(--cc-faint);
 }
 
-.another-example-button:hover {
-  border-color: var(--cc-lime);
-  color: var(--cc-lime);
-}
-
 .my-progress-header {
   text-align: left;
+}
+
+/* "Move on to the next topic?" check (TopicPager confirmNext) */
+.topic-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(4 9 18 / 72%);
+  animation: topic-confirm-fade 0.15s ease both;
+}
+.topic-confirm-dialog {
+  width: min(100%, 440px);
+  padding: 1.5rem;
+  border: 1px solid var(--cc-line-3);
+  color: var(--cc-ink);
+  background: var(--cc-panel);
+  box-shadow: 0 24px 80px rgb(0 0 0 / 42%);
+  animation: topic-confirm-pop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.topic-confirm-dialog h2 { margin: 0 0 0.65rem; font-size: 1.15rem; color: var(--cc-white); }
+.topic-confirm-dialog p { margin: 0; color: var(--cc-text); line-height: 1.5; }
+.topic-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem; }
+.topic-confirm-actions button {
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  font-family: var(--cc-font-mono);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+.topic-confirm-stay { border: 1px solid var(--cc-lime); color: var(--cc-on-lime); background: var(--cc-lime); }
+.topic-confirm-go { border: 1px solid var(--cc-line-3); color: var(--cc-ink); background: transparent; }
+.topic-confirm-actions button:hover,
+.topic-confirm-actions button:focus-visible {
+  box-shadow: 4px 4px 0 var(--cc-ink);
+  transform: translate(-2px, -2px);
+}
+.topic-confirm-go:hover,
+.topic-confirm-go:focus-visible { border-color: var(--cc-lime); color: var(--cc-lime); }
+.topic-confirm-actions button:focus-visible { outline: 2px solid var(--cc-lime); outline-offset: 4px; }
+@keyframes topic-confirm-fade { from { opacity: 0; } }
+@keyframes topic-confirm-pop { from { opacity: 0; transform: scale(0.94); } }
+@media (prefers-reduced-motion: reduce) {
+  .topic-confirm-backdrop,
+  .topic-confirm-dialog { animation: none; }
 }
 
 /* ========== Previous and next links at the end of each lesson ========== */
@@ -1612,4 +1654,273 @@ form.simple-auth-form h2::after {
   .cc-hero-link-beam {
     display: none;
   }
+}
+
+/* ========== Lesson kit: shared by every Learn the Basics lesson ==========
+   Buttons, scenario dots, feedback boxes and chips look the same in every lesson. */
+
+/* Buttons. Primary is the lime action; secondary is outlined; "another" is the blue
+   Show another scenario button (AnotherScenarioButton.jsx). */
+.lesson-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0.6rem 1.1rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease,
+    border-color 0.12s ease, color 0.12s ease;
+}
+
+.lesson-btn--secondary:hover:not(:disabled),
+.lesson-btn--secondary:focus-visible {
+  border-color: var(--cc-lime);
+  color: var(--cc-lime);
+}
+
+.lesson-btn--primary {
+  border-color: var(--cc-lime);
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+}
+
+.lesson-btn--primary:hover:not(:disabled) {
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+  box-shadow: 4px 4px 0 var(--cc-ink);
+  transform: translate(-2px, -2px);
+}
+
+.lesson-btn:active:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}
+
+.lesson-btn:disabled {
+  border-color: var(--cc-line-2);
+  background: var(--cc-surface-3);
+  color: var(--cc-faint);
+  cursor: not-allowed;
+}
+
+.lesson-btn:focus-visible {
+  outline: 2px solid var(--cc-lime);
+  outline-offset: 2px;
+}
+
+.lesson-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 1rem;
+}
+
+/* Section header: title on the left, scenario dots on the right */
+.lesson-section-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.lesson-section-top h2,
+.lesson-section-top h3 {
+  margin: 0;
+}
+
+/* Show another scenario: styled like the lime "Next topic" link (TopicPager) so moving on
+   looks the same everywhere: lime fill, dark text and a hard offset shadow.
+   When the current scenario is finished (.is-ready) a lime ring pulses around it. */
+.lesson-btn--another {
+  padding: 0.75rem 1.3rem;
+  border-color: var(--cc-lime);
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+  font-size: 0.95rem;
+  box-shadow: 4px 4px 0 var(--cc-ink);
+  transform: translate(-2px, -2px);
+}
+
+.lesson-btn--another:hover:not(:disabled),
+.lesson-btn--another:focus-visible {
+  border-color: var(--cc-lime);
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+  box-shadow: 6px 6px 0 var(--cc-ink);
+  transform: translate(-4px, -4px);
+}
+
+.lesson-btn--another:active:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}
+
+.lesson-btn-icon {
+  display: inline-block;
+  font-size: 1.1rem;
+  line-height: 1;
+  transition: transform 0.3s ease;
+}
+
+.lesson-btn--another:hover .lesson-btn-icon {
+  transform: rotate(180deg);
+}
+
+.lesson-btn--another.is-ready {
+  animation: lesson-btn-ready 1.6s ease-in-out infinite;
+}
+
+.lesson-btn--another.is-ready:hover {
+  animation: none;
+}
+
+@keyframes lesson-btn-ready {
+  0%, 100% {
+    outline: 2px solid color-mix(in srgb, var(--cc-lime) 80%, transparent);
+    outline-offset: 2px;
+  }
+  50% {
+    outline: 2px solid transparent;
+    outline-offset: 10px;
+  }
+}
+
+/* Feedback box */
+.lesson-feedback {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--cc-line);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface);
+  color: var(--cc-text);
+  font-size: 0.92rem;
+  line-height: 1.5;
+  text-align: left;
+  animation: lesson-feedback-in 0.3s ease-out;
+}
+
+.lesson-feedback.is-ok {
+  border-color: var(--cc-ok-line);
+}
+
+.lesson-feedback.is-warn {
+  border-color: var(--cc-warn-line);
+}
+
+.lesson-feedback-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--cc-surface);
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+
+.lesson-feedback.is-ok .lesson-feedback-icon {
+  background: var(--cc-ok);
+}
+
+.lesson-feedback.is-warn .lesson-feedback-icon {
+  background: var(--cc-warn);
+}
+
+.lesson-feedback.is-ok .lesson-feedback-text strong:first-child {
+  color: var(--cc-ok);
+}
+
+.lesson-feedback.is-warn .lesson-feedback-text strong:first-child {
+  color: var(--cc-warn);
+}
+
+.lesson-feedback-text p {
+  margin: 0;
+}
+
+@keyframes lesson-feedback-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Chips: small toggles and actions (multiplicity choices, method calls) */
+.lesson-chip {
+  padding: 5px 12px;
+  border: 1px solid var(--cc-line-3);
+  border-radius: var(--cc-radius);
+  background: var(--cc-sunken);
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background 0.12s ease, transform 0.1s ease;
+}
+
+.lesson-chip code {
+  font: inherit;
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.lesson-chip:hover,
+.lesson-chip:focus-visible {
+  border-color: var(--cc-lime);
+}
+
+.lesson-chip:active {
+  transform: translateY(1px);
+}
+
+.lesson-chip.is-active {
+  border-color: var(--cc-lime);
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lesson-feedback,
+  .lesson-btn--another.is-ready {
+    animation: none;
+  }
+}
+
+/* Shown above the Previous / Next links once every scenario in a lesson is done */
+.topic-complete {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 2rem 0 0;
+  padding: 12px 16px;
+  border: 1px solid var(--cc-ok-line);
+  background: var(--cc-ok-bg);
+  color: var(--cc-ok);
+  font-weight: 700;
+  animation: lesson-feedback-in 0.4s ease-out;
+}
+
+.topic-complete-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--cc-ok);
+  color: var(--cc-surface);
+  font-size: 0.8rem;
 }
