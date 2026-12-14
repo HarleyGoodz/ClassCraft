@@ -26,6 +26,7 @@ import RequireAccountSetup from './components/RequireAccountSetup';
 import AuthLayout from './components/design/AuthLayout';
 import DiagramConnectors from './components/design/DiagramConnectors';
 import PipTutor from './components/pip/PipTutor';
+import BadgeWatcher from './components/badges/BadgeWatcher';
 import ClassRelationships from './jsx/ClassRelationships';
 import Multiplicity from './jsx/Multiplicity';
 import ClassDiagramScenarios from "./jsx/ClassDiagramScenarios";
@@ -64,6 +65,7 @@ function App() {
     <BrowserRouter>
       <DiagramConnectors />
       <PipTutor />
+      <BadgeWatcher />
       <Routes>
         <Route element={<AuthLayout />}>
           <Route path="/" element={<Login />} />

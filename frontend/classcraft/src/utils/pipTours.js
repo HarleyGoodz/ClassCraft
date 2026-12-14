@@ -13,6 +13,7 @@ export const PIP_TOURS = {
       { target: ".summary-grid", mood: "normal", text: "This is your Dashboard. These cards sum up how you're doing. Hover over a number to see where it comes from." },
       { target: ".summary-grid", mood: "thinking", text: "The magic number is 80%. Score at least that on your first try at a scenario and it counts as on target." },
       { target: ".progress-tabs", mood: "normal", text: "Switch these tabs to see each Skill Development activity or each construction scenario." },
+      { target: ".badges-panel", mood: "surprised", text: "And these are your badges! Finish lessons and hit your targets to unlock them. Can you collect them all?" },
       { mood: "happy", text: "That's the tour! Click the owl button in the corner any time and I'll explain whatever page you're on." },
     ],
   },

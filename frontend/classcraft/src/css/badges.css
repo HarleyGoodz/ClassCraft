@@ -1,0 +1,371 @@
+/*
+ * badges.css: styles for achievement badges.
+ * Purpose: the medal, the unlock celebration (BadgeWatcher.jsx) and the Dashboard's Badges
+ * section (BadgesPanel.jsx).
+ * What it does: the celebration drops the medal in with a coin spin, spins light rays behind
+ * it, twinkles sparkles, sweeps a shine across the face and pops the title in letter by
+ * letter. Dashboard cards pop in one after another and lift and shine on hover.
+ */
+:root {
+  --badge-pixel: "Pixelify Sans", var(--cc-font-mono);
+  --badge-bronze: #cd7f45;
+  --badge-silver: #b7c3d6;
+  --badge-gold: #ffd34d;
+  --badge-legendary: #a08cff;
+}
+
+.badge-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* ---------- medal ---------- */
+.badge-medal { display: block; overflow: visible; }
+.badge-medal-shine { transform-box: fill-box; opacity: 0; }
+.badge-medal--shine .badge-medal-shine {
+  animation: badge-shine 2.8s ease-in-out 1.05s infinite;
+}
+@keyframes badge-shine {
+  0% { opacity: 1; translate: 0 0; }
+  45%, 100% { opacity: 1; translate: 230px 0; }
+}
+.badge-medal--locked { filter: grayscale(1) brightness(0.55); opacity: 0.7; }
+
+/* ---------- unlock celebration ---------- */
+.badge-unlock {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  --badge-color: var(--badge-gold);
+}
+.badge-unlock--bronze { --badge-color: var(--badge-bronze); }
+.badge-unlock--silver { --badge-color: var(--badge-silver); }
+.badge-unlock--legendary { --badge-color: var(--badge-legendary); }
+
+.badge-unlock-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgb(3 6 12 / 82%);
+  backdrop-filter: blur(3px);
+  animation: badge-fade 0.3s ease both;
+}
+.badge-unlock-confetti {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.badge-unlock-card {
+  position: relative;
+  width: min(420px, 100%);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  color: var(--cc-ink);
+  pointer-events: none;
+}
+.badge-unlock-card > * { pointer-events: auto; }
+
+.badge-unlock-kicker {
+  margin: 0;
+  font-family: var(--badge-pixel);
+  font-size: clamp(22px, 5vw, 30px);
+  letter-spacing: 0.06em;
+  color: var(--badge-color);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--badge-color) 60%, transparent), 0 3px 0 #000;
+}
+.badge-unlock-kicker span {
+  display: inline-block;
+  animation: badge-letter 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes badge-letter {
+  from { opacity: 0; transform: translateY(14px) scale(0.4); }
+}
+
+.badge-unlock-stage {
+  position: relative;
+  width: 260px;
+  height: 250px;
+  display: grid;
+  place-items: center;
+}
+.badge-unlock-rays {
+  position: absolute;
+  width: 420px;
+  height: 420px;
+  left: 50%;
+  top: 50%;
+  margin: -210px 0 0 -210px;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--badge-color) 34%, transparent) 0deg 9deg,
+    transparent 9deg 24deg
+  );
+  mask-image: radial-gradient(circle, #000 18%, transparent 62%);
+  animation: badge-rays-in 0.6s ease 0.6s both, badge-spin 14s linear 0.6s infinite;
+}
+.badge-unlock-glow {
+  position: absolute;
+  width: 210px;
+  height: 210px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--badge-color) 55%, transparent), transparent 70%);
+  animation: badge-glow-in 0.5s ease 0.7s both, badge-pulse 2s ease-in-out 1.2s infinite;
+}
+.badge-unlock-medal {
+  position: relative;
+  perspective: 600px;
+  animation: badge-drop 1s cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.badge-unlock-medal .badge-medal {
+  filter: drop-shadow(0 12px 22px rgb(0 0 0 / 55%));
+  animation: badge-coin 1s cubic-bezier(0.25, 0.8, 0.3, 1) both, badge-float 3s ease-in-out 1.1s infinite;
+}
+@keyframes badge-drop {
+  0% { opacity: 0; transform: translateY(-70vh) scale(0.5); }
+  60% { opacity: 1; transform: translateY(14px) scale(1.06); }
+  80% { transform: translateY(-6px) scale(0.98); }
+  100% { transform: none; }
+}
+/* Spins like a coin as it falls, slowing to face the learner. */
+@keyframes badge-coin {
+  from { transform: rotateY(-900deg); }
+  to { transform: rotateY(0deg); }
+}
+@keyframes badge-float {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -6px; }
+}
+@keyframes badge-rays-in { from { opacity: 0; scale: 0.3; } }
+@keyframes badge-glow-in { from { opacity: 0; scale: 0.2; } }
+@keyframes badge-spin { to { rotate: 360deg; } }
+@keyframes badge-pulse { 50% { opacity: 0.6; scale: 1.12; } }
+@keyframes badge-fade { from { opacity: 0; } }
+
+.badge-unlock-spark {
+  position: absolute;
+  color: var(--badge-color);
+  font-size: 22px;
+  text-shadow: 0 0 10px var(--badge-color);
+  animation: badge-twinkle 1.4s ease-in-out infinite both;
+}
+.badge-unlock-spark--0 { left: 22px; top: 40px; animation-delay: 0.9s; }
+.badge-unlock-spark--1 { right: 26px; top: 28px; font-size: 16px; animation-delay: 1.15s; }
+.badge-unlock-spark--2 { right: 8px; top: 140px; animation-delay: 1.4s; }
+.badge-unlock-spark--3 { left: 6px; top: 160px; font-size: 15px; animation-delay: 1.05s; }
+.badge-unlock-spark--4 { left: 70px; top: 4px; font-size: 13px; animation-delay: 1.6s; }
+.badge-unlock-spark--5 { right: 70px; bottom: 6px; font-size: 14px; animation-delay: 1.3s; }
+@keyframes badge-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1) rotate(90deg); }
+}
+
+.badge-unlock-tier,
+.badge-unlock-name,
+.badge-unlock-desc,
+.badge-unlock-actions {
+  animation: badge-rise 0.4s ease both;
+}
+.badge-unlock-tier {
+  margin: 0;
+  font-family: var(--cc-font-mono);
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--badge-color);
+  animation-delay: 1s;
+}
+.badge-unlock-name {
+  margin: 4px 0 6px;
+  font-family: var(--cc-font-display);
+  font-size: clamp(26px, 6vw, 34px);
+  line-height: 1.1;
+  color: var(--cc-white);
+  animation-delay: 1.08s;
+}
+.badge-unlock-desc {
+  margin: 0;
+  max-width: 34ch;
+  color: var(--cc-text);
+  animation-delay: 1.16s;
+}
+.badge-unlock-actions {
+  margin-top: 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  animation-delay: 1.24s;
+}
+@keyframes badge-rise { from { opacity: 0; transform: translateY(10px); } }
+
+.badge-unlock-btn,
+.badge-unlock-skip {
+  font-family: var(--badge-pixel);
+  font-size: 18px;
+  padding: 6px 18px;
+  cursor: pointer;
+  border: 2px solid var(--badge-color);
+}
+.badge-unlock-btn {
+  color: #0a0f1a;
+  background: var(--badge-color);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--badge-color) 45%, #000);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.badge-unlock-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--badge-color) 45%, #000); }
+.badge-unlock-skip { color: var(--cc-muted); background: transparent; border-color: transparent; }
+.badge-unlock-skip:hover { color: var(--cc-ink); }
+.badge-unlock-btn:focus-visible,
+.badge-unlock-skip:focus-visible { outline: 3px solid var(--cc-lime); outline-offset: 3px; }
+
+/* Leaving: everything shrinks and fades. */
+.badge-unlock--closing .badge-unlock-card { animation: badge-out 0.28s ease-in forwards; }
+.badge-unlock--closing .badge-unlock-backdrop { animation: badge-out-fade 0.28s ease-in forwards; }
+@keyframes badge-out { to { opacity: 0; transform: scale(0.85); } }
+@keyframes badge-out-fade { to { opacity: 0; } }
+
+/* ---------- Dashboard section ---------- */
+.badges-panel {
+  margin-top: 2rem;
+  padding: 1.25rem;
+  background: var(--cc-surface);
+  border: 1px solid var(--cc-line);
+}
+.badges-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.badges-title {
+  margin: 0;
+  font-family: var(--cc-font-display);
+  font-size: 1.25rem;
+  color: var(--cc-ink);
+}
+.badges-total { display: flex; align-items: center; gap: 0.75rem; min-width: min(260px, 100%); }
+.badges-total-count { font-family: var(--cc-font-mono); color: var(--cc-ink); white-space: nowrap; }
+.badges-total-bar,
+.badge-card-progress-bar {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  background: var(--cc-sunken);
+  border: 1px solid var(--cc-line-2);
+  overflow: hidden;
+}
+.badges-total-bar > span,
+.badge-card-progress-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--cc-lime);
+  transition: width 0.6s ease;
+}
+
+.badges-group { margin-top: 1.25rem; }
+.badges-group-title {
+  margin: 0 0 0.6rem;
+  font-family: var(--cc-font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--cc-faint);
+}
+.badges-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.badge-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.25rem;
+  padding: 1rem 0.75rem 0.85rem;
+  text-align: center;
+  background: var(--cc-surface-2);
+  border: 1px solid var(--cc-line);
+  animation: badge-card-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+@keyframes badge-card-in { from { opacity: 0; transform: translateY(12px) scale(0.92); } }
+.badge-card:focus-visible { outline: 2px solid var(--cc-lime); outline-offset: 2px; }
+
+.badge-card-medal { transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.badge-card--earned:hover,
+.badge-card--earned:focus-visible {
+  transform: translateY(-4px);
+  border-color: var(--cc-line-3);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 35%);
+}
+.badge-card--earned:hover .badge-card-medal,
+.badge-card--earned:focus-visible .badge-card-medal { transform: scale(1.1) rotate(-6deg); }
+.badge-card--earned:hover .badge-medal-shine,
+.badge-card--earned:focus-visible .badge-medal-shine { animation: badge-shine 0.9s ease-in-out both; }
+
+.badge-card-name {
+  margin: 0.35rem 0 0;
+  font-family: var(--cc-font-display);
+  font-size: 0.95rem;
+  color: var(--cc-ink);
+}
+.badge-card-desc { margin: 0; font-size: 0.78rem; line-height: 1.35; color: var(--cc-muted); }
+.badge-card-meta {
+  margin: 0.3rem 0 0;
+  font-family: var(--cc-font-mono);
+  font-size: 0.7rem;
+  color: var(--cc-faint);
+}
+.badge-card--earned .badge-card-meta { color: var(--cc-ok); }
+.badge-card--locked .badge-card-name { color: var(--cc-muted); }
+
+.badge-card-progress { display: flex; align-items: center; gap: 0.5rem; width: 100%; margin-top: 0.35rem; }
+.badge-card-progress-text { font-family: var(--cc-font-mono); font-size: 0.7rem; color: var(--cc-faint); }
+
+/* Recently earned: a gold glow pulses around the card. */
+.badge-card--new {
+  border-color: var(--badge-gold);
+  animation: badge-card-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both, badge-new-glow 2s ease-in-out 0.5s infinite;
+}
+@keyframes badge-new-glow {
+  50% { box-shadow: 0 0 0 3px rgb(255 211 77 / 25%), 0 0 22px rgb(255 211 77 / 35%); }
+}
+.badge-card-new {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  padding: 0 6px;
+  font-family: var(--badge-pixel);
+  font-size: 12px;
+  color: #0a0f1a;
+  background: var(--badge-gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .badge-unlock *,
+  .badge-unlock-backdrop,
+  .badge-card,
+  .badge-card--new { animation: none !important; }
+  .badge-unlock-spark { opacity: 0.8; }
+  .badge-card,
+  .badge-card-medal,
+  .badges-total-bar > span,
+  .badge-card-progress-bar > span { transition: none; }
+}
