@@ -1,0 +1,228 @@
+import {
+  getScenarioMetrics,
+  getSkillScenarioBreakdown,
+  PROGRESS_CHANGED_EVENT,
+  TARGET_FIRST_ATTEMPT_ACCURACY,
+} from "./learningAttempts";
+import { LEARN_BASICS_TOPICS } from "./learnBasicsTopics";
+
+export { PROGRESS_CHANGED_EVENT };
+
+const AWARDED_PREFIX = "classcraft:badges-awarded:";
+const LESSONS_PREFIX = "classcraft:lessons-opened:";
+const ACTIVITY_MASTERY_GOAL = 5;
+const ON_TARGET_GOAL = 5;
+const ATTEMPTS_GOAL = 25;
+
+// Tiers set the medal colour: bronze → silver → gold → legendary.
+export const BADGE_TIERS = {
+  bronze: { label: "Bronze" },
+  silver: { label: "Silver" },
+  gold: { label: "Gold" },
+  legendary: { label: "Legendary" },
+};
+
+export const BADGE_GROUPS = [
+  { key: "learn", label: "Learning" },
+  { key: "practice", label: "Practice" },
+  { key: "mastery", label: "Mastery" },
+];
+
+function activityMastery(activityKey) {
+  return (stats) => {
+    const done = stats.masteredByActivity[activityKey] ?? 0;
+    return { earned: done >= ACTIVITY_MASTERY_GOAL, progress: [done, ACTIVITY_MASTERY_GOAL] };
+  };
+}
+
+export const BADGES = [
+  {
+    id: "curious-owlet", group: "learn", tier: "bronze", icon: "book",
+    name: "Curious Owlet",
+    description: "Open your first Learn the Basics lesson.",
+    check: (s) => ({ earned: s.lessonsOpened >= 1 }),
+  },
+  {
+    id: "bookworm", group: "learn", tier: "silver", icon: "books",
+    name: "Bookworm",
+    description: `Open all ${LEARN_BASICS_TOPICS.length} Learn the Basics lessons.`,
+    check: (s) => ({
+      earned: s.lessonsOpened >= LEARN_BASICS_TOPICS.length,
+      progress: [s.lessonsOpened, LEARN_BASICS_TOPICS.length],
+    }),
+  },
+  {
+    id: "first-quest", group: "practice", tier: "bronze", icon: "flag",
+    name: "First Quest",
+    description: "Submit your first practice answer.",
+    check: (s) => ({ earned: s.totalAttempts >= 1 }),
+  },
+  {
+    id: "bullseye", group: "practice", tier: "silver", icon: "target",
+    name: "Bullseye",
+    description: "Get 100% on your first try at a scenario.",
+    check: (s) => ({ earned: s.perfectFirstTries >= 1 }),
+  },
+  {
+    id: "sharpshooter", group: "practice", tier: "silver", icon: "crosshair",
+    name: "Sharpshooter",
+    description: `Score ${TARGET_FIRST_ATTEMPT_ACCURACY}% or more on your first try in ${ON_TARGET_GOAL} scenarios.`,
+    check: (s) => ({ earned: s.firstTriesOnTarget >= ON_TARGET_GOAL, progress: [s.firstTriesOnTarget, ON_TARGET_GOAL] }),
+  },
+  {
+    id: "comeback", group: "practice", tier: "silver", icon: "trend",
+    name: "Comeback Kid",
+    description: `Retry a scenario you scored under ${TARGET_FIRST_ATTEMPT_ACCURACY}% on and reach ${TARGET_FIRST_ATTEMPT_ACCURACY}%.`,
+    check: (s) => ({ earned: s.comebacks >= 1 }),
+  },
+  {
+    id: "persistent", group: "practice", tier: "bronze", icon: "flame",
+    name: "Never Give Up",
+    description: `Submit ${ATTEMPTS_GOAL} answers.`,
+    check: (s) => ({ earned: s.totalAttempts >= ATTEMPTS_GOAL, progress: [s.totalAttempts, ATTEMPTS_GOAL] }),
+  },
+  {
+    id: "formation-adept", group: "mastery", tier: "gold", icon: "classbox",
+    name: "Formation Adept",
+    description: `Bring ${ACTIVITY_MASTERY_GOAL} Class Diagram Formation scenarios to ${TARGET_FIRST_ATTEMPT_ACCURACY}%.`,
+    check: activityMastery("class-diagram-formation"),
+  },
+  {
+    id: "relationship-weaver", group: "mastery", tier: "gold", icon: "link",
+    name: "Relationship Weaver",
+    description: `Bring ${ACTIVITY_MASTERY_GOAL} Class Relationships scenarios to ${TARGET_FIRST_ATTEMPT_ACCURACY}%.`,
+    check: activityMastery("class-relationships"),
+  },
+  {
+    id: "multiplicity-sage", group: "mastery", tier: "gold", icon: "multiplicity",
+    name: "Multiplicity Sage",
+    description: `Bring ${ACTIVITY_MASTERY_GOAL} Multiplicity scenarios to ${TARGET_FIRST_ATTEMPT_ACCURACY}%.`,
+    check: activityMastery("multiplicity"),
+  },
+  {
+    id: "oop-mage", group: "mastery", tier: "gold", icon: "pillars",
+    name: "OOP Mage",
+    description: `Bring ${ACTIVITY_MASTERY_GOAL} OOP-Based Class Modeling scenarios to ${TARGET_FIRST_ATTEMPT_ACCURACY}%.`,
+    check: activityMastery("oop-class-modeling"),
+  },
+  {
+    id: "architect", group: "mastery", tier: "gold", icon: "diagram",
+    name: "Architect",
+    description: `Build a Class Diagram Construction scenario to ${TARGET_FIRST_ATTEMPT_ACCURACY}% on your own.`,
+    check: (s) => ({ earned: s.constructionOnTarget >= 1 }),
+  },
+  {
+    id: "grand-archmage", group: "mastery", tier: "legendary", icon: "crown",
+    name: "Grand Archmage",
+    description: "Earn every other badge.",
+    // Filled in by getBadgeStatuses once the others are known.
+    check: () => ({ earned: false }),
+  },
+];
+
+export const BADGES_BY_ID = new Map(BADGES.map((badge) => [badge.id, badge]));
+
+const PRACTICE_ACTIVITIES = ["class-diagram-formation", "class-relationships", "multiplicity", "oop-class-modeling"];
+
+function scorePct(score) {
+  return score.requiredElements > 0 ? (score.correctElements / score.requiredElements) * 100 : 0;
+}
+
+/** Numbers every badge check reads from. */
+export function computeBadgeStats(attempts, openedLessons = []) {
+  const scenarios = getScenarioMetrics(attempts);
+  const masteredByActivity = {};
+  PRACTICE_ACTIVITIES.forEach((key) => {
+    masteredByActivity[key] = getSkillScenarioBreakdown(attempts, key)
+      .filter((scenario) => scenario.currentlyMeetsTarget).length;
+  });
+
+  return {
+    lessonsOpened: openedLessons.length,
+    totalAttempts: attempts.length,
+    perfectFirstTries: scenarios.filter((s) => s.accuracyValue !== null && s.accuracyValue >= 100).length,
+    firstTriesOnTarget: scenarios.filter((s) => s.meetsTarget).length,
+    comebacks: scenarios.filter((s) => {
+      const firstBelow = s.scoreHistory[0] && scorePct(s.scoreHistory[0]) < TARGET_FIRST_ATTEMPT_ACCURACY;
+      return firstBelow && s.scoreHistory.slice(1).some((score) => scorePct(score) >= TARGET_FIRST_ATTEMPT_ACCURACY);
+    }).length,
+    masteredByActivity,
+    constructionOnTarget: scenarios.filter(
+      (s) => s.activityKey === "class-diagram-construction" &&
+        s.scoreHistory.some((score) => scorePct(score) >= TARGET_FIRST_ATTEMPT_ACCURACY)
+    ).length,
+  };
+}
+
+/** Every badge with { earned, progress } for this learner. */
+export function getBadgeStatuses(attempts, openedLessons = []) {
+  const stats = computeBadgeStats(attempts, openedLessons);
+  const statuses = BADGES.map((badge) => {
+    const { earned, progress = null } = badge.check(stats);
+    return {
+      ...badge,
+      earned,
+      progress: progress ? [Math.min(progress[0], progress[1]), progress[1]] : null,
+    };
+  });
+
+  const others = statuses.filter((badge) => badge.id !== "grand-archmage");
+  const othersEarned = others.filter((badge) => badge.earned).length;
+  const grand = statuses.find((badge) => badge.id === "grand-archmage");
+  grand.earned = othersEarned === others.length;
+  grand.progress = [othersEarned, others.length];
+  return statuses;
+}
+
+// ---- per-account storage (browser only, like the attempt cache) ----
+
+function readJson(key, fallback) {
+  try {
+    const value = window.localStorage.getItem(key);
+    return value ? JSON.parse(value) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function writeJson(key, value) {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* storage unavailable: badges still show, they just may celebrate again */
+  }
+}
+
+/** { badgeId: ISO date it was first earned } */
+export function getAwardedBadges(userId) {
+  if (!userId) return {};
+  const value = readJson(AWARDED_PREFIX + userId, {});
+  return value && typeof value === "object" ? value : {};
+}
+
+export function saveAwardedBadges(userId, awarded) {
+  if (userId) writeJson(AWARDED_PREFIX + userId, awarded);
+}
+
+export function getOpenedLessons(userId) {
+  if (!userId) return [];
+  const value = readJson(LESSONS_PREFIX + userId, []);
+  return Array.isArray(value) ? value : [];
+}
+
+/** Remembers that a lesson was opened. Returns true if it was new. */
+export function markLessonOpened(userId, lessonKey) {
+  if (!userId || !LEARN_BASICS_TOPICS.some((topic) => topic.key === lessonKey)) return false;
+  const opened = getOpenedLessons(userId);
+  if (opened.includes(lessonKey)) return false;
+  writeJson(LESSONS_PREFIX + userId, [...opened, lessonKey]);
+  return true;
+}
+
+export function notifyProgressChanged(userId) {
+  try {
+    window.dispatchEvent(new CustomEvent(PROGRESS_CHANGED_EVENT, { detail: { userId } }));
+  } catch {
+    /* non-browser environment */
+  }
+}

@@ -17,6 +17,9 @@ export const LEARNING_ACTIVITIES = [
 ];
 export const TARGET_FIRST_ATTEMPT_ACCURACY = 80;
 
+/** Fired on window whenever the cached progress changes (badges re-check on it). */
+export const PROGRESS_CHANGED_EVENT = "classcraft:progress-changed";
+
 export function hasAttemptBelowTarget(scenario, target = TARGET_FIRST_ATTEMPT_ACCURACY) {
   return scenario.scoreHistory.some(
     (score) =>
@@ -90,6 +93,7 @@ async function cacheAttemptsForCurrentUser(attempts, append = false) {
 
     const cachedAttempts = append ? getCachedLearningAttempts(userId) : [];
     setCachedLearningAttempts(userId, [...cachedAttempts, ...attempts]);
+    window.dispatchEvent(new CustomEvent(PROGRESS_CHANGED_EVENT, { detail: { userId } }));
   } catch (error) {
     console.warn("Could not update cached learning progress:", error);
   }

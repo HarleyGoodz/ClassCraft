@@ -10,6 +10,7 @@ import {
   loadLearningAttempts,
   TARGET_FIRST_ATTEMPT_ACCURACY,
 } from "../utils/learningAttempts";
+import BadgesPanel from "../components/badges/BadgesPanel";
 import "../css/dashboard_css.css";
 
 // --- HELPER COMPONENTS ---
@@ -527,6 +528,9 @@ export default function Dashboard() {
             </table>
           </section>
         )}
+
+        {/* ===== Badges ===== */}
+        <BadgesPanel attempts={attempts} />
       </main>
       {showLogoutConfirm && (
         <div

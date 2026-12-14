@@ -56,6 +56,32 @@ export function playDropTing(blockCount = 1) {
   bell(ctx.currentTime, BASE_FREQ * Math.pow(2, semitones / 12), 0.18, 0.7);
 }
 
+/** Plays a short "level up" fanfare for a newly earned badge. */
+export function playBadgeFanfare() {
+  if (!audio()) return;
+  const now = ctx.currentTime;
+
+  // Brassy square-wave arpeggio: G, C, E, G, then a held high C.
+  const notes = [[784, 0], [1047, 0.1], [1319, 0.2], [1568, 0.3], [2093, 0.45]];
+  notes.forEach(([freq, at], i) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "square";
+    osc.frequency.value = freq;
+    const len = i === notes.length - 1 ? 0.7 : 0.12;
+    gain.gain.setValueAtTime(0.0001, now + at);
+    gain.gain.exponentialRampToValueAtTime(0.05, now + at + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + at + len);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + at);
+    osc.stop(now + at + len + 0.05);
+  });
+
+  // Sparkly bells on top of the final note.
+  [2637, 3136, 4186].forEach((freq, i) => bell(now + 0.5 + i * 0.07, freq, 0.08, 0.9));
+}
+
 /** Plays a party-popper "pop" followed by a short rising chime. */
 export function playPartyPop() {
   if (!audio()) return;
