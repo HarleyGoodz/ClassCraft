@@ -131,7 +131,13 @@ export default function OOPClassModeling() {
   );
 }
 
-function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAttempts }) {
+/**
+ * The activity itself. Also used by Challenge mode (OOPChallenge.jsx): with `challenge` it
+ * saves under the challenge key, uses the orange accent, does not name the scenario classes
+ * when a decoy is placed, and every placed decoy costs a point.
+ */
+export function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAttempts, challenge = null }) {
+  const activityKey = challenge?.key ?? "oop-class-modeling";
   const navigate = useNavigate();
   const { startDrag, previewElement } = usePointerDragDrop();
   const { attempts, priorAttempts, recordAttempt, trackingError } =
@@ -317,7 +323,9 @@ function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAttempts })
       if (kind === "class")
         return {
           ok: false,
-          message: `"${name}" is not in this scenario. Only ${currentScenario.targetParent} and ${currentScenario.targetChild} are.`,
+          message: challenge
+            ? `"${name}" does not match the scenario. Re-read how each class is described.`
+            : `"${name}" is not in this scenario. Only ${currentScenario.targetParent} and ${currentScenario.targetChild} are.`,
         };
       return {
         ok: false,
@@ -427,8 +435,10 @@ function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAttempts })
         ({ piece, section }) => piece.id === required.id && getItemFeedback(piece, section).ok
       )
     ).length;
-    const correctElements =
-      correctPieces + Number(!!relFb?.ok) + Number(!!multFb?.ok);
+    const foundElements = correctPieces + Number(!!relFb?.ok) + Number(!!multFb?.ok);
+    // Challenge mode: each decoy placed in the diagram costs a point.
+    const decoysPlaced = placedItems().filter(({ piece }) => piece.type === "distractor").length;
+    const correctElements = challenge ? Math.max(0, foundElements - decoysPlaced) : foundElements;
 
     if (isCorrect) {
       setFeedback({ message: "Excellent! Your model is correct.", type: "success" });
@@ -454,7 +464,7 @@ function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAttempts })
     setIsSubmitted(true);
     if (result.isCorrect && celebrateIfCorrect) setCelebrate(true);
     await recordAttempt({
-      activityKey: "oop-class-modeling",
+      activityKey,
       scenarioKey: currentScenario.id,
       correctElements: result.correctElements,
       requiredElements: result.requiredElements,
@@ -551,32 +561,40 @@ function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAttempts })
       {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
 
-      <main className="oop-modeling-page">
+      <main className={`oop-modeling-page${challenge ? " is-challenge" : ""}`}>
         <div className="cdf-top-header">
           <div className="cdf-breadcrumb">
             <span onClick={() => navigate("/skill-development")} className="cdf-breadcrumb-link">Skill Development</span>
             <span className="cdf-breadcrumb-separator">&rsaquo;</span>
             <span className="cdf-breadcrumb-current">OOP-Based Class Modeling</span>
+            {challenge && (
+              <>
+                <span className="cdf-breadcrumb-separator">&rsaquo;</span>
+                <span className="cdf-breadcrumb-current rc-breadcrumb-challenge">Challenge</span>
+              </>
+            )}
           </div>
           <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
             <div className="cdf-scenario-counter">Scenario {currentIndex + 1} of {OOP_SCENARIOS.length}</div>
           </div>
         </div>
 
+        {challenge && <span className="rc-tag">Challenge mode</span>}
         <h1 className="cdf-title">{currentScenario.title}</h1>
         {trackingError && <p role="alert" style={{ color: "var(--cc-err)" }}>{trackingError}</p>}
         <p className="cdf-description">
           <strong>Scenario:</strong> {currentScenario.scenario} <br />
           Drag pieces to the classes. Connect them with a relationship. <strong>Click visibility symbols to change them.</strong>
+          {challenge && " Some pieces are look-alikes, and each one that does not belong costs a point."}
         </p>
         <PreviousAttemptNotice
           attempts={priorAttempts}
-          activityKey="oop-class-modeling"
+          activityKey={activityKey}
           scenarioKey={currentScenario.id}
         />
         <GuidedExperiencePrompt
           attempts={attempts}
-          activityKey="oop-class-modeling"
+          activityKey={activityKey}
           scenarioKey={currentScenario.id}
         />
 

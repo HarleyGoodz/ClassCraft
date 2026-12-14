@@ -12,6 +12,8 @@ const AWARDED_PREFIX = "classcraft:badges-awarded:";
 const LESSONS_PREFIX = "classcraft:lessons-opened:";
 const COMPLETED_PREFIX = "classcraft:lessons-completed:";
 const ACTIVITY_MASTERY_GOAL = 5;
+/** Challenge-mode scenarios at 80%+ needed for a Challenge badge. */
+const CHALLENGE_MASTERY_GOAL = 3;
 const ON_TARGET_GOAL = 5;
 const ATTEMPTS_GOAL = 25;
 
@@ -27,6 +29,7 @@ export const BADGE_GROUPS = [
   { key: "learn", label: "Learning" },
   { key: "practice", label: "Practice" },
   { key: "mastery", label: "Mastery" },
+  { key: "challenge", label: "Challenge" },
 ];
 
 // A lesson counts as completed when the learner reached the bottom of the page and finished
@@ -34,6 +37,21 @@ export const BADGE_GROUPS = [
 function lessonCompleted(lessonKey) {
   return (stats) => ({ earned: stats.lessonsCompleted.includes(lessonKey) });
 }
+
+function challengeMastery(activityKey) {
+  return (stats) => {
+    const done = stats.masteredByActivity[`${activityKey}-challenge`] ?? 0;
+    return { earned: done >= CHALLENGE_MASTERY_GOAL, progress: [done, CHALLENGE_MASTERY_GOAL] };
+  };
+}
+
+// [badge id, activity, badge name, activity title]
+const CHALLENGE_BADGES = [
+  ["formation-challenger", "class-diagram-formation", "Formation Challenger", "Class Diagram Formation"],
+  ["relationship-challenger", "class-relationships", "Relationship Challenger", "Class Relationships"],
+  ["multiplicity-challenger", "multiplicity", "Multiplicity Challenger", "Multiplicity"],
+  ["oop-challenger", "oop-class-modeling", "OOP Challenger", "OOP-Based Class Modeling"],
+];
 
 function activityMastery(activityKey) {
   return (stats) => {
@@ -163,9 +181,34 @@ export const BADGES = [
   },
 ];
 
+// Challenge mode badges: one gold per challenge, and a legendary one for all four.
+BADGES.push(
+  ...CHALLENGE_BADGES.map(([id, activity, name, title]) => ({
+    id, group: "challenge", tier: "gold", icon: "summit",
+    name,
+    description: `Bring ${CHALLENGE_MASTERY_GOAL} ${title} Challenge scenarios to ${TARGET_FIRST_ATTEMPT_ACCURACY}%.`,
+    check: challengeMastery(activity),
+  })),
+  {
+    id: "challenge-champion", group: "challenge", tier: "legendary", icon: "trophy",
+    name: "Challenge Champion",
+    description: "Earn all four Challenge badges.",
+    check: (s) => {
+      const done = CHALLENGE_BADGES.filter(([, activity]) => challengeMastery(activity)(s).earned).length;
+      return { earned: done === CHALLENGE_BADGES.length, progress: [done, CHALLENGE_BADGES.length] };
+    },
+  }
+);
+
 export const BADGES_BY_ID = new Map(BADGES.map((badge) => [badge.id, badge]));
 
-const PRACTICE_ACTIVITIES = ["class-diagram-formation", "class-relationships", "multiplicity", "oop-class-modeling"];
+const PRACTICE_ACTIVITIES = [
+  "class-diagram-formation",
+  "class-relationships",
+  "multiplicity",
+  "oop-class-modeling",
+  ...CHALLENGE_BADGES.map(([, activity]) => `${activity}-challenge`),
+];
 
 function scorePct(score) {
   return score.requiredElements > 0 ? (score.correctElements / score.requiredElements) * 100 : 0;

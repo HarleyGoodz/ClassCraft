@@ -10,6 +10,8 @@ export function useLearningAttemptTracking(initialAttempts = []) {
   const [trackingError, setTrackingError] = useState("");
   const [attempts, setAttempts] = useState(initialAttempts);
   const [priorAttempts, setPriorAttempts] = useState(initialAttempts);
+  // True once the saved attempts have been fetched (or failed to), so pages can wait for them.
+  const [loaded, setLoaded] = useState(false);
   const recordedAttemptIds = useRef(new Set());
 
   useEffect(() => {
@@ -45,6 +47,8 @@ export function useLearningAttemptTracking(initialAttempts = []) {
         if (!active) return;
         console.error("Could not load previous learning attempts:", error);
         setTrackingError(`Previous progress could not be loaded: ${error.message}`);
+      } finally {
+        if (active) setLoaded(true);
       }
     }
 
@@ -68,7 +72,7 @@ export function useLearningAttemptTracking(initialAttempts = []) {
     }
   };
 
-  return { attempts, priorAttempts, recordAttempt, trackingError };
+  return { attempts, priorAttempts, recordAttempt, trackingError, loaded };
 }
 
 function mergeAttempts(...attemptLists) {

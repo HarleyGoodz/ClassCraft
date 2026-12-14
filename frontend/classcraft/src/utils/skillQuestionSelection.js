@@ -2,6 +2,7 @@ import { SCENARIOS as formationQuestions } from "../questionBank/classDiagramFor
 import { RELATIONSHIP_SCENARIOS } from "../questionBank/classRelationships.jsx";
 import { MULTIPLICITY_SCENARIOS } from "../questionBank/multiplicity.jsx";
 import { OOP_SCENARIOS } from "../questionBank/oopClassModeling.jsx";
+import { CHALLENGE_LIST } from "./challenges";
 import {
   getSkillScenarioBreakdown,
   hasAttemptBelowTarget,
@@ -12,6 +13,8 @@ export const SKILL_QUESTION_BANKS = {
   "class-relationships": RELATIONSHIP_SCENARIOS,
   multiplicity: MULTIPLICITY_SCENARIOS,
   "oop-class-modeling": OOP_SCENARIOS,
+  // Challenge modes: "<activity>-challenge"
+  ...Object.fromEntries(CHALLENGE_LIST.map((challenge) => [challenge.key, challenge.scenarios])),
 };
 
 export function getSkillPracticeQuestions(

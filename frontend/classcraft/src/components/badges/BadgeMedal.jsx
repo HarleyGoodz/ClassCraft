@@ -134,6 +134,21 @@ const ICONS = {
       <path d="M12 7.5V12M5.5 12h13M5.5 12v4.5M18.5 12v4.5" />
     </>
   ),
+  // Challenge mode: a mountain peak with a flag
+  summit: (
+    <>
+      <path d="M1.5 21 9 8l4 6.5 2.5-3.5 7 10z" />
+      <path d="M9 8V2.5l4.5 1.5L9 5.5" />
+      <path d="M6.2 13l2.8 2 2-1.6" />
+    </>
+  ),
+  trophy: (
+    <>
+      <path d="M7 3h10v6a5 5 0 0 1-10 0z" />
+      <path d="M7 5H3.5v1.5A3.5 3.5 0 0 0 7 10M17 5h3.5v1.5A3.5 3.5 0 0 1 17 10" />
+      <path d="M12 14v4M8 21h8M9.5 18h5" />
+    </>
+  ),
   crown: (
     <>
       <path d="M2.5 8 7 12l5-7 5 7 4.5-4-2 11.5h-15z" />

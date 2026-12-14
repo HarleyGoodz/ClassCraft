@@ -28,6 +28,10 @@ import DiagramConnectors from './components/design/DiagramConnectors';
 import PipTutor from './components/pip/PipTutor';
 import BadgeWatcher from './components/badges/BadgeWatcher';
 import ClassRelationships from './jsx/ClassRelationships';
+import RelationshipChallenge from './jsx/RelationshipChallenge';
+import FormationChallenge from './jsx/FormationChallenge';
+import MultiplicityChallenge from './jsx/MultiplicityChallenge';
+import OOPChallenge from './jsx/OOPChallenge';
 import Multiplicity from './jsx/Multiplicity';
 import ClassDiagramScenarios from "./jsx/ClassDiagramScenarios";
 import OOPClassModeling from './jsx/OOPClassModeling';
@@ -96,6 +100,10 @@ function App() {
           <Route path="/class-diagram-construction/scenario" element={<ClassDiagramScenarios />} />
           <Route path="/skill-development/class-diagram-formation" element={<ClassDiagramFormation />} />
           <Route path="/skill-development/class-relationships" element={<ClassRelationships />} />
+          <Route path="/skill-development/class-diagram-formation/challenge" element={<FormationChallenge />} />
+          <Route path="/skill-development/class-relationships/challenge" element={<RelationshipChallenge />} />
+          <Route path="/skill-development/multiplicity/challenge" element={<MultiplicityChallenge />} />
+          <Route path="/skill-development/oop-class-modeling/challenge" element={<OOPChallenge />} />
           <Route path="/skill-development/multiplicity" element={<Multiplicity />} />
           <Route path="/skill-development/oop-class-modeling" element={<OOPClassModeling />} />
         </Route>
