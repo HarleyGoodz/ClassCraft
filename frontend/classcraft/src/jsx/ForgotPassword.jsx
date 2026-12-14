@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../utils/supabase";
 import AuthFieldHint from "../components/AuthFieldHint";
 import { emailHasAccount } from "../utils/emailCheck";
 import "../App.css";
 
 export default function ForgotPassword() {
-  const [email, setEmail] = useState("");
+  const location = useLocation();
+  // Register's "Reset password" passes the email along.
+  const [email, setEmail] = useState(() => location.state?.email ?? "");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const [loading, setLoading] = useState(false);

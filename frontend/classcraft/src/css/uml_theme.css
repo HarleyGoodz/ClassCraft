@@ -660,6 +660,49 @@ form.simple-auth-form h2::after {
   font-size: 0.78rem !important;
 }
 
+/* Register: the email already has an account, so offer Log in / Reset password */
+.register-existing-account {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px dashed var(--cc-warn-line);
+  background: var(--cc-warn-bg);
+  color: var(--cc-warn);
+  font-family: var(--cc-font-mono);
+  font-size: 0.78rem;
+}
+.register-existing-account p { margin: 0; color: inherit !important; font-size: inherit !important; }
+.register-existing-account strong { color: var(--cc-ink); }
+.register-existing-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.simple-auth-form .register-existing-actions a {
+  flex: 1 1 8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--cc-warn-line);
+  color: var(--cc-ink);
+  text-decoration: none;
+  font-family: var(--cc-font-mono);
+  font-size: 0.78rem;
+}
+.simple-auth-form .register-existing-actions a:hover,
+.simple-auth-form .register-existing-actions a:focus-visible {
+  border-color: var(--cc-lime);
+  color: var(--cc-lime);
+}
+.simple-auth-form .register-existing-actions .register-existing-login {
+  background: var(--cc-lime);
+  border-color: var(--cc-lime);
+  color: var(--cc-on-lime);
+}
+.simple-auth-form .register-existing-actions .register-existing-login:hover,
+.simple-auth-form .register-existing-actions .register-existing-login:focus-visible {
+  background: var(--cc-lime-hover);
+  color: var(--cc-on-lime);
+}
+
 /* Buttons: the submit is the primary method, the rest are outlined */
 .simple-auth-form button {
   min-height: 46px;
