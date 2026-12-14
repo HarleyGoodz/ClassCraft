@@ -22,6 +22,7 @@ import { GuidedExperiencePrompt, NoSkillQuestions } from "../components/SkillPra
 import PartyPop from "../components/PartyPop";
 import ConnectorVisual from "../components/ConnectorVisual";
 import { playDropTing } from "../utils/practiceSounds";
+import ActivityTopBar from "../components/ActivityTopBar";
 import "../css/class_relationships.css";
 
 const NAV_ITEMS = [
@@ -192,19 +193,7 @@ export default function ClassRelationships() {
 
       <main className="class-relationships">
         
-        <div className="cdf-top-header">
-          <div className="cdf-breadcrumb">
-            <span onClick={() => navigate("/skill-development")} className="cdf-breadcrumb-link">Skill Development</span>
-            <span className="cdf-breadcrumb-separator">&rsaquo;</span>
-            <span className="cdf-breadcrumb-current">Class Relationships</span>
-          </div>
-          
-          <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
-             <div className="cdf-scenario-counter">
-               Scenario {currentIndex + 1} of {RELATIONSHIP_SCENARIOS.length}
-             </div>
-          </div>
-        </div>
+        <ActivityTopBar current={currentIndex + 1} total={RELATIONSHIP_SCENARIOS.length} />
 
         <h1 className="cdf-title">Build the relationship</h1>
         <p className="cdf-description">

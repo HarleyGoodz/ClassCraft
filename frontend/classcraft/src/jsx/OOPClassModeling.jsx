@@ -18,6 +18,7 @@ import ActivityLoadingSkeleton from "../components/ActivityLoadingSkeleton";
 import { GuidedExperiencePrompt, NoSkillQuestions } from "../components/SkillPracticeStatus";
 import PartyPop from "../components/PartyPop";
 import { playDropTing } from "../utils/practiceSounds";
+import ActivityTopBar from "../components/ActivityTopBar";
 import "../css/oop_class_modeling.css";
 import "../css/oop_class_modeling_feedback.css";
 
@@ -562,22 +563,7 @@ export function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAtte
       <TopNav username={username} onLogout={handleLogout} />
 
       <main className={`oop-modeling-page${challenge ? " is-challenge" : ""}`}>
-        <div className="cdf-top-header">
-          <div className="cdf-breadcrumb">
-            <span onClick={() => navigate("/skill-development")} className="cdf-breadcrumb-link">Skill Development</span>
-            <span className="cdf-breadcrumb-separator">&rsaquo;</span>
-            <span className="cdf-breadcrumb-current">OOP-Based Class Modeling</span>
-            {challenge && (
-              <>
-                <span className="cdf-breadcrumb-separator">&rsaquo;</span>
-                <span className="cdf-breadcrumb-current rc-breadcrumb-challenge">Challenge</span>
-              </>
-            )}
-          </div>
-          <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
-            <div className="cdf-scenario-counter">Scenario {currentIndex + 1} of {OOP_SCENARIOS.length}</div>
-          </div>
-        </div>
+        <ActivityTopBar current={currentIndex + 1} total={OOP_SCENARIOS.length} challenge={challenge} />
 
         {challenge && <span className="rc-tag">Challenge mode</span>}
         <h1 className="cdf-title">{currentScenario.title}</h1>

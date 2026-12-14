@@ -162,7 +162,7 @@ export default function BadgesPanel({ attempts }) {
                   ))}
                 </ul>
               ) : (
-                <p className="badges-empty">No badges yet. Open a lesson to earn your first one.</p>
+                <p className="badges-empty">No badges yet. Open a Learn the Basics topic to earn your first one.</p>
               )}
             </div>
             <div className="badges-col">

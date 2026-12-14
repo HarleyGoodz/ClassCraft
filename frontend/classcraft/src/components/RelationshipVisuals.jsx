@@ -12,9 +12,12 @@
 import { useState } from "react";
 import AnotherScenarioButton from "./AnotherScenarioButton";
 import LessonFeedback from "./LessonFeedback";
+import StableStack from "./StableStack";
 import { PLAYGROUND, PLAYGROUND_SCENARIOS } from "../questionBank/multiplicityPlayground.js";
 
 const MAX_PARTS = 6;
+
+const question = (sc) => `Try it: how many ${sc.parts} can one ${sc.whole.toLowerCase()} have?`;
 
 // onSolve(solvedCount, total) tells the lesson how many playground scenarios are solved.
 export function MultiplicityPlayground({ onSolve }) {
@@ -63,7 +66,11 @@ export function MultiplicityPlayground({ onSolve }) {
   return (
     <div className="mult-playground">
       <div className="mult-top lesson-section-top">
-        <h3>Try it: how many {scenario.parts} can one {scenario.whole.toLowerCase()} have?</h3>
+        <StableStack
+          ghosts={PLAYGROUND_SCENARIOS.map((sc, i) => (i === scenarioIndex ? null : <h3 key={sc.whole}>{question(sc)}</h3>))}
+        >
+          <h3>{question(scenario)}</h3>
+        </StableStack>
       </div>
       <div className="mult-diagram" aria-hidden="true">
         <span className="mult-class">{scenario.whole}</span>
@@ -155,15 +162,23 @@ export function MultiplicityPlayground({ onSolve }) {
           </button>
           <AnotherScenarioButton onClick={showAnotherScenario} ready={solved.has(scenarioIndex)} />
         </div>
-        {checked && (
-          <LessonFeedback tone={right ? "ok" : "warn"} key={checkedChoice}>
-            {right ? (
-              <><strong>Right!</strong> {rule.notation} fits. {scenario.why}</>
-            ) : (
-              <><strong>Not quite for a real {scenario.whole.toLowerCase()}.</strong> {scenario.hint}</>
-            )}
-          </LessonFeedback>
-        )}
+        {/* Space for the longest possible answer is kept, so the box doesn't grow or shrink. */}
+        <StableStack
+          ghosts={PLAYGROUND_SCENARIOS.flatMap((sc) => [
+            <LessonFeedback key="ok" tone="ok"><strong>Right!</strong> {PLAYGROUND[sc.answer].notation} fits. {sc.why}</LessonFeedback>,
+            <LessonFeedback key="warn" tone="warn"><strong>Not quite for a real {sc.whole.toLowerCase()}.</strong> {sc.hint}</LessonFeedback>,
+          ])}
+        >
+          {checked && (
+            <LessonFeedback tone={right ? "ok" : "warn"} key={checkedChoice}>
+              {right ? (
+                <><strong>Right!</strong> {rule.notation} fits. {scenario.why}</>
+              ) : (
+                <><strong>Not quite for a real {scenario.whole.toLowerCase()}.</strong> {scenario.hint}</>
+              )}
+            </LessonFeedback>
+          )}
+        </StableStack>
       </div>
     </div>
   );

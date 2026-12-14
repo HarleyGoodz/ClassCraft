@@ -397,56 +397,6 @@
   color: var(--cc-ink);
 }
 
-.cc-anatomy {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.cc-anatomy-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.cc-chip {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 6px 10px;
-  border: 1px solid var(--chip-line);
-  background: color-mix(in srgb, var(--chip-line) 14%, transparent);
-}
-
-.cc-chip code {
-  font-family: var(--cc-font-mono);
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--cc-ink);
-}
-
-.cc-chip small {
-  font-size: 0.7rem;
-  color: var(--cc-muted);
-}
-
-.cc-chip--sign { --chip-line: var(--cc-lime); }
-.cc-chip--name { --chip-line: var(--cc-info); }
-.cc-chip--params { --chip-line: var(--cc-warn); }
-.cc-chip--type { --chip-line: var(--cc-ok); }
-
-.cc-rules {
-  margin: 0;
-  padding-left: 20px;
-  font-size: 0.9rem;
-  line-height: 1.7;
-}
-
-.cc-rules code {
-  font-family: var(--cc-font-mono);
-}
-
 /* ---------- Choosing which class to build ---------- */
 .cc-build-top {
   display: flex;

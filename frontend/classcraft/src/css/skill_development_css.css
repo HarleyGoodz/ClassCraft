@@ -400,17 +400,17 @@
    screens; completed scenarios sit in their own section below.
    (Prefixed with .skill-development so it wins over uml_theme.css.)
    ================================================================== */
+/* Header: same padding, title size and spacing as Learn the Basics */
 .skill-development {
-  padding: 1.5rem 2rem 2rem;
+  padding: 2.5rem 3rem;
 }
 
 .skill-development .skill-development-header h1 {
-  margin-bottom: 0.15rem;
-  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  margin: 0 0 0.25rem;
 }
 
 .skill-development .skill-development-header p {
-  margin-bottom: 1.1rem;
+  margin: 0 0 2rem;
 }
 
 .skill-development .experience-grid {
@@ -553,5 +553,18 @@
 
   .skill-development .experience-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Smaller screens: same padding steps as Learn the Basics */
+@media (max-width: 1000px) {
+  .skill-development {
+    padding: 2rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .skill-development {
+    padding: 1.25rem 1rem;
   }
 }

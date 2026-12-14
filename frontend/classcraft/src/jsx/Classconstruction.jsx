@@ -13,6 +13,7 @@ import "../css/class_objects_scenarios.css";
 import "../css/ClassConstruction_css.css";
 import "../css/lesson_path_header.css";
 import TopicPager from "../components/TopicPager";
+import LessonTopBar from "../components/LessonTopBar";
 import LiveObject from "../components/LiveObject";
 import AnotherScenarioButton from "../components/AnotherScenarioButton";
 import LessonFeedback from "../components/LessonFeedback";
@@ -213,7 +214,7 @@ const EXPLAIN_PARTS = [
     zone: "attributes",
     title: "Attributes",
     lines: ["- name: String", "- subject: String", "- yearsTeaching: int"],
-    text: "The middle part lists what every object of the class knows or has: its data. Each line is a name and a type. In this lesson they start with \"-\" (private), so only the class itself can change them.",
+    text: "The middle part lists what every object of the class knows or has: its data. Each line is a name and a type. In this topic they start with \"-\" (private), so only the class itself can change them.",
   },
   {
     zone: "methods",
@@ -274,27 +275,51 @@ function ClassBoxExplainer() {
         </ol>
       </div>
 
-      <h3 className="cc-anatomy-title">Reading one line</h3>
-      <div className="cc-anatomy">
-        <div className="cc-anatomy-row">
-          <span className="cc-chip cc-chip--sign"><code>-</code><small>visibility</small></span>
-          <span className="cc-chip cc-chip--name"><code>subject</code><small>attribute name</small></span>
-          <span className="cc-chip cc-chip--type"><code>: String</code><small>type of data</small></span>
+      <div className="cc-guide">
+        <div className="cc-guide-box">
+          <h3 className="cc-anatomy-title">Reading one line</h3>
+          <div className="cc-read">
+            <div className="cc-read-line">
+              <span className="cc-read-kind">Attribute</span>
+              <div className="cc-read-code">
+                <span className="cc-seg cc-seg--sign"><code>-</code><small>visibility</small></span>
+                <span className="cc-seg cc-seg--name"><code>subject</code><small>name</small></span>
+                <span className="cc-seg cc-seg--type"><code>: String</code><small>data type</small></span>
+              </div>
+            </div>
+            <div className="cc-read-line">
+              <span className="cc-read-kind">Method</span>
+              <div className="cc-read-code">
+                <span className="cc-seg cc-seg--sign"><code>+</code><small>visibility</small></span>
+                <span className="cc-seg cc-seg--name"><code>teach</code><small>name</small></span>
+                <span className="cc-seg cc-seg--params"><code>(topic: String)</code><small>inputs</small></span>
+                <span className="cc-seg cc-seg--type"><code>: void</code><small>gives back</small></span>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="cc-anatomy-row">
-          <span className="cc-chip cc-chip--sign"><code>+</code><small>visibility</small></span>
-          <span className="cc-chip cc-chip--name"><code>teach</code><small>method name</small></span>
-          <span className="cc-chip cc-chip--params"><code>(topic: String)</code><small>inputs</small></span>
-          <span className="cc-chip cc-chip--type"><code>: void</code><small>what it gives back</small></span>
+
+        <div className="cc-guide-box">
+          <h3 className="cc-anatomy-title">A quick way to tell them apart</h3>
+          <ul className="cc-tell">
+            <li>
+              <code className="cc-tell-example">Teacher</code>
+              <span className="cc-tell-clue">No sign, no parentheses</span>
+              <span className="cc-tell-kind">Class name</span>
+            </li>
+            <li>
+              <code className="cc-tell-example">- subject: String</code>
+              <span className="cc-tell-clue"><code>-</code> sign, no parentheses</span>
+              <span className="cc-tell-kind">Attribute</span>
+            </li>
+            <li>
+              <code className="cc-tell-example">+ teach(): void</code>
+              <span className="cc-tell-clue"><code>+</code> sign and parentheses</span>
+              <span className="cc-tell-kind">Method</span>
+            </li>
+          </ul>
         </div>
       </div>
-
-      <h3 className="cc-anatomy-title">A quick way to tell them apart</h3>
-      <ul className="cc-rules">
-        <li><strong>No sign, no parentheses</strong> → class name</li>
-        <li><strong><code>-</code> sign, no parentheses</strong> → attribute</li>
-        <li><strong><code>+</code> sign and parentheses</strong> → method</li>
-      </ul>
     </section>
   );
 }
@@ -512,16 +537,8 @@ export default function ClassConstruction() {
       <TopNav username={username} onLogout={handleLogout} />
 
       {/* ===== Main content ===== */}
-      <main className="learn-basics cc-page">
-        <p className="lesson-breadcrumb">
-          <NavLink to="/learn-basics">Learn the Basics</NavLink>
-          <span className="lesson-breadcrumb-separator" aria-hidden="true">
-            ›
-          </span>
-          <span className="lesson-breadcrumb-current" aria-current="page">
-            Class Construction
-          </span>
-        </p>
+      <main className="learn-basics cc-page lesson-page">
+        <LessonTopBar current="class-construction" />
         <header className="learn-basics-header">
           <h1>Class Construction</h1>
           <p>
@@ -542,109 +559,111 @@ export default function ClassConstruction() {
             Drag each piece into the compartment where it belongs. When you are ready, press{" "}
             <strong>Check answers</strong>.
           </p>
-        </section>
 
-        <div className="cc-workspace">
-          {/* Class box the learner builds */}
-          <section className="cc-canvas" aria-label="Your class diagram">
-            <div className="cc-class-box">{ZONES.map(renderZone)}</div>
-          </section>
+          <div className="cc-workspace">
+            {/* Class box the learner builds */}
+            <section className="cc-canvas" aria-label="Your class diagram">
+              <p className="cc-col-label">Your class box</p>
+              <div className="cc-class-box">{ZONES.map(renderZone)}</div>
+            </section>
 
-          <div className="scenario-arrow cc-creates" aria-hidden="true">
-            <span>creates</span>
-            <span className="scenario-arrow-icon">→</span>
+            <div className="scenario-arrow cc-creates" aria-hidden="true">
+              <span>creates</span>
+              <span className="scenario-arrow-icon">→</span>
+            </div>
+
+            {/* The object made from the class, built part by part as pieces are placed */}
+            <section className="cc-thing" aria-label={`The ${scenario.name} object`}>
+              <p className="cc-col-label">Object (real thing)</p>
+              <LiveObject
+                key={`${scenario.key}-${isBuilt ? "built" : "building"}`}
+                scenario={scenario.live}
+                obj={scenario.sample}
+                locked={!isBuilt}
+                build={builtParts}
+                broken={brokenParts}
+                lockedText={
+                  brokenParts.size > 0
+                    ? `The red parts come from pieces in the wrong compartment. Fix them to bring ${scenario.sample.name} to life.`
+                    : `${placedCount} of ${pieces.length} parts built. Every piece you place adds a part. Build the class correctly to bring ${scenario.sample.name} to life.`
+                }
+                className={isBuilt ? "object-alive" : ""}
+              />
+            </section>
+
+            {/* Bank + actions + results */}
+            <section className="cc-side">
+              <p className="cc-col-label">Pieces</p>
+              <div
+                className={dragOver === "bank" ? "cc-palette cc-bank cc-bank-over" : "cc-palette cc-bank"}
+                {...dropProps("bank")}
+              >
+                {inLocation("bank").length === 0 ? (
+                  <p className="cc-muted">All pieces have been placed.</p>
+                ) : (
+                  inLocation("bank").map((p) => renderPiece(p))
+                )}
+              </div>
+              <p className="cc-muted">
+                Tip: you can also click a piece, then click a compartment. Drag a piece back to the
+                bank to take it out.
+              </p>
+
+              <div className="cc-actions">
+                {!checked ? (
+                  <>
+                    <button
+                      type="button"
+                      className="lesson-btn lesson-btn--primary"
+                      onClick={checkAnswers}
+                      disabled={placedCount === 0}
+                    >
+                      Check answers
+                    </button>
+                    <button type="button" className="lesson-btn lesson-btn--secondary" onClick={reset}>
+                      Reset
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {!allCorrect && (
+                      <button type="button" className="lesson-btn lesson-btn--primary" onClick={tryAgain}>
+                        Try again
+                      </button>
+                    )}
+                    <button type="button" className="lesson-btn lesson-btn--secondary" onClick={reset}>
+                      Start over
+                    </button>
+                  </>
+                )}
+              </div>
+
+              {checked && (
+                <div className="cc-results">
+                  {allCorrect ? (
+                    <LessonFeedback tone="ok">
+                      <strong>Great job!</strong> Every piece of the {scenario.name} class is in the
+                      right place. Look at {scenario.sample.name}: it has come to life! Try its
+                      methods, then press <strong>Show another scenario</strong> to build the next class.
+                    </LessonFeedback>
+                  ) : hasWrongPlacement ? (
+                    <LessonFeedback tone="warn">
+                      <strong>Not quite.</strong> Some of the pieces you placed are in the wrong
+                      compartment. See the notes under them in your class box.
+                    </LessonFeedback>
+                  ) : hasUnplaced ? (
+                    <LessonFeedback tone="ok">
+                      <strong>So far so good.</strong> Nothing you placed is wrong. Keep building the
+                      class, then check again.
+                    </LessonFeedback>
+                  ) : null}
+                </div>
+              )}
+            </section>
           </div>
 
-          {/* The object made from the class, built part by part as pieces are placed */}
-          <section className="cc-thing" aria-label={`The ${scenario.name} object`}>
-            <LiveObject
-              key={`${scenario.key}-${isBuilt ? "built" : "building"}`}
-              scenario={scenario.live}
-              obj={scenario.sample}
-              locked={!isBuilt}
-              build={builtParts}
-              broken={brokenParts}
-              lockedText={
-                brokenParts.size > 0
-                  ? `The red parts come from pieces in the wrong compartment. Fix them to bring ${scenario.sample.name} to life.`
-                  : `${placedCount} of ${pieces.length} parts built. Every piece you place adds a part. Build the class correctly to bring ${scenario.sample.name} to life.`
-              }
-              className={isBuilt ? "object-alive" : ""}
-            />
-          </section>
-
-          {/* Bank + actions + results */}
-          <section className="cc-side">
-            <h2>Pieces</h2>
-            <div
-              className={dragOver === "bank" ? "cc-palette cc-bank cc-bank-over" : "cc-palette cc-bank"}
-              {...dropProps("bank")}
-            >
-              {inLocation("bank").length === 0 ? (
-                <p className="cc-muted">All pieces have been placed.</p>
-              ) : (
-                inLocation("bank").map((p) => renderPiece(p))
-              )}
-            </div>
-            <p className="cc-muted">
-              Tip: you can also click a piece, then click a compartment. Drag a piece back to the
-              bank to take it out.
-            </p>
-
-            <div className="cc-actions">
-              {!checked ? (
-                <>
-                  <button
-                    type="button"
-                    className="lesson-btn lesson-btn--primary"
-                    onClick={checkAnswers}
-                    disabled={placedCount === 0}
-                  >
-                    Check answers
-                  </button>
-                  <button type="button" className="lesson-btn lesson-btn--secondary" onClick={reset}>
-                    Reset
-                  </button>
-                </>
-              ) : (
-                <>
-                  {!allCorrect && (
-                    <button type="button" className="lesson-btn lesson-btn--primary" onClick={tryAgain}>
-                      Try again
-                    </button>
-                  )}
-                  <button type="button" className="lesson-btn lesson-btn--secondary" onClick={reset}>
-                    Start over
-                  </button>
-                </>
-              )}
-            </div>
-
-            {checked && (
-              <div className="cc-results">
-                {allCorrect ? (
-                  <LessonFeedback tone="ok">
-                    <strong>Great job!</strong> Every piece of the {scenario.name} class is in the
-                    right place. Look at {scenario.sample.name}: it has come to life! Try its
-                    methods, then press <strong>Show another scenario</strong> to build the next class.
-                  </LessonFeedback>
-                ) : hasWrongPlacement ? (
-                  <LessonFeedback tone="warn">
-                    <strong>Not quite.</strong> Some of the pieces you placed are in the wrong
-                    compartment. See the notes under them in your class box.
-                  </LessonFeedback>
-                ) : hasUnplaced ? (
-                  <LessonFeedback tone="ok">
-                    <strong>So far so good.</strong> Nothing you placed is wrong. Keep building the
-                    class, then check again.
-                  </LessonFeedback>
-                ) : null}
-              </div>
-            )}
-          </section>
-        </div>
-
-        <AnotherScenarioButton onClick={showAnotherScenario} ready={isBuilt} className="cc-another-scenario" />
+          <AnotherScenarioButton onClick={showAnotherScenario} ready={isBuilt} className="cc-another-scenario" />
+        </section>
 
         <ClassBoxExplainer />
 

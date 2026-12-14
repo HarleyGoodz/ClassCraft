@@ -20,6 +20,7 @@ import { GuidedExperiencePrompt, NoSkillQuestions } from "../components/SkillPra
 import AuthFieldHint from "../components/AuthFieldHint";
 import PartyPop from "../components/PartyPop";
 import { playDropTing } from "../utils/practiceSounds";
+import ActivityTopBar from "../components/ActivityTopBar";
 import "../css/class_diagram_formation.css";
 
 const NAV_ITEMS = [
@@ -346,27 +347,7 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
       <TopNav username={username} onLogout={handleLogout} />
 
       <main className={`class-diagram-formation${challenge ? " is-challenge" : ""}`}>
-        <div className="cdf-top-header">
-          <div className="cdf-breadcrumb">
-            <span onClick={() => navigate("/skill-development")} className="cdf-breadcrumb-link">
-              Skill Development
-            </span>
-            <span className="cdf-breadcrumb-separator">&rsaquo;</span>
-            <span className="cdf-breadcrumb-current">Class Diagram Formation</span>
-            {challenge && (
-              <>
-                <span className="cdf-breadcrumb-separator">&rsaquo;</span>
-                <span className="cdf-breadcrumb-current rc-breadcrumb-challenge">Challenge</span>
-              </>
-            )}
-          </div>
-          
-          <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
-             <div className="cdf-scenario-counter">
-               Scenario {currentScenarioIndex + 1} of {SCENARIOS.length}
-             </div>
-          </div>
-        </div>
+        <ActivityTopBar current={currentScenarioIndex + 1} total={SCENARIOS.length} challenge={challenge} />
 
         {challenge && <span className="rc-tag">Challenge mode</span>}
         <h1 className="cdf-title">{currentScenario.title}</h1>

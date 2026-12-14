@@ -13,8 +13,10 @@ import "../css/class_objects.css";
 import "../css/class_objects_scenarios.css";
 import "../css/lesson_path_header.css";
 import TopicPager from "../components/TopicPager";
+import LessonTopBar from "../components/LessonTopBar";
 import LiveObject from "../components/LiveObject";
 import AnotherScenarioButton from "../components/AnotherScenarioButton";
+import StableStack from "../components/StableStack";
 
 /*
   Plain-English meaning of each data type used in the scenarios.
@@ -121,22 +123,69 @@ export default function ClassObjects() {
 
   const unseenCount = SCENARIOS.length - seenScenarios.size;
 
+  // One scenario: class box, the objects made from it and the explanation. Drawn for the
+  // current scenario and, invisibly, for the others so the box keeps the same height.
+  function renderScenario(sc, idx, live = false) {
+    return (
+      <>
+        <div className="scenario-body" aria-live={live ? "polite" : undefined}>
+          {/* Class diagram (blueprint) */}
+          <div className="scenario-class">
+            <span className="scenario-tag">Class diagram (blueprint)</span>
+            <div className="uml-box">
+              <div className="uml-compartment uml-name">
+                <strong>{sc.className}</strong>
+              </div>
+              <div className="uml-compartment">
+                {sc.attributes.map((a) => (
+                  <div key={a.name} className="uml-line">
+                    <code>{attributeLine(a)}</code>
+                  </div>
+                ))}
+              </div>
+              <div className="uml-compartment">
+                {sc.methods.map((m) => (
+                  <div key={m.name} className="uml-line">
+                    <code>{methodLine(m)}</code>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <p className="scenario-small">No values yet. It is only a plan.</p>
+          </div>
+
+          <div className="scenario-arrow" aria-hidden="true">
+            <span>creates</span>
+            <span className="scenario-arrow-icon">→</span>
+          </div>
+
+          {/* Objects (real things), stamped out of the blueprint */}
+          <div className="scenario-objects" key={idx}>
+            {sc.objects.map((obj, objIndex) => (
+              <LiveObject
+                key={`${idx}-${obj.name}`}
+                scenario={sc}
+                obj={obj}
+                variant={objIndex}
+                className="object-stamp"
+                style={{ animationDelay: `${0.15 + objIndex * 0.25}s` }}
+              />
+            ))}
+          </div>
+        </div>
+        <p className="scenario-explain">{sc.explain}</p>
+      </>
+    );
+  }
+
   return (
     <div className="app-shell">
       {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
 
       {/* ===== Main content ===== */}
-      <main className="class-objects">
-        <p className="lesson-breadcrumb">
-          <NavLink to="/learn-basics">Learn the Basics</NavLink>
-          <span className="lesson-breadcrumb-separator" aria-hidden="true">
-            ›
-          </span>
-          <span className="lesson-breadcrumb-current" aria-current="page">
-            Classes and Objects
-          </span>
-        </p>
+      <main className="class-objects lesson-page">
+        <LessonTopBar current="classes-objects" />
         <header className="class-objects-header">
           <h1>Classes and Objects</h1>
           <p>
@@ -213,52 +262,9 @@ john.id = "2024-001";`}
             </div>
           </div>
 
-          <div className="scenario-body" aria-live="polite">
-            {/* Class diagram (blueprint) */}
-            <div className="scenario-class">
-              <span className="scenario-tag">Class diagram (blueprint)</span>
-              <div className="uml-box">
-                <div className="uml-compartment uml-name">
-                  <strong>{scenario.className}</strong>
-                </div>
-                <div className="uml-compartment">
-                  {scenario.attributes.map((a) => (
-                    <div key={a.name} className="uml-line">
-                      <code>{attributeLine(a)}</code>
-                    </div>
-                  ))}
-                </div>
-                <div className="uml-compartment">
-                  {scenario.methods.map((m) => (
-                    <div key={m.name} className="uml-line">
-                      <code>{methodLine(m)}</code>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <p className="scenario-small">No values yet. It is only a plan.</p>
-            </div>
-
-            <div className="scenario-arrow" aria-hidden="true">
-              <span>creates</span>
-              <span className="scenario-arrow-icon">→</span>
-            </div>
-
-            {/* Objects (real things), stamped out of the blueprint */}
-            <div className="scenario-objects" key={scenarioIndex}>
-              {scenario.objects.map((obj, objIndex) => (
-                <LiveObject
-                  key={`${scenarioIndex}-${obj.name}`}
-                  scenario={scenario}
-                  obj={obj}
-                  variant={objIndex}
-                  className="object-stamp"
-                  style={{ animationDelay: `${0.15 + objIndex * 0.25}s` }}
-                />
-              ))}
-            </div>
-          </div>
-          <p className="scenario-explain">{scenario.explain}</p>
+          <StableStack ghosts={SCENARIOS.map((sc, idx) => (idx === scenarioIndex ? null : renderScenario(sc, idx)))}>
+            {renderScenario(scenario, scenarioIndex, true)}
+          </StableStack>
           <p className="object-try-hint">
             Try pressing a method button under an object. Only that object changes: the other
             object made from the same class keeps its own values.

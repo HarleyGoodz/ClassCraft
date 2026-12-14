@@ -12,8 +12,10 @@ import { supabase } from "../utils/supabase";
 import "../css/relationships_multiplicity.css";
 import "../css/lesson_path_header.css";
 import TopicPager from "../components/TopicPager";
+import LessonTopBar from "../components/LessonTopBar";
 import { MultiplicityPlayground, RelationshipThings } from "../components/RelationshipVisuals";
 import AnotherScenarioButton from "../components/AnotherScenarioButton";
+import StableStack from "../components/StableStack";
 import LessonFeedback from "../components/LessonFeedback";
 import { PLAYGROUND_SCENARIOS } from "../questionBank/multiplicityPlayground.js";
 import {
@@ -251,29 +253,6 @@ const EXAMPLES = [
   },
 ];
 
-// Questions to ask, in order, when choosing a relationship.
-const DECISION_STEPS = [
-  {
-    question: "Can you say \"A is a kind of B\"?",
-    example: "A Dog is a kind of Animal.",
-    answer: "Inheritance",
-  },
-  {
-    question: "Is A made up of B parts, and do the parts die with A?",
-    example: "Rooms are torn down with their House.",
-    answer: "Composition",
-  },
-  {
-    question: "Is A made up of B parts that can live on their own?",
-    example: "Players still exist if their Team breaks up.",
-    answer: "Aggregation",
-  },
-  {
-    question: "None of these? They just work together.",
-    example: "A Student enrolls in a Course.",
-    answer: "Association",
-  },
-];
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", end: true },
@@ -372,6 +351,120 @@ export default function RelationshipsMultiplicity() {
 
   const unsolvedCount = EXAMPLES.length - solvedExamples.size;
 
+  // One relationship scenario. `st` is its state: the connector placed, the one picked and
+  // the ones tried. The current scenario uses the real state; the others are drawn invisibly
+  // in their solved state so the box is always as tall as the tallest solved scenario.
+  function renderExample(ex, idx, st) {
+    const correct = st.placed === ex.correctRelationship;
+    return (
+      <>
+          {/* The clue: read this to decide which connector fits */}
+          <div className="example-story" key={idx}>
+            <span className="example-story-tag">
+              Scenario {idx + 1} of {EXAMPLES.length}: {ex.title}
+            </span>
+            <p>{ex.story}</p>
+          </div>
+
+          <div
+            className={`example-diagram${correct ? " is-solved" : ""}`}
+            aria-label={`${ex.leftClass} and ${ex.rightClass} relationship diagram`}
+          >
+            <div className="example-class">
+              <span className="example-class-icon" aria-hidden="true">{ex.things.left.icon}</span>
+              {ex.leftClass}
+            </div>
+            <div className="example-end">
+              <span>{ex.leftMultiplicity}</span>
+              <button
+                key={st.placed}
+                className={`relationship-drop-zone${st.selected ? " is-ready" : ""}${st.placed ? (correct ? " is-correct" : " is-incorrect") : ""}`}
+                type="button"
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={handleDrop}
+                onClick={() => {
+                  if (st.selected) {
+                    placeRelationship(st.selected);
+                    setSelectedRelationship("");
+                  }
+                }}
+                aria-label="Drop or tap here to place the relationship connector"
+              >
+                {st.placed ? (
+                  <RelationshipConnector type={st.placed} />
+                ) : (
+                  <span className="drop-prompt">
+                    {st.selected ? "Tap to place" : "Drop a connector here"}
+                  </span>
+                )}
+              </button>
+              <span>{ex.rightMultiplicity}</span>
+            </div>
+            <div className="example-class">
+              <span className="example-class-icon" aria-hidden="true">{ex.things.right.icon}</span>
+              {ex.rightClass}
+            </div>
+          </div>
+
+          <p className="example-instructions">
+            Drag a connector into the gap between the classes. On a touchscreen, tap a
+            connector, then tap the gap.
+          </p>
+          <div className="relationship-choice-list" aria-label="Relationship types">
+            {RELATIONSHIP_CHOICES.map((relationship) => {
+              const triedWrong = st.tried.has(relationship) && relationship !== ex.correctRelationship;
+              return (
+                <button
+                  className={`relationship-choice${st.selected === relationship ? " is-selected" : ""}${triedWrong ? " is-tried" : ""}`}
+                  type="button"
+                  key={relationship}
+                  draggable
+                  aria-label={`Drag ${relationship} connector${triedWrong ? " (already tried)" : ""}`}
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("text/plain", relationship);
+                    event.dataTransfer.effectAllowed = "copy";
+                  }}
+                  onClick={() =>
+                    setSelectedRelationship((current) =>
+                      current === relationship ? "" : relationship,
+                    )
+                  }
+                  aria-pressed={st.selected === relationship}
+                >
+                  {triedWrong && <span className="relationship-tried-mark" aria-hidden="true">✗</span>}
+                  <RelationshipConnector type={relationship} />
+                  <span>{relationship}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {st.placed && (
+            <LessonFeedback key={st.placed} tone={correct ? "ok" : "warn"}>
+              {correct ? (
+                ex.correctFeedback
+              ) : (
+                <>
+                  <strong>Not quite.</strong>{" "}
+                  {ex.wrongFeedback?.[st.placed] ??
+                    `${st.placed} doesn't fit this example.`}{" "}
+                  Try another connector.
+                </>
+              )}
+            </LessonFeedback>
+          )}
+
+          {/* The explanation names the answer, so it only shows once it is answered. */}
+          {correct && (
+            <>
+              <p className="example-explanation">{ex.description}</p>
+              <RelationshipThings key={idx} example={ex} />
+            </>
+          )}
+      </>
+    );
+  }
+
   function handleDrop(event) {
     event.preventDefault();
     const relationship = event.dataTransfer.getData("text/plain");
@@ -386,16 +479,8 @@ export default function RelationshipsMultiplicity() {
       {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
 
-      <main className="relationships-multiplicity">
-        <p className="lesson-breadcrumb">
-          <NavLink to="/learn-basics">Learn the Basics</NavLink>
-          <span className="lesson-breadcrumb-separator" aria-hidden="true">
-            ›
-          </span>
-          <span className="lesson-breadcrumb-current" aria-current="page">
-            Relationships and Multiplicity
-          </span>
-        </p>
+      <main className="relationships-multiplicity lesson-page">
+        <LessonTopBar current="relationships-multiplicity" />
         <header className="relationships-header">
           <h1>Relationships and Multiplicity</h1>
           <p>
@@ -422,27 +507,6 @@ export default function RelationshipsMultiplicity() {
               </article>
             ))}
           </div>
-        </section>
-
-        <section className="relationships-section">
-          <h2>Which one is it?</h2>
-          <p className="relationships-intro">
-            Ask these questions in order. The first &ldquo;yes&rdquo; tells you the relationship.
-          </p>
-          <ol className="decision-steps">
-            {DECISION_STEPS.map((step) => (
-              <li key={step.answer} className="decision-step">
-                <div>
-                  <strong>{step.question}</strong>
-                  <span className="decision-example">{step.example}</span>
-                </div>
-                <span className="decision-answer">
-                  <RelationshipConnector type={step.answer} />
-                  {step.answer}
-                </span>
-              </li>
-            ))}
-          </ol>
         </section>
 
         <section className="relationships-section">
@@ -480,109 +544,15 @@ export default function RelationshipsMultiplicity() {
             <h2>Build the relationship</h2>
           </div>
 
-          {/* The clue: read this to decide which connector fits */}
-          <div className="example-story" key={exampleIndex}>
-            <span className="example-story-tag">
-              Scenario {exampleIndex + 1} of {EXAMPLES.length}: {example.title}
-            </span>
-            <p>{example.story}</p>
-          </div>
-
-          <div
-            className={`example-diagram${isCorrect ? " is-solved" : ""}`}
-            aria-label={`${example.leftClass} and ${example.rightClass} relationship diagram`}
+          <StableStack
+            ghosts={EXAMPLES.map((ex, idx) =>
+              idx === exampleIndex
+                ? null
+                : renderExample(ex, idx, { placed: ex.correctRelationship, selected: "", tried: new Set([ex.correctRelationship]) }),
+            )}
           >
-            <div className="example-class">
-              <span className="example-class-icon" aria-hidden="true">{example.things.left.icon}</span>
-              {example.leftClass}
-            </div>
-            <div className="example-end">
-              <span>{example.leftMultiplicity}</span>
-              <button
-                key={placedRelationship}
-                className={`relationship-drop-zone${selectedRelationship ? " is-ready" : ""}${placedRelationship ? (isCorrect ? " is-correct" : " is-incorrect") : ""}`}
-                type="button"
-                onDragOver={(event) => event.preventDefault()}
-                onDrop={handleDrop}
-                onClick={() => {
-                  if (selectedRelationship) {
-                    placeRelationship(selectedRelationship);
-                    setSelectedRelationship("");
-                  }
-                }}
-                aria-label="Drop or tap here to place the relationship connector"
-              >
-                {placedRelationship ? (
-                  <RelationshipConnector type={placedRelationship} />
-                ) : (
-                  <span className="drop-prompt">
-                    {selectedRelationship ? "Tap to place" : "Drop a connector here"}
-                  </span>
-                )}
-              </button>
-              <span>{example.rightMultiplicity}</span>
-            </div>
-            <div className="example-class">
-              <span className="example-class-icon" aria-hidden="true">{example.things.right.icon}</span>
-              {example.rightClass}
-            </div>
-          </div>
-
-          <p className="example-instructions">
-            Drag a connector into the gap between the classes. On a touchscreen, tap a
-            connector, then tap the gap.
-          </p>
-          <div className="relationship-choice-list" aria-label="Relationship types">
-            {RELATIONSHIP_CHOICES.map((relationship) => {
-              const triedWrong = triedRelationships.has(relationship) && relationship !== example.correctRelationship;
-              return (
-                <button
-                  className={`relationship-choice${selectedRelationship === relationship ? " is-selected" : ""}${triedWrong ? " is-tried" : ""}`}
-                  type="button"
-                  key={relationship}
-                  draggable
-                  aria-label={`Drag ${relationship} connector${triedWrong ? " (already tried)" : ""}`}
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData("text/plain", relationship);
-                    event.dataTransfer.effectAllowed = "copy";
-                  }}
-                  onClick={() =>
-                    setSelectedRelationship((current) =>
-                      current === relationship ? "" : relationship,
-                    )
-                  }
-                  aria-pressed={selectedRelationship === relationship}
-                >
-                  {triedWrong && <span className="relationship-tried-mark" aria-hidden="true">✗</span>}
-                  <RelationshipConnector type={relationship} />
-                  <span>{relationship}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {placedRelationship && (
-            <LessonFeedback key={placedRelationship} tone={isCorrect ? "ok" : "warn"}>
-              {isCorrect ? (
-                example.correctFeedback
-              ) : (
-                <>
-                  <strong>Not quite.</strong>{" "}
-                  {example.wrongFeedback?.[placedRelationship] ??
-                    `${placedRelationship} doesn't fit this example.`}{" "}
-                  Try another connector.
-                </>
-              )}
-            </LessonFeedback>
-          )}
-
-          {/* The explanation names the answer, so it only shows once it is answered. */}
-          {isCorrect && (
-            <>
-              <p className="example-explanation">{example.description}</p>
-              <RelationshipThings key={exampleIndex} example={example} />
-            </>
-          )}
+            {renderExample(example, exampleIndex, { placed: placedRelationship, selected: selectedRelationship, tried: triedRelationships })}
+          </StableStack>
 
           <AnotherScenarioButton onClick={showAnotherExample} ready={isCorrect} className="another-example-button" />
         </section>
