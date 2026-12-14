@@ -698,26 +698,6 @@
 }
 
 /* ---------- Smaller screens ---------- */
-/* The diagram needs the full width, so the piece banks move underneath it */
-@media (max-width: 1500px) {
-  .cds-workspace {
-    flex-direction: column;
-  }
-
-  .cds-diagram {
-    width: 100%;
-    box-sizing: border-box;
-  }
-
-  .cds-bank-col {
-    width: 100%;
-  }
-
-  .cds-bank {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-
 /* Page padding follows the header's padding (set in class_diagram_construction_css.css) */
 @media (max-width: 1000px) {
   .cds-page {
@@ -737,4 +717,664 @@
   .cds-toolbar {
     flex-wrap: wrap;
   }
+}
+/* ---------- Multiplicity zones: bigger, easier targets ---------- */
+.cds-zone-mult {
+  width: 64px;
+  height: 40px;
+  font-family: var(--cc-font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.cds-zone-mult.filled {
+  border-style: solid;
+  color: var(--cc-ink);
+}
+
+.cds-conn-mults {
+  top: -52px;
+}
+
+/* ---------- Reason under a wrong member (after Check) ---------- */
+.cds-item {
+  flex-wrap: wrap;
+}
+
+.cds-why {
+  flex: 1 0 100%;
+  padding-left: 32px;
+  color: var(--cc-err);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+/* ---------- Report after Check ---------- */
+.cds-report {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--cc-line-2);
+  border-top: 3px solid var(--cc-lime);
+  background: var(--cc-surface);
+}
+
+.cds-report.is-stale {
+  opacity: 0.7;
+  border-top-color: var(--cc-line-3);
+}
+
+.cds-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cds-report-label {
+  margin: 0;
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cds-report-score {
+  margin: 0.15rem 0 0;
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.cds-report-score span {
+  color: var(--cc-text);
+  font-size: 1rem;
+}
+
+.cds-report-target {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid var(--cc-warn-line);
+  background: var(--cc-warn-bg);
+  color: var(--cc-warn);
+  font-family: var(--cc-font-mono);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.cds-report-target.is-met {
+  border-color: var(--cc-ok-line);
+  background: var(--cc-ok-bg);
+  color: var(--cc-ok);
+}
+
+.cds-report-cats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0.6rem 1.25rem;
+}
+
+.cds-report-cat {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.3rem 0.75rem;
+  align-items: center;
+  color: var(--cc-text);
+  font-size: 0.82rem;
+}
+
+.cds-report-cat strong {
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.8rem;
+}
+
+.cds-report-bar {
+  grid-column: 1 / -1;
+  height: 6px;
+  background: var(--cc-sunken);
+  border: 1px solid var(--cc-line);
+}
+
+.cds-report-bar span {
+  display: block;
+  height: 100%;
+  background: var(--cc-warn-solid);
+  transition: width 0.4s ease;
+}
+
+.cds-report-bar span.is-full {
+  background: var(--cc-ok-solid);
+}
+
+.cds-report-issues {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cds-report-issues .lesson-feedback,
+.cds-report > .lesson-feedback {
+  margin: 0;
+}
+
+.cds-report-note {
+  margin: 0;
+  color: var(--cc-faint);
+  font-size: 0.78rem;
+}
+
+.cds-action-bar .cds-note {
+  color: var(--cc-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cds-report-bar span {
+    transition: none;
+  }
+}
+
+/* ==================================================================
+   Layout: diagram on the left, a sticky sidebar on the right with the
+   pieces, tools, the check report and the buttons, so nothing needs a
+   long scroll to reach.
+   ================================================================== */
+.cds-page {
+  padding: 1.25rem 2rem 2rem;
+}
+
+.cds-top {
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.cds-top-left {
+  min-width: 0;
+}
+
+.app-shell main .cds-title {
+  margin: 0.2rem 0 0;
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  line-height: 1.15;
+}
+
+.cds-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.cds-diagram-col .cds-scenario {
+  margin: 0 0 0.6rem;
+  max-width: none;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--cc-lime);
+  background: var(--cc-surface);
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.cds-meta {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 0.9rem;
+}
+
+.cds-help summary {
+  color: var(--cc-info);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.cds-help[open] {
+  flex-basis: 100%;
+}
+
+.cds-help p {
+  margin: 0.4rem 0 0;
+  color: var(--cc-muted);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.cds-help code {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+}
+
+.cds-toolbar {
+  margin-bottom: 0.6rem;
+}
+
+.cds-empty {
+  min-height: 180px;
+}
+
+/* ---------- Sticky sidebar ---------- */
+.cds-bank-col {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  max-height: calc(100vh - 2rem);
+  border: 1px solid var(--cc-line);
+  background: var(--cc-surface-2);
+}
+
+.cds-side-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.9rem;
+}
+
+.cds-bank-col .cds-subtitle {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--cc-text);
+}
+
+.cds-bank-col .cds-side-scroll > .cds-subtitle:first-child {
+  margin-top: 0;
+}
+
+/* Pieces as compact chips instead of big tiles */
+.cds-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 0;
+  padding: 8px;
+  border-width: 1px;
+}
+
+.cds-piece {
+  padding: 5px 8px;
+  font-size: 0.76rem;
+  text-align: left;
+}
+
+.cds-tools {
+  gap: 6px;
+  padding: 8px;
+}
+
+.cds-tool {
+  padding: 6px 10px;
+}
+
+/* Report inside the sidebar: tighter */
+.cds-bank-col .cds-report {
+  gap: 0.7rem;
+  margin-top: 1rem;
+  padding: 0.85rem;
+}
+
+.cds-bank-col .cds-report-score {
+  font-size: 1.1rem;
+}
+
+.cds-bank-col .cds-report-cats {
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem 0.9rem;
+}
+
+.cds-bank-col .cds-report-cat {
+  font-size: 0.75rem;
+}
+
+.cds-bank-col .cds-report-issues {
+  gap: 0.4rem;
+}
+
+.cds-bank-col .cds-report .lesson-feedback {
+  padding: 0.5rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+/* Buttons pinned to the bottom of the sidebar */
+.cds-bank-col .cds-action-bar {
+  flex: 0 0 auto;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-top: 1px solid var(--cc-line-2);
+  background: var(--cc-surface);
+}
+
+.cds-bank-col .cds-note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.cds-bank-col .cds-note:empty {
+  display: none;
+}
+
+.cds-bank-col .cds-btn {
+  padding: 8px 14px;
+}
+
+/* Narrow screens: sidebar goes under the diagram and stops sticking */
+@media (max-width: 1100px) {
+  .cds-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .cds-bank-col {
+    position: static;
+    max-height: none;
+  }
+}
+
+/* ==================================================================
+   Free canvas: boxes sit anywhere, lines are drawn between box edges
+   ================================================================== */
+.cds-diagram {
+  padding: 0;
+  overflow: auto;
+  max-height: calc(100vh - 2rem);
+}
+
+.cds-canvas {
+  position: relative;
+  width: 100%;
+  background-image: radial-gradient(var(--cc-line) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.cds-canvas-lines {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.cds-class-box.cds-on-canvas {
+  position: absolute;
+  z-index: 2;
+  flex: none;
+}
+
+.cds-class-box.is-linking {
+  border-color: var(--cc-lime);
+  box-shadow: 0 0 0 3px rgb(198 241 58 / 25%);
+}
+
+/* Top border strip: the handle for moving a box. Looks like the original boxes: the "Box N" tag
+   and the ✕ sit on the top border, with nothing filled in between. */
+.cds-box-bar {
+  position: absolute;
+  top: -12px;
+  left: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.cds-box-bar:active {
+  cursor: grabbing;
+}
+
+.cds-box-bar .cds-box-number {
+  position: static;
+}
+
+.cds-grip {
+  display: none;
+}
+
+.cds-box-bar .cds-box-controls {
+  position: static;
+  gap: 4px;
+}
+
+/* Hovering the strip hints that it can be dragged */
+.cds-box-bar:hover .cds-box-number {
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+}
+
+/* While linking: the other boxes become one big "Connect here" button */
+.cds-link-target {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border: 2px dashed var(--cc-lime);
+  background: rgb(10 14 24 / 72%);
+  color: var(--cc-lime);
+  font-family: var(--cc-font-mono);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cds-link-target:hover,
+.cds-link-target:focus-visible {
+  background: rgb(10 14 24 / 55%);
+  outline: none;
+}
+
+/* Zones placed on a line (centred on their point) */
+.cds-zone.cds-on-canvas {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+}
+
+.cds-link-chip {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+}
+
+.cds-link-chip .cds-zone-rel {
+  min-width: 96px;
+  height: 32px;
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+}
+
+.cds-link-chip .cds-zone-rel.filled {
+  width: auto;
+  padding: 0 10px;
+  color: var(--cc-ink);
+}
+
+.cds-link-chip .cds-flip {
+  position: static;
+  transform: none;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: var(--cc-radius);
+}
+
+/* ==================================================================
+   Sidebar tabs: Build / Check
+   ================================================================== */
+.cds-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 0 0 auto;
+  border-bottom: 1px solid var(--cc-line-2);
+}
+
+.cds-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.7rem 0.5rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--cc-text);
+  font-family: var(--cc-font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cds-tab:hover:not(:disabled) {
+  color: var(--cc-ink);
+}
+
+.cds-tab.is-active {
+  border-bottom-color: var(--cc-lime);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+}
+
+.cds-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.cds-tab:focus-visible {
+  outline: 2px solid var(--cc-lime);
+  outline-offset: -2px;
+}
+
+.cds-tab-badge {
+  padding: 1px 6px;
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+  font-size: 0.72rem;
+}
+
+.cds-tab-badge.is-stale {
+  background: var(--cc-line-3);
+  color: var(--cc-ink);
+}
+
+.cds-bank-col .cds-side-scroll > .cds-report {
+  margin-top: 0;
+}
+
+/* ---------- draw.io-style link arrows on each side of a box ---------- */
+.cds-handle {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--cc-lime);
+  background: var(--cc-sunken);
+  color: var(--cc-lime);
+  cursor: crosshair;
+  opacity: 0;
+  touch-action: none;
+  transition: opacity 0.12s ease, background 0.12s ease;
+}
+
+.cds-handle--top { top: -30px; left: 50%; transform: translateX(-50%) rotate(-90deg); }
+.cds-handle--right { right: -30px; top: 50%; transform: translateY(-50%); }
+.cds-handle--bottom { bottom: -30px; left: 50%; transform: translateX(-50%) rotate(90deg); }
+.cds-handle--left { left: -30px; top: 50%; transform: translateY(-50%) rotate(180deg); }
+
+/* Invisible padding around the box so the arrows stay reachable while hovering */
+.cds-class-box.cds-on-canvas::after {
+  content: "";
+  position: absolute;
+  inset: -34px;
+  z-index: -1;
+}
+
+.cds-class-box.cds-on-canvas:hover .cds-handle,
+.cds-class-box.cds-on-canvas:focus-within .cds-handle,
+.cds-handle.is-active,
+.cds-class-box.is-linking .cds-handle {
+  opacity: 1;
+}
+
+.cds-handle:hover,
+.cds-handle.is-active {
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+}
+
+.cds-handle:focus-visible {
+  outline: 2px solid var(--cc-lime);
+  outline-offset: 2px;
+}
+
+/* Touch screens have no hover: always show the arrows */
+@media (hover: none) {
+  .cds-handle {
+    opacity: 0.85;
+  }
+}
+
+.cds-class-box.is-link-target {
+  border-color: var(--cc-lime);
+  box-shadow: 0 0 0 4px rgb(198 241 58 / 30%);
+}
+
+.cds-connect-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--cc-lime);
+  font-size: 0.85rem;
+}
+
+.cds-connect-hint .cds-btn {
+  padding: 4px 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cds-handle {
+    transition: none;
+  }
+}
+
+/* ---------- Dragging boxes: grab anywhere on the box ---------- */
+.cds-class-box.cds-on-canvas {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.cds-class-box.cds-on-canvas .cds-item,
+.cds-class-box.cds-on-canvas .cds-class-name,
+.cds-class-box.cds-on-canvas button {
+  cursor: pointer;
+}
+
+.cds-class-box.is-dragging {
+  z-index: 6;
+  cursor: grabbing;
+  box-shadow: 0 14px 28px rgb(0 0 0 / 45%);
+}
+
+.cds-class-box.is-dragging .cds-handle {
+  opacity: 0;
+}
+
+/* While a box is moving, the line zones should not catch the pointer */
+.cds-canvas:has(.is-dragging) .cds-on-canvas.cds-zone,
+.cds-canvas:has(.is-dragging) .cds-link-chip {
+  pointer-events: none;
 }
