@@ -125,6 +125,8 @@ export default function ClassDiagramConstruction() {
     navigate("/", { replace: true });
   }
 
+  const completedCount = masteredIds.size;
+
   function handleStart() {
     if (availableScenarios.length === 0 || loadingProgress) return;
     navigate("/class-diagram-construction/scenario", {
@@ -218,6 +220,23 @@ export default function ClassDiagramConstruction() {
           </button>
           </div>
         </div>
+
+        {/* ===== Overall progress ===== */}
+        <section className="cdc-progress" aria-labelledby="cdc-progress-title">
+          <div className="cdc-progress-head">
+            <h2 id="cdc-progress-title">Your progress</h2>
+            <p>
+              <strong>{completedCount}</strong> of {CDC_SCENARIOS.length} at {TARGET_FIRST_ATTEMPT_ACCURACY}% or higher
+            </p>
+          </div>
+          <div className="cdc-progress-bar" aria-hidden="true">
+            <span style={{ width: `${(completedCount / CDC_SCENARIOS.length) * 100}%` }} />
+          </div>
+          <p className="cdc-progress-hint">
+            Reach {TARGET_FIRST_ATTEMPT_ACCURACY}% in any scenario to earn the <strong>Architect</strong> badge.
+          </p>
+
+        </section>
       </main>
     </div>
   );

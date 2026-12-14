@@ -282,7 +282,7 @@ export default function SkillDevelopment() {
                             }))
                           }
                         />
-                        Include completed scenarios
+                        Include completed
                       </label>
                     )}
                     <label>
@@ -298,7 +298,7 @@ export default function SkillDevelopment() {
                           }))
                         }
                       />
-                      Focus on scenarios with an attempt below {TARGET_FIRST_ATTEMPT_ACCURACY}%
+                      Retry ones below {TARGET_FIRST_ATTEMPT_ACCURACY}%
                     </label>
                   </fieldset>
                   {availableQuestionCount === 0 && (
@@ -307,34 +307,6 @@ export default function SkillDevelopment() {
                         ? `No scenarios have an attempt below ${TARGET_FIRST_ATTEMPT_ACCURACY}% yet.`
                         : "All scenarios are completed. Include completed scenarios to keep practicing."}
                     </p>
-                  )}
-                  {masteredScenarios.length > 0 && (
-                    <>
-                      <button
-                        type="button"
-                        className="mastered-scenarios-toggle"
-                        onClick={() =>
-                          setShowMastered((current) => ({
-                            ...current,
-                            [experience.key]: !current[experience.key],
-                          }))
-                        }
-                        aria-expanded={Boolean(showMastered[experience.key])}
-                      >
-                        {showMastered[experience.key] ? "Hide" : "Show"} completed
-                        scenarios ({masteredScenarios.length})
-                      </button>
-                    </>
-                  )}
-                  {showMastered[experience.key] && masteredScenarios.length > 0 && (
-                    <ul className="mastered-scenario-list">
-                      {masteredScenarios.map((scenario) => (
-                        <li key={scenario.scenarioKey}>
-                          <span>{scenario.label}</span>
-                          <strong>{scenario.latestAttemptAccuracy}%</strong>
-                        </li>
-                      ))}
-                    </ul>
                   )}
                   {challenge && (
                     <ChallengePanel
@@ -349,6 +321,38 @@ export default function SkillDevelopment() {
                       onStart={() => handleChallenge(challenge)}
                     />
                   )}
+                  {/* Completed scenarios: a button above Practice; the list pops up over the card */}
+                  <div className="completed-inline">
+                    <button
+                      type="button"
+                      className="mastered-scenarios-toggle"
+                      onClick={() =>
+                        setShowMastered((current) => ({
+                          ...current,
+                          [experience.key]: !current[experience.key],
+                        }))
+                      }
+                      aria-expanded={Boolean(showMastered[experience.key])}
+                      disabled={masteredScenarios.length === 0}
+                    >
+                      <span>Completed scenarios</span>
+                      <span className="completed-count">
+                        {masteredScenarios.length === 0
+                          ? "none yet"
+                          : `${showMastered[experience.key] ? "Hide" : "Show"} (${masteredScenarios.length})`}
+                      </span>
+                    </button>
+                    {showMastered[experience.key] && masteredScenarios.length > 0 && (
+                      <ul className="mastered-scenario-list is-popover">
+                        {masteredScenarios.map((scenario) => (
+                          <li key={scenario.scenarioKey}>
+                            <span>{scenario.label}</span>
+                            <strong>{scenario.latestAttemptAccuracy}%</strong>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
                 </div>
                 <div className="experience-card-actions">
                   <button
@@ -364,6 +368,7 @@ export default function SkillDevelopment() {
             );
           })}
         </section>
+
       </main>
     </div>
   );

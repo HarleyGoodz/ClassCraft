@@ -336,3 +336,65 @@
     font-size: 1.5rem;
   }
 }
+/* ==================================================================
+   Overall progress (below the hero)
+   ================================================================== */
+.cdc-hero {
+  flex: 0 0 auto;
+}
+
+.cdc-progress {
+  margin-top: 2rem;
+  text-align: left;
+}
+
+.cdc-progress-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.cdc-progress-head h2 {
+  margin: 0;
+  color: var(--cc-ink);
+  font-size: 1.2rem;
+}
+
+.cdc-progress-head p {
+  margin: 0;
+  color: var(--cc-text);
+  font-family: var(--cc-font-mono);
+  font-size: 0.85rem;
+}
+
+.cdc-progress-head strong {
+  color: var(--cc-lime);
+}
+
+.cdc-progress-bar {
+  height: 8px;
+  margin-top: 0.75rem;
+  border: 1px solid var(--cc-line-2);
+  background: var(--cc-sunken);
+}
+
+.cdc-progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--cc-lime);
+  transition: width 0.4s ease;
+}
+
+.cdc-progress-hint {
+  margin: 0.6rem 0 1.25rem;
+  color: var(--cc-faint);
+  font-size: 0.85rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdc-progress-bar span {
+    transition: none;
+  }
+}
