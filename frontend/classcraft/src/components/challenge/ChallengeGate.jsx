@@ -12,6 +12,7 @@ import { useSkillQuestionSet } from "../../hooks/useSkillQuestionSet";
 import { CHALLENGE_UNLOCK_GOAL } from "../../utils/challenges";
 import ActivityLoadingSkeleton from "../ActivityLoadingSkeleton";
 import ChallengeTopNav from "./ChallengeTopNav";
+import ActivityTopBar from "../ActivityTopBar";
 import "../../css/class_relationships.css";
 import "../../css/relationship_challenge.css";
 
@@ -62,22 +63,11 @@ export default function ChallengeGate({ challenge, children }) {
   return children(questions);
 }
 
-/** Breadcrumb + "Challenge mode" tag shared by the challenge pages. */
-export function ChallengeHeader({ title, current, total, onBack }) {
+/** Top bar (back button + scenario count) and "Challenge mode" tag shared by the challenge pages. */
+export function ChallengeHeader({ current, total }) {
   return (
     <>
-      <div className="cdf-top-header">
-        <div className="cdf-breadcrumb">
-          <span onClick={onBack} className="cdf-breadcrumb-link">Skill Development</span>
-          <span className="cdf-breadcrumb-separator">&rsaquo;</span>
-          <span className="cdf-breadcrumb-current">{title}</span>
-          <span className="cdf-breadcrumb-separator">&rsaquo;</span>
-          <span className="cdf-breadcrumb-current rc-breadcrumb-challenge">Challenge</span>
-        </div>
-        <div className="cdf-scenario-counter">
-          Scenario {current} of {total}
-        </div>
-      </div>
+      <ActivityTopBar current={current} total={total} challenge />
       <span className="rc-tag">Challenge mode</span>
     </>
   );

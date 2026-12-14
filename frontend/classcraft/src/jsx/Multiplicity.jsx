@@ -17,6 +17,7 @@ import ActivityLoadingSkeleton from "../components/ActivityLoadingSkeleton";
 import { GuidedExperiencePrompt, NoSkillQuestions } from "../components/SkillPracticeStatus";
 import PartyPop from "../components/PartyPop";
 import { playDropTing } from "../utils/practiceSounds";
+import ActivityTopBar from "../components/ActivityTopBar";
 import "../css/multiplicity.css";
 
 
@@ -210,19 +211,7 @@ export default function Multiplicity() {
       <main className="multiplicity-page">
         
         {/* Header matching other modules */}
-        <div className="cdf-top-header">
-          <div className="cdf-breadcrumb">
-            <span onClick={() => navigate("/skill-development")} className="cdf-breadcrumb-link">Skill Development</span>
-            <span className="cdf-breadcrumb-separator">&rsaquo;</span>
-            <span className="cdf-breadcrumb-current">Multiplicity</span>
-          </div>
-          
-          <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
-             <div className="cdf-scenario-counter">
-               Scenario {currentIndex + 1} of {MULTIPLICITY_SCENARIOS.length}
-             </div>
-          </div>
-        </div>
+        <ActivityTopBar current={currentIndex + 1} total={MULTIPLICITY_SCENARIOS.length} />
 
         <h1 className="cdf-title">Assign Multiplicity</h1>
         <p className="cdf-description">

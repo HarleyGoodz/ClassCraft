@@ -1759,17 +1759,12 @@ form.simple-auth-form h2::after {
   margin: 0;
 }
 
-/* Show another scenario: styled like the lime "Next topic" link (TopicPager) so moving on
-   looks the same everywhere: lime fill, dark text and a hard offset shadow.
-   When the current scenario is finished (.is-ready) a lime ring pulses around it. */
+/* Show another scenario: the same size and look as every other lime lesson button, so a row
+   of buttons matches. When the current scenario is finished (.is-ready) a lime ring pulses. */
 .lesson-btn--another {
-  padding: 0.75rem 1.3rem;
   border-color: var(--cc-lime);
   background: var(--cc-lime);
   color: var(--cc-on-lime);
-  font-size: 0.95rem;
-  box-shadow: 4px 4px 0 var(--cc-ink);
-  transform: translate(-2px, -2px);
 }
 
 .lesson-btn--another:hover:not(:disabled),
@@ -1777,8 +1772,8 @@ form.simple-auth-form h2::after {
   border-color: var(--cc-lime);
   background: var(--cc-lime);
   color: var(--cc-on-lime);
-  box-shadow: 6px 6px 0 var(--cc-ink);
-  transform: translate(-4px, -4px);
+  box-shadow: 4px 4px 0 var(--cc-ink);
+  transform: translate(-2px, -2px);
 }
 
 .lesson-btn--another:active:not(:disabled) {
@@ -1788,7 +1783,7 @@ form.simple-auth-form h2::after {
 
 .lesson-btn-icon {
   display: inline-block;
-  font-size: 1.1rem;
+  font-size: 1rem;
   line-height: 1;
   transition: transform 0.3s ease;
 }
@@ -1946,4 +1941,618 @@ form.simple-auth-form h2::after {
   background: var(--cc-ok);
   color: var(--cc-surface);
   font-size: 0.8rem;
+}
+
+/* ========== Learn the Basics lessons: one shared layout ==========
+   Every lesson <main> carries .lesson-page. These rules give all four lessons the same
+   width, title size, section panels, heading scale, card style and spacing, so moving
+   between lessons feels like one course instead of four separate pages.
+   Scale: page title 2rem > section title 1.25rem > card title 1.05rem > sub-title 0.95rem.
+   Body text 0.95rem, small print never below 0.82rem. */
+.app-shell main.lesson-page {
+  --lesson-gap: 1.5rem;
+  --lesson-pad: 1.5rem;
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  padding: 2rem 2.5rem 3rem;
+  box-sizing: border-box;
+}
+
+/* Page header */
+.app-shell main.lesson-page > header h1 {
+  margin: 0 0 0.6rem;
+  font-size: clamp(1.6rem, 3vw, 2rem);
+}
+
+.app-shell main.lesson-page > header p {
+  max-width: 70ch;
+  margin: 0 0 2rem;
+  color: var(--cc-text);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+/* Section panels: same surface, border, padding and spacing everywhere */
+.app-shell main.lesson-page :is(
+  .scenario-section,
+  .relationships-example,
+  .four-oop-scenario,
+  .pillar-playground,
+  .cc-build-intro,
+  .cc-explain
+) {
+  margin: 0 0 var(--lesson-gap);
+  padding: var(--lesson-pad);
+  border: 1px solid var(--cc-line-2);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface);
+}
+
+/* Unboxed sections and card grids share the same vertical rhythm */
+.app-shell main.lesson-page :is(.relationships-section, .lesson-grid, .four-oop-grid, .cc-workspace) {
+  margin: 0 0 var(--lesson-gap);
+}
+
+.app-shell main.lesson-page :is(.lesson-grid, .relationships-grid, .four-oop-grid) {
+  gap: 1rem;
+}
+
+/* Section titles */
+.app-shell main.lesson-page :is(
+  .scenario-section h2,
+  .relationships-section > h2,
+  .relationships-example h2,
+  .four-oop-scenario h2,
+  .pillar-playground h2,
+  .cc-build-intro h2,
+  .cc-explain > h2
+) {
+  margin: 0 0 0.75rem;
+  color: var(--cc-ink);
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+.app-shell main.lesson-page .lesson-section-top {
+  margin-bottom: 1rem;
+}
+
+.app-shell main.lesson-page .lesson-section-top :is(h2, h3) {
+  margin: 0;
+}
+
+/* Cards: same padding and a thin coloured cap */
+.app-shell main.lesson-page :is(.lesson-card, .relationship-card, .four-oop-card) {
+  padding: 1.25rem;
+  border: 1px solid var(--cc-line);
+  border-top: 3px solid var(--cc-info);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface);
+}
+
+/* Card titles */
+.app-shell main.lesson-page :is(.lesson-card h2, .relationship-card h3, .four-oop-card h2, .cc-side h2) {
+  margin: 0 0 0.6rem;
+  color: var(--cc-ink);
+  font-size: 1.05rem;
+  line-height: 1.35;
+}
+
+/* Sub-titles inside panels */
+.app-shell main.lesson-page :is(.mult-playground h3, .rel-things h3, .cc-anatomy-title, .cc-explain-notes h3, .mult-top h3) {
+  margin-bottom: 0.6rem;
+  color: var(--cc-ink);
+  font-size: 0.95rem;
+}
+
+/* Body text */
+.app-shell main.lesson-page :is(
+  .lesson-card p,
+  .relationship-card p,
+  .four-oop-card p,
+  .four-oop-example,
+  .scenario-intro,
+  .relationships-intro,
+  .relationship-callout p,
+  .relationships-example > p,
+  .relationships-example .stable-stack-item > p,
+  .cc-build-intro p,
+  .cc-explain p
+) {
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* Small print: readable, never tiny */
+.app-shell main.lesson-page :is(.lesson-note, .lesson-code) {
+  font-size: 0.85rem;
+}
+
+/* Callout: a quiet note with an accent edge instead of a full blue block */
+.app-shell main.lesson-page .relationship-callout {
+  margin: 0 0 var(--lesson-gap);
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--cc-line-2);
+  border-top: 3px solid var(--cc-lime);
+  background: var(--cc-surface);
+}
+
+.app-shell main.lesson-page .relationship-callout h2 {
+  margin: 0 0 0.35rem;
+  color: var(--cc-ink);
+  font-size: 1.05rem;
+}
+
+.app-shell main.lesson-page .relationship-callout p {
+  color: var(--cc-text);
+}
+
+/* Inner boxes inside a panel sit on the slightly darker surface */
+.app-shell main.lesson-page :is(.mult-playground, .rel-things) {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  background: var(--cc-surface-2);
+}
+
+@media (max-width: 720px) {
+  .app-shell main.lesson-page {
+    --lesson-pad: 1rem;
+    padding: 1.25rem 1rem 2rem;
+  }
+}
+
+/* Lesson top bar: "All lessons" back button + clickable lesson stepper */
+.lesson-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin: 0 0 1.5rem;
+}
+
+.lesson-topbar-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.8rem;
+  text-decoration: none;
+  transition: border-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
+}
+
+.lesson-topbar-back:hover {
+  border-color: var(--cc-lime);
+  color: var(--cc-lime);
+}
+
+.lesson-topbar-back:hover span {
+  transform: translateX(-3px);
+}
+
+.lesson-topbar-back span {
+  transition: transform 0.12s ease;
+}
+
+.lesson-topbar-back:focus-visible,
+.lesson-topbar-step:focus-visible {
+  outline: 2px solid var(--cc-lime);
+  outline-offset: 2px;
+}
+
+.lesson-topbar-steps {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.lesson-topbar-count {
+  color: var(--cc-muted);
+  font-family: var(--cc-font-mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.lesson-topbar-track {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lesson-topbar-step {
+  display: block;
+  width: 34px;
+  height: 6px;
+  background: var(--cc-surface-3);
+  transition: background 0.12s ease, transform 0.12s ease;
+}
+
+.lesson-topbar-step.is-before {
+  background: color-mix(in srgb, var(--cc-lime) 45%, var(--cc-surface-3));
+}
+
+.lesson-topbar-step.is-current {
+  background: var(--cc-lime);
+}
+
+.lesson-topbar-step:hover {
+  transform: scaleY(1.6);
+}
+
+/* Every box in a lesson (panels, cards, inner playgrounds) has the same lime top edge */
+.app-shell main.lesson-page .relationships-section {
+  padding: var(--lesson-pad);
+  border: 1px solid var(--cc-line-2);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface);
+}
+
+.app-shell main.lesson-page .relationships-section .relationship-card {
+  background: var(--cc-surface-2);
+}
+
+/* Cards inside a panel stay plain: only the outer panel carries the lime edge */
+.app-shell main.lesson-page .relationships-section .relationship-card.relationship-card {
+  border-top: 1px solid var(--cc-line);
+}
+
+.app-shell main.lesson-page :is(
+  .scenario-section,
+  .relationships-section,
+  .relationships-example,
+  .four-oop-scenario,
+  .pillar-playground,
+  .cc-build-intro,
+  .cc-explain,
+  .mult-playground,
+  .rel-things,
+  .lesson-card,
+  .lesson-card--object,
+  .relationship-card,
+  .four-oop-card
+) {
+  border-top: 3px solid var(--cc-lime);
+}
+
+/* Space above a standalone "Show another scenario"; buttons in a row keep the row aligned */
+.app-shell main.lesson-page .lesson-btn--another:not(.lesson-btn-row *) {
+  margin: 1.25rem 0 0;
+}
+
+.app-shell main.lesson-page .lesson-btn-row {
+  align-items: center;
+}
+
+.app-shell main.lesson-page .lesson-btn-row .lesson-btn--another {
+  margin: 0;
+}
+
+/* Class Construction: the whole activity lives in one panel */
+.app-shell main.lesson-page .cc-build-intro .cc-story {
+  margin: 0 0 0.5rem;
+}
+
+.app-shell main.lesson-page .cc-workspace {
+  grid-template-columns: minmax(0, 1.15fr) auto minmax(0, 1fr) minmax(240px, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  margin: 1.25rem 0 0;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--cc-line);
+}
+
+.app-shell main.lesson-page .cc-canvas {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.app-shell main.lesson-page .cc-class-box {
+  max-width: none;
+  background: var(--cc-sunken);
+}
+
+.app-shell main.lesson-page .cc-zone {
+  min-height: 92px;
+}
+
+.app-shell main.lesson-page .cc-zone-name {
+  min-height: 60px;
+}
+
+/* Same small label above each column: class box, object, pieces */
+.app-shell main.lesson-page .cc-thing .scenario-tag {
+  display: none;
+}
+
+.app-shell main.lesson-page .cc-workspace .cc-col-label {
+  min-height: 1rem;
+  margin: 0 0 0.5rem;
+  line-height: 1rem;
+  color: var(--cc-muted);
+  font-family: var(--cc-font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.app-shell main.lesson-page .cc-thing {
+  justify-content: flex-start;
+}
+
+.app-shell main.lesson-page .cc-thing .scenario-card {
+  border-style: solid;
+}
+
+/* The arrow lines up with the middle of the class box, not the tallest column */
+.app-shell main.lesson-page .cc-creates {
+  align-self: start;
+  margin-top: 5.5rem;
+}
+
+.app-shell main.lesson-page .cc-thing .scenario-card h3 {
+  margin-top: 0;
+}
+
+.app-shell main.lesson-page .cc-bank {
+  border-style: solid;
+  border-color: var(--cc-line);
+}
+
+.app-shell main.lesson-page .cc-side .cc-muted {
+  margin: 0.6rem 0 0;
+  font-size: 0.82rem;
+}
+
+.app-shell main.lesson-page .cc-actions {
+  margin: 1rem 0 0;
+}
+
+@media (max-width: 1200px) {
+  .app-shell main.lesson-page .cc-workspace {
+    grid-template-columns: 1fr auto 1fr;
+  }
+}
+
+@media (max-width: 800px) {
+  .app-shell main.lesson-page .cc-workspace {
+    grid-template-columns: 1fr;
+  }
+
+  .app-shell main.lesson-page .cc-creates {
+    align-self: center;
+    margin-top: 0;
+  }
+}
+
+/* Class Construction guide: "Reading one line" + "Tell them apart" as two matching boxes */
+.app-shell main.lesson-page .cc-guide {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.app-shell main.lesson-page .cc-guide-box {
+  padding: 1rem 1.25rem 1.25rem;
+  border: 1px solid var(--cc-line);
+  border-top: 3px solid var(--cc-lime);
+  background: var(--cc-surface-2);
+}
+
+.app-shell main.lesson-page .cc-guide .cc-anatomy-title {
+  margin: 0 0 0.9rem;
+}
+
+.cc-read {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.cc-read-line {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.cc-read-kind,
+.cc-tell-kind {
+  color: var(--cc-muted);
+  font-family: var(--cc-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* One continuous code line, each part underlined in its colour with a label under it */
+.cc-read-code {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 0.5ch;
+  padding: 0.6rem 0.85rem 0.5rem;
+  border: 1px solid var(--cc-line);
+  background: var(--cc-sunken);
+}
+
+.cc-seg {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  --seg: var(--cc-line-3);
+}
+
+.cc-seg code {
+  padding-bottom: 0.15rem;
+  border-bottom: 2px solid var(--seg);
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: pre;
+}
+
+.cc-seg small {
+  color: var(--seg);
+  font-family: var(--cc-font-mono);
+  font-size: 0.66rem;
+  white-space: nowrap;
+}
+
+.cc-seg--sign { --seg: var(--cc-lime); }
+.cc-seg--name { --seg: var(--cc-info); }
+.cc-seg--params { --seg: var(--cc-warn); }
+.cc-seg--type { --seg: var(--cc-ok); }
+
+/* Tell them apart: example | clue | what it is */
+.cc-tell {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-tell li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--cc-line);
+  background: var(--cc-sunken);
+}
+
+.cc-tell-example {
+  overflow: hidden;
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cc-tell-clue {
+  color: var(--cc-text);
+  font-size: 0.85rem;
+}
+
+.cc-tell-clue code {
+  padding: 0 0.3rem;
+  background: var(--cc-surface-3);
+  color: var(--cc-lime);
+  font-family: var(--cc-font-mono);
+  font-weight: 700;
+}
+
+.cc-tell-kind {
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--cc-lime);
+  color: var(--cc-lime);
+  text-align: center;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .app-shell main.lesson-page .cc-guide {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Class Construction: the workspace keeps one fixed size. The class box, object card and
+   pieces bank share the same height, so nothing jumps around while pieces move between
+   them or when a new scenario loads. */
+.app-shell main.lesson-page .cc-workspace {
+  --cc-work-h: 27rem;
+}
+
+.app-shell main.lesson-page .cc-class-box {
+  display: flex;
+  flex-direction: column;
+  height: var(--cc-work-h);
+  overflow-y: auto;
+}
+
+.app-shell main.lesson-page .cc-zone {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.app-shell main.lesson-page .cc-zone-name {
+  flex: 0 0 4.25rem;
+}
+
+.app-shell main.lesson-page .cc-bank {
+  box-sizing: border-box;
+  height: var(--cc-work-h);
+  overflow-y: auto;
+  align-content: start;
+}
+
+.app-shell main.lesson-page .cc-thing .scenario-card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-height: var(--cc-work-h);
+}
+
+.app-shell main.lesson-page .cc-thing .object-stage {
+  min-height: 160px;
+}
+
+/* StableStack: every version of a scenario sits in the same grid cell, so the box is always
+   as tall as the tallest one. Only the current version is visible. */
+.stable-stack {
+  display: grid;
+  min-width: 0;
+}
+
+.stable-stack > .stable-stack-item {
+  grid-area: 1 / 1;
+  min-width: 0;
+  align-self: start;
+}
+
+.stable-stack > .stable-stack-ghost {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.stable-stack-ghost *,
+.stable-stack-ghost *::before,
+.stable-stack-ghost *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* Skill Development activities: same top bar as Learn the Basics, with a thin progress track */
+.activity-topbar .lesson-topbar-steps {
+  gap: 0.6rem;
+}
+
+.activity-topbar-track {
+  position: relative;
+  width: 140px;
+  height: 6px;
+  overflow: hidden;
+  background: var(--cc-surface-3);
+}
+
+.activity-topbar-track > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--cc-lime);
+  transition: width 0.3s ease;
+}
+
+.activity-topbar.is-challenge .activity-topbar-track > span {
+  background: var(--cc-warn);
 }

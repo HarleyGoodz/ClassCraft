@@ -71,7 +71,7 @@ export const BADGES = [
   {
     id: "bookworm", group: "learn", tier: "silver", icon: "books",
     name: "Bookworm",
-    description: `Open all ${LEARN_BASICS_TOPICS.length} Learn the Basics lessons.`,
+    description: `Open all ${LEARN_BASICS_TOPICS.length} Learn the Basics topics.`,
     check: (s) => ({
       earned: s.lessonsOpened >= LEARN_BASICS_TOPICS.length,
       progress: [s.lessonsOpened, LEARN_BASICS_TOPICS.length],
@@ -104,7 +104,7 @@ export const BADGES = [
   {
     id: "basics-graduate", group: "learn", tier: "gold", icon: "cap",
     name: "Basics Graduate",
-    description: `Complete all ${LEARN_BASICS_TOPICS.length} Learn the Basics lessons.`,
+    description: `Complete all ${LEARN_BASICS_TOPICS.length} Learn the Basics topics.`,
     check: (s) => ({
       earned: LEARN_BASICS_TOPICS.every((topic) => s.lessonsCompleted.includes(topic.key)),
       progress: [
