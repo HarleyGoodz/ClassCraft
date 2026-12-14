@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { cameFromRecoveryLink, supabase } from "../utils/supabase";
 import { getUserHomePath } from "../utils/authRoles";
 import ResendConfirmationButton from "../components/ResendConfirmationButton";
@@ -20,7 +20,9 @@ function getConfirmationLinkError() {
 
 export default function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const location = useLocation();
+  // Register's "Log in instead" passes the email along.
+  const [email, setEmail] = useState(() => location.state?.email ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [emailHint, setEmailHint] = useState("");
