@@ -1337,12 +1337,35 @@ form.simple-auth-form h2::after {
 }
 
 .progress-table thead th {
-  background: var(--cc-blue);
-  color: var(--cc-white);
+  border-bottom: 1px solid var(--cc-line-3);
+  background: var(--cc-surface-2);
+  color: var(--cc-muted);
   font-family: var(--cc-font-mono);
   font-size: 0.68rem;
   font-weight: 500;
-  text-transform: none;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* One solid lime header bar across the whole table. */
+.progress-table thead th {
+  border-bottom-color: var(--cc-lime);
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+  font-weight: 600;
+}
+
+.progress-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Consistency uses the neutral accent so only pass/needs-work bars carry status colour. */
+.consistency-bar-fill {
+  background: color-mix(in srgb, var(--cc-lime) 55%, var(--cc-surface-3));
+}
+
+.consistency-bar--empty .consistency-bar-fill {
+  background: var(--cc-line-2);
 }
 
 .progress-table tbody tr {

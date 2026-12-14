@@ -11,6 +11,7 @@ export { PROGRESS_CHANGED_EVENT };
 const AWARDED_PREFIX = "classcraft:badges-awarded:";
 const LESSONS_PREFIX = "classcraft:lessons-opened:";
 const COMPLETED_PREFIX = "classcraft:lessons-completed:";
+const SEEN_PREFIX = "classcraft:badges-seen:";
 const ACTIVITY_MASTERY_GOAL = 5;
 /** Challenge-mode scenarios at 80%+ needed for a Challenge badge. */
 const CHALLENGE_MASTERY_GOAL = 3;
@@ -289,6 +290,20 @@ export function getAwardedBadges(userId) {
 
 export function saveAwardedBadges(userId, awarded) {
   if (userId) writeJson(AWARDED_PREFIX + userId, awarded);
+}
+
+/**
+ * Badge ids the learner has already seen on the Dashboard, or null if this account has never
+ * opened the Badges section (so existing badges are not all flagged NEW at once).
+ */
+export function getSeenBadges(userId) {
+  if (!userId) return null;
+  const value = readJson(SEEN_PREFIX + userId, null);
+  return Array.isArray(value) ? value : null;
+}
+
+export function saveSeenBadges(userId, badgeIds) {
+  if (userId) writeJson(SEEN_PREFIX + userId, badgeIds);
 }
 
 export function getOpenedLessons(userId) {
