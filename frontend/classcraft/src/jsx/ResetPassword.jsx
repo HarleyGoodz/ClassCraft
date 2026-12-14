@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "../utils/supabase";
+import { clearRecoveryLink, supabase } from "../utils/supabase";
 import AuthFieldHint from "../components/AuthFieldHint";
+import PasswordToggle from "../components/PasswordToggle";
 import "../App.css";
 
 export default function ResetPassword() {
@@ -9,12 +10,16 @@ export default function ResetPassword() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [hint, setHint] = useState(null);
   const [status, setStatus] = useState("checking"); // checking | ready | invalid | done
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    // This page has taken over from the reset link, so other pages stop redirecting here.
+    clearRecoveryLink();
+
     // Supabase reads the recovery token from the link and creates a session.
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "PASSWORD_RECOVERY" || session) {
@@ -57,6 +62,14 @@ export default function ResetPassword() {
     setLoading(false);
 
     if (updateError) {
+      // Supabase refuses a "new" password that is the same as the current one.
+      if (updateError.code === "same_password") {
+        setHint({
+          field: "password",
+          message: "That's already your password. Choose a different one, or go back and log in with it.",
+        });
+        return;
+      }
       setError(updateError.message);
       return;
     }
@@ -92,7 +105,7 @@ export default function ResetPassword() {
         {status === "ready" && (
           <>
             <label htmlFor="new-password">New password</label>
-            <div className="auth-field-anchor">
+            <div className="password-wrapper">
               <input
                 id="new-password"
                 type={showPassword ? "text" : "password"}
@@ -113,16 +126,17 @@ export default function ResetPassword() {
                 aria-describedby={hint?.field === "password" ? "reset-password-hint" : undefined}
                 required
               />
+              <PasswordToggle visible={showPassword} onToggle={() => setShowPassword((v) => !v)} />
               {hint?.field === "password" && (
                 <AuthFieldHint id="reset-password-hint" title="Password check">{hint.message}</AuthFieldHint>
               )}
             </div>
 
             <label htmlFor="confirm-password">Confirm new password</label>
-            <div className="auth-field-anchor">
+            <div className="password-wrapper">
               <input
                 id="confirm-password"
-                type={showPassword ? "text" : "password"}
+                type={showConfirmPassword ? "text" : "password"}
                 placeholder="Re-enter new password"
                 value={confirmPassword}
                 onChange={(event) => {
@@ -142,19 +156,11 @@ export default function ResetPassword() {
                 aria-describedby={hint?.field === "confirmPassword" ? "reset-confirm-password-hint" : undefined}
                 required
               />
+              <PasswordToggle visible={showConfirmPassword} onToggle={() => setShowConfirmPassword((v) => !v)} />
               {hint?.field === "confirmPassword" && (
                 <AuthFieldHint id="reset-confirm-password-hint" title="Password check">{hint.message}</AuthFieldHint>
               )}
             </div>
-
-            <label className="show-password-option">
-              <input
-                type="checkbox"
-                checked={showPassword}
-                onChange={(e) => setShowPassword(e.target.checked)}
-              />
-              Show passwords
-            </label>
 
             {error && <p className="simple-auth-error">{error}</p>}
 

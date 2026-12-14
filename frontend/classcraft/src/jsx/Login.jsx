@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "../utils/supabase";
+import { cameFromRecoveryLink, supabase } from "../utils/supabase";
 import { getUserHomePath } from "../utils/authRoles";
 import ResendConfirmationButton from "../components/ResendConfirmationButton";
 import SocialAuthButtons from "../components/SocialAuthButtons";
@@ -30,6 +30,12 @@ export default function Login() {
 
   // Confirmation links land here: signed in if valid, error details in the URL if not.
   useEffect(() => {
+    // A password reset link that landed here goes to the Reset password page, not the app.
+    if (cameFromRecoveryLink()) {
+      navigate("/reset-password", { replace: true });
+      return;
+    }
+
     if (window.location.hash.includes("error_code=")) {
       window.history.replaceState(null, "", window.location.pathname);
     }
