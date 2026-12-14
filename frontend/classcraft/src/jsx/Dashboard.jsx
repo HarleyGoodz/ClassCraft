@@ -381,6 +381,10 @@ export default function Dashboard() {
         </section>
 
         {/* ===== Tabs ===== */}
+        <div className="summary-section-head progress-section-head">
+          <h2 className="summary-section-title">Activity breakdown</h2>
+          <p className="summary-section-note">Hover a bar to see how it was worked out.</p>
+        </div>
         <div className="progress-tabs" role="tablist" aria-label="Progress area">
           <button
             type="button"

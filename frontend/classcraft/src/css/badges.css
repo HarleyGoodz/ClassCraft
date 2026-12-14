@@ -235,11 +235,11 @@
 @keyframes badge-out-fade { to { opacity: 0; } }
 
 /* ---------- Dashboard section ---------- */
+.badges-section { margin-top: 0.5rem; }
 .badges-panel {
-  margin-top: 2rem;
-  padding: 1.25rem;
+  padding: 1.1rem 1.25rem 1.25rem;
   background: var(--cc-surface);
-  border: 1px solid var(--cc-line);
+  border: 1px solid var(--cc-line-3);
 }
 .badges-head {
   display: flex;
@@ -247,6 +247,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--cc-line);
 }
 .badges-title {
   margin: 0;
@@ -254,8 +256,133 @@
   font-size: 1.25rem;
   color: var(--cc-ink);
 }
-.badges-total { display: flex; align-items: center; gap: 0.75rem; min-width: min(260px, 100%); }
-.badges-total-count { font-family: var(--cc-font-mono); color: var(--cc-ink); white-space: nowrap; }
+.badges-total { display: flex; flex: 1; align-items: center; gap: 0.75rem; max-width: 420px; }
+.badges-total-count { font-family: var(--cc-font-mono); font-size: 0.82rem; color: var(--cc-ink); white-space: nowrap; }
+.badges-toggle {
+  padding: 0.4rem 0.85rem;
+  font-family: var(--cc-font-mono);
+  font-size: 0.78rem;
+  color: var(--cc-ink);
+  background: var(--cc-surface-2);
+  border: 1px solid var(--cc-line-3);
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+.badges-toggle:hover { border-color: var(--cc-lime); color: var(--cc-lime); }
+.badges-toggle:focus-visible { outline: 2px solid var(--cc-lime); outline-offset: 2px; }
+
+/* Solid lime header strip, matching the progress tables. */
+.badges-section .badges-head {
+  margin: -1.1rem -1.25rem 0;
+  padding: 0.7rem 1.25rem;
+  background: var(--cc-lime);
+  border-bottom: 1px solid var(--cc-lime);
+}
+.badges-section .badges-total-count { color: var(--cc-on-lime); font-weight: 600; }
+.badges-section .badges-total-bar {
+  background: color-mix(in srgb, var(--cc-on-lime) 18%, transparent);
+  border-color: var(--cc-on-lime);
+}
+.badges-section .badges-total-bar > span { background: var(--cc-on-lime); }
+.badges-section .badges-toggle {
+  color: var(--cc-lime);
+  background: var(--cc-on-lime);
+  border-color: var(--cc-on-lime);
+}
+.badges-section .badges-toggle:hover { color: var(--cc-on-lime); background: transparent; }
+.badges-section .badges-toggle:focus-visible { outline-color: var(--cc-on-lime); }
+
+/* Collapsed view: recent + next up side by side. */
+.badges-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+.badges-chip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.badge-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--cc-surface-2);
+  border: 1px solid var(--cc-line);
+  transition: border-color 0.15s ease;
+}
+.badge-chip:hover,
+.badge-chip:focus-visible { border-color: var(--cc-line-3); outline: none; }
+.badge-chip:hover .badge-medal-shine { animation: badge-shine 0.9s ease-in-out both; }
+.badge-chip--new { border-color: var(--badge-gold); }
+.badge-chip-body { flex: 1; min-width: 0; }
+.badges-section .badges-col,
+.badges-section .badges-col h3,
+.badges-section .badge-chip-body,
+.badges-section .badge-chip-body p { text-align: left; }
+.badge-chip-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-family: var(--cc-font-display);
+  font-size: 0.9rem;
+  color: var(--cc-ink);
+}
+.badge-chip--locked .badge-chip-name { color: var(--cc-muted); }
+.badge-chip-meta {
+  margin: 0.15rem 0 0;
+  overflow: hidden;
+  font-family: var(--cc-font-mono);
+  font-size: 0.7rem;
+  color: var(--cc-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.badge-chip--earned .badge-chip-meta { color: var(--cc-ok); }
+.badge-chip .badge-card-progress { margin-top: 0.3rem; }
+.badge-new-tag {
+  padding: 0 5px;
+  font-family: var(--badge-pixel);
+  font-size: 11px;
+  line-height: 1.4;
+  color: #0a0f1a;
+  background: var(--badge-gold);
+}
+.badges-empty { margin: 0; font-size: 0.82rem; color: var(--cc-muted); }
+
+/* Expanded view: one group at a time. */
+.badges-all { margin-top: 1rem; }
+.badges-group-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--cc-line);
+}
+.badges-group-tab {
+  margin-bottom: -1px;
+  padding: 0.45rem 0.8rem;
+  font-family: var(--cc-font-mono);
+  font-size: 0.78rem;
+  color: var(--cc-muted);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+}
+.badges-group-tab:hover { color: var(--cc-ink); }
+.badges-group-tab.is-active { color: var(--cc-lime); border-bottom-color: var(--cc-lime); }
+.badges-group-tab-count { margin-left: 0.3rem; color: var(--cc-faint); }
+.badges-group-tab:focus-visible { outline: 2px solid var(--cc-lime); outline-offset: -2px; }
+
+@media (max-width: 720px) {
+  .badges-summary { grid-template-columns: 1fr; }
+}
 .badges-total-bar,
 .badge-card-progress-bar {
   position: relative;
@@ -273,7 +400,6 @@
   transition: width 0.6s ease;
 }
 
-.badges-group { margin-top: 1.25rem; }
 .badges-group-title {
   margin: 0 0 0.6rem;
   font-family: var(--cc-font-mono);
@@ -363,6 +489,7 @@
   .badge-unlock-backdrop,
   .badge-card,
   .badge-card--new { animation: none !important; }
+  .badge-chip { transition: none; }
   .badge-unlock-spark { opacity: 0.8; }
   .badge-card,
   .badge-card-medal,
