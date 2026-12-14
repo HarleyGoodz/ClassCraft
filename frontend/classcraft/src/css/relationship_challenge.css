@@ -1,0 +1,484 @@
+/*
+ * relationship_challenge.css: Challenge mode styles (RelationshipChallenge.jsx and the
+ * Challenge panel on the Skill Development card).
+ * Purpose: Challenge mode gets its own orange accent so it reads as "harder" at a glance.
+ * Builds on class_relationships.css (connector bank, class boxes, action bar).
+ */
+.rc-page,
+.is-challenge,
+.rc-panel {
+  --rc-accent: #ff9a4d;
+  --rc-accent-ink: #1a0f06;
+  --rc-accent-bg: #2f1a0b;
+  --rc-accent-line: #9a5524;
+}
+
+/* ---------- tag + breadcrumb ---------- */
+.rc-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.55rem;
+  background: var(--rc-accent);
+  color: var(--rc-accent-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 3px 3px 0 var(--cc-ink);
+}
+
+.rc-breadcrumb-challenge {
+  color: var(--rc-accent);
+}
+
+/* ---------- story + builder ---------- */
+.rc-box {
+  border-color: var(--rc-accent-line);
+  border-top: 3px solid var(--rc-accent);
+}
+
+.rc-story {
+  margin: 0 0 1.75rem;
+  padding: 0.9rem 1rem;
+  border-left: 3px solid var(--rc-accent);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-size: 0.98rem;
+  line-height: 1.65;
+}
+
+.rc-connector {
+  font: inherit;
+}
+
+.rc-connector.is-armed {
+  border-color: var(--rc-accent);
+  box-shadow: 0 0 0 2px var(--rc-accent);
+}
+
+.rc-armed-hint {
+  margin: -1.5rem 0 1.5rem;
+  color: var(--rc-accent);
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* ---------- three classes, two gaps ----------
+   Classes and gaps share one height so each line meets the class boxes at their middle.
+   The connector name and Flip / remove tools hang below the line. */
+.rc-diagram {
+  --rc-row: 56px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 1.5rem 0.25rem 3.5rem;
+  overflow-x: auto;
+}
+
+.rc-class {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--rc-row);
+  padding: 0 20px;
+  white-space: nowrap;
+}
+
+.rc-gap {
+  position: relative;
+  flex: 1 1 200px;
+  min-width: 170px;
+  max-width: 300px;
+  height: var(--rc-row);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 0.75rem;
+  border: 2px dashed var(--cc-line-2);
+  background: var(--cc-surface);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.rc-gap.is-waiting {
+  border-color: var(--rc-accent);
+  cursor: pointer;
+}
+
+/* Once filled, the gap is just the line, running edge to edge into both classes. */
+.rc-gap.is-filled {
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+
+.rc-gap-line {
+  width: 100%;
+  height: 20px;
+  display: flex;
+  align-items: center;
+}
+
+.rc-gap-tools {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.3rem 0.25rem 0.55rem;
+  border: 1px solid var(--cc-line-2);
+  background: var(--cc-surface);
+  white-space: nowrap;
+}
+
+.rc-gap-name {
+  margin-right: 0.25rem;
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+}
+
+.rc-tool {
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--cc-line-2);
+  background: var(--cc-sunken);
+  color: var(--cc-ink);
+  font: inherit;
+  font-size: 0.72rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.rc-tool:hover {
+  border-color: var(--rc-accent);
+  color: var(--rc-accent);
+}
+
+.rc-tool:focus-visible {
+  outline: 2px solid var(--rc-accent);
+  outline-offset: 1px;
+}
+
+/* After Check: colour the line itself and the tool tag under it. */
+.rc-gap.is-right { --rc-mark: var(--cc-ok); --rc-mark-bg: var(--cc-ok-bg); --rc-mark-line: var(--cc-ok-line); }
+.rc-gap.is-partial { --rc-mark: var(--cc-warn); --rc-mark-bg: var(--cc-warn-bg); --rc-mark-line: var(--cc-warn-line); }
+.rc-gap.is-wrong { --rc-mark: var(--cc-err); --rc-mark-bg: var(--cc-err-bg); --rc-mark-line: var(--cc-err-line); }
+
+.rc-gap:is(.is-right, .is-partial, .is-wrong) .rc-gap-line :is(line, polygon) {
+  stroke: var(--rc-mark);
+}
+
+.rc-gap:is(.is-right, .is-partial, .is-wrong) .rc-gap-line polygon[fill="var(--cc-wire)"] {
+  fill: var(--rc-mark);
+}
+
+.rc-gap:is(.is-right, .is-partial, .is-wrong) .rc-gap-tools {
+  border-color: var(--rc-mark-line);
+  background: var(--rc-mark-bg);
+}
+
+.rc-gap:is(.is-right, .is-partial, .is-wrong) .rc-gap-name {
+  color: var(--rc-mark);
+}
+
+/* ---------- results ---------- */
+.rc-results {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--cc-line);
+}
+
+.rc-results .lesson-feedback {
+  margin: 0;
+}
+
+.rc-score {
+  margin: 0;
+  color: var(--rc-accent);
+  font-family: var(--cc-font-mono);
+  font-weight: 700;
+}
+
+.rc-score.is-full {
+  color: var(--cc-ok);
+}
+
+.rc-check {
+  background: var(--rc-accent);
+  color: var(--rc-accent-ink);
+  box-shadow: 4px 4px 0 var(--cc-ink);
+}
+
+.rc-check:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ---------- locked page ---------- */
+.rc-locked {
+  max-width: 36rem;
+  margin: 3rem auto;
+  padding: 2rem;
+  border: 1px solid var(--rc-accent-line);
+  border-top: 3px solid var(--rc-accent);
+  background: var(--cc-surface);
+  text-align: left;
+}
+
+.rc-progress {
+  height: 10px;
+  margin-top: 1rem;
+  border: 1px solid var(--rc-accent-line);
+  background: var(--cc-sunken);
+}
+
+.rc-progress span {
+  display: block;
+  height: 100%;
+  background: var(--rc-accent);
+  transition: width 0.4s ease;
+}
+
+.rc-progress-text {
+  margin: 0.4rem 0 1.25rem;
+  color: var(--cc-text);
+  font-family: var(--cc-font-mono);
+  font-size: 0.8rem;
+}
+
+/* ---------- Challenge panel on the Skill Development card ---------- */
+.rc-panel {
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--rc-accent-line);
+  border-left: 3px solid var(--rc-accent);
+  background: var(--rc-accent-bg);
+}
+
+.rc-panel.is-locked {
+  border-color: var(--cc-line-2);
+  border-left-color: var(--cc-line-3);
+  background: var(--cc-sunken);
+}
+
+.rc-panel.is-locked .rc-tag {
+  background: var(--cc-line-3);
+  color: var(--cc-ink);
+}
+
+.rc-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.rc-panel p {
+  margin: 0.6rem 0 0;
+  color: var(--cc-text);
+  font-size: 0.84rem;
+  line-height: 1.45;
+}
+
+.rc-panel .rc-progress {
+  margin-top: 0.6rem;
+}
+
+.rc-panel .rc-progress-text {
+  margin-bottom: 0;
+}
+
+.rc-panel.is-locked .rc-progress span {
+  background: var(--cc-line-3);
+}
+
+.rc-start {
+  margin-top: 0.75rem;
+  padding: 0.5rem 1rem;
+  border: none;
+  background: var(--rc-accent);
+  color: var(--rc-accent-ink);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  box-shadow: 4px 4px 0 var(--cc-ink);
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.rc-start:hover:not(:disabled) {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--cc-ink);
+}
+
+.rc-start:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.rc-start:focus-visible {
+  outline: 2px solid var(--rc-accent);
+  outline-offset: 3px;
+}
+
+.rc-lock-icon {
+  flex: 0 0 auto;
+  color: var(--cc-faint);
+}
+
+@media (max-width: 700px) {
+  .rc-gap {
+    min-width: 140px;
+  }
+
+  .rc-class {
+    padding: 0 12px;
+    font-size: 0.9rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rc-progress span,
+  .rc-start {
+    transition: none;
+  }
+}
+
+/* ==================================================================
+   Multiplicity Challenge (MultiplicityChallenge.jsx)
+   Each link is a line with an answer box above each end, next to its class.
+   ================================================================== */
+.mc-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-bottom: 1.75rem;
+}
+
+.mc-option {
+  min-width: 64px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--cc-line-2);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mc-option:hover {
+  border-color: var(--rc-accent);
+}
+
+.mc-option.is-armed {
+  border-color: var(--rc-accent);
+  box-shadow: 0 0 0 2px var(--rc-accent);
+}
+
+.mc-option:focus-visible {
+  outline: 2px solid var(--rc-accent);
+  outline-offset: 2px;
+}
+
+.mc-bank + .rc-armed-hint {
+  margin: -0.75rem 0 0.5rem;
+}
+
+.mc-diagram {
+  align-items: center;
+  padding: 3rem 0.25rem 1.5rem;
+}
+
+.mc-link {
+  position: relative;
+  flex: 1 1 220px;
+  min-width: 200px;
+  max-width: 320px;
+  height: var(--rc-row);
+}
+
+.mc-line {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--cc-wire);
+}
+
+.mc-end {
+  position: absolute;
+  bottom: calc(50% + 8px);
+  min-width: 60px;
+  height: 36px;
+  padding: 0 0.6rem;
+  border: 2px dashed var(--cc-line-2);
+  background: var(--cc-surface);
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mc-end--left {
+  left: 8px;
+}
+
+.mc-end--right {
+  right: 8px;
+}
+
+.mc-end.is-waiting {
+  border-color: var(--rc-accent);
+}
+
+.mc-end.is-filled {
+  border-style: solid;
+  color: var(--cc-ink);
+}
+
+.mc-end.is-right {
+  border-color: var(--cc-ok-line);
+  background: var(--cc-ok-bg);
+  color: var(--cc-ok);
+}
+
+.mc-end.is-wrong {
+  border-color: var(--cc-err-line);
+  background: var(--cc-err-bg);
+  color: var(--cc-err);
+}
+
+.mc-end:focus-visible {
+  outline: 2px solid var(--rc-accent);
+  outline-offset: 2px;
+}
+
+/* ==================================================================
+   Formation / OOP Challenge: the normal activity page with the orange accent
+   ================================================================== */
+.is-challenge .cdf-btn-check {
+  background: var(--rc-accent);
+  color: var(--rc-accent-ink);
+  box-shadow: 4px 4px 0 var(--cc-ink);
+}
+
+.is-challenge .rc-tag {
+  margin-bottom: 0.25rem;
+}

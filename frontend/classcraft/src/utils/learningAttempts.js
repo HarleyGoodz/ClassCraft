@@ -4,6 +4,10 @@ import { RELATIONSHIP_SCENARIOS } from "../questionBank/classRelationships.jsx";
 import { MULTIPLICITY_SCENARIOS } from "../questionBank/multiplicity.jsx";
 import { OOP_SCENARIOS } from "../questionBank/oopClassModeling.jsx";
 import { CDC_SCENARIOS } from "../questionBank/classDiagramConstruction.jsx";
+import { CHALLENGE_SCENARIOS } from "../questionBank/relationshipChallenge.js";
+import { FORMATION_CHALLENGE_SCENARIOS } from "../questionBank/formationChallenge.js";
+import { MULTIPLICITY_CHALLENGE_SCENARIOS } from "../questionBank/multiplicityChallenge.js";
+import { OOP_CHALLENGE_SCENARIOS } from "../questionBank/oopChallenge.js";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const ATTEMPT_CACHE_KEY_PREFIX = "classcraft:learning-attempts:v1";
@@ -14,6 +18,10 @@ export const LEARNING_ACTIVITIES = [
   { key: "multiplicity", label: "Multiplicity" },
   { key: "oop-class-modeling", label: "OOP-Based Class Modeling" },
   { key: "class-diagram-construction", label: "Class Diagram Construction" },
+  { key: "class-diagram-formation-challenge", label: "Class Diagram Formation (Challenge)" },
+  { key: "class-relationships-challenge", label: "Class Relationships (Challenge)" },
+  { key: "multiplicity-challenge", label: "Multiplicity (Challenge)" },
+  { key: "oop-class-modeling-challenge", label: "OOP-Based Class Modeling (Challenge)" },
 ];
 export const TARGET_FIRST_ATTEMPT_ACCURACY = 80;
 
@@ -39,6 +47,16 @@ const SKILL_SCENARIOS = {
     `${question.classA} — ${question.classB}`,
   ]),
   "oop-class-modeling": OOP_SCENARIOS.map((question) => [question.id, question.title]),
+  "class-diagram-formation-challenge": FORMATION_CHALLENGE_SCENARIOS.map((question) => [question.id, question.title]),
+  "class-relationships-challenge": CHALLENGE_SCENARIOS.map((question) => [
+    question.id,
+    `${question.title}: ${question.classes.join(" — ")}`,
+  ]),
+  "multiplicity-challenge": MULTIPLICITY_CHALLENGE_SCENARIOS.map((question) => [
+    question.id,
+    `${question.title}: ${question.classes.join(" — ")}`,
+  ]),
+  "oop-class-modeling-challenge": OOP_CHALLENGE_SCENARIOS.map((question) => [question.id, question.title]),
 };
 const CONSTRUCTION_SCENARIO_LABELS = new Map(
   CDC_SCENARIOS.map((scenario) => [String(scenario.id), scenario.title])

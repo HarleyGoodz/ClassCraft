@@ -90,7 +90,13 @@ export default function ClassDiagramFormation() {
   );
 }
 
-function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts }) {
+/**
+ * The activity itself. Also used by Challenge mode (FormationChallenge.jsx): with `challenge`
+ * it saves under the challenge key, uses the orange accent, gives vaguer hints for near-miss
+ * pieces, and every wrong extra piece costs a point.
+ */
+export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts, challenge = null }) {
+  const activityKey = challenge?.key ?? "class-diagram-formation";
   const navigate = useNavigate();
   const { startDrag, previewElement } = usePointerDragDrop();
   const { attempts, priorAttempts, recordAttempt, trackingError } =
@@ -198,10 +204,14 @@ function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts }
     if (hasMissingMethods) errors.push("You are missing required methods in the Methods section.");
     if (hasExtraMethods) errors.push("You have incorrect or irrelevant methods in the Methods section.");
 
-    const correctElements =
+    const foundElements =
       Number(className?.text === currentScenario.targetClass) +
       requiredAttrs.filter((required) => userAttrTexts.includes(required)).length +
       requiredMethods.filter((required) => userMethodTexts.includes(required)).length;
+    // Challenge mode: each wrong extra piece costs a point.
+    const correctElements = challenge
+      ? Math.max(0, foundElements - extraAttributes.length - extraMethods.length)
+      : foundElements;
     const requiredElements = 1 + requiredAttrs.length + requiredMethods.length;
     const isCorrect = errors.length === 0;
     
@@ -219,7 +229,9 @@ function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts }
           ? `"${wrongAttribute.text}" names a class, not data. Attributes are nouns for information the class has.`
           : wrongAttribute.type === "method"
             ? `"${wrongAttribute.text}" describes an action. Put actions under Methods; Attributes are nouns for data.`
-            : `"${wrongAttribute.text}" is not a property described for this class. Choose relevant data from the scenario.`
+            : challenge
+              ? `"${wrongAttribute.text}" does not match the scenario. Compare its name, type and visibility sign with what the scenario says.`
+              : `"${wrongAttribute.text}" is not a property described for this class. Choose relevant data from the scenario.`
         : hasMissingAttrs
           ? "Add the missing properties. Attributes are nouns for data the class has."
           : "";
@@ -229,7 +241,9 @@ function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts }
           ? `"${wrongMethod.text}" names a thing, not an action. Methods should be verbs for what the class can do.`
           : wrongMethod.type === "attribute"
             ? `"${wrongMethod.text}" describes data, not an action. Put it under Attributes; Methods should be verbs.`
-            : `"${wrongMethod.text}" is not an action described for this class. Choose a relevant action from the scenario.`
+            : challenge
+              ? `"${wrongMethod.text}" does not match the scenario. Compare its name, return type and visibility sign with what the scenario says.`
+              : `"${wrongMethod.text}" is not an action described for this class. Choose a relevant action from the scenario.`
         : hasMissingMethods
           ? "Add the missing action. Methods are verbs for what the class can do."
           : "";
@@ -261,7 +275,7 @@ function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts }
     const result = evaluateBoard();
     if (result.isCorrect) setCelebrate(true);
     await recordAttempt({
-      activityKey: "class-diagram-formation",
+      activityKey,
       scenarioKey: currentScenario.id,
       correctElements: result.correctElements,
       requiredElements: result.requiredElements,
@@ -304,7 +318,7 @@ function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts }
     if (feedback.type === "" && (className || attributes.length > 0 || methods.length > 0)) {
       const result = evaluateBoard();
       await recordAttempt({
-        activityKey: "class-diagram-formation",
+        activityKey,
         scenarioKey: currentScenario.id,
         correctElements: result.correctElements,
         requiredElements: result.requiredElements,
@@ -331,7 +345,7 @@ function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts }
       {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
 
-      <main className="class-diagram-formation">
+      <main className={`class-diagram-formation${challenge ? " is-challenge" : ""}`}>
         <div className="cdf-top-header">
           <div className="cdf-breadcrumb">
             <span onClick={() => navigate("/skill-development")} className="cdf-breadcrumb-link">
@@ -339,6 +353,12 @@ function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts }
             </span>
             <span className="cdf-breadcrumb-separator">&rsaquo;</span>
             <span className="cdf-breadcrumb-current">Class Diagram Formation</span>
+            {challenge && (
+              <>
+                <span className="cdf-breadcrumb-separator">&rsaquo;</span>
+                <span className="cdf-breadcrumb-current rc-breadcrumb-challenge">Challenge</span>
+              </>
+            )}
           </div>
           
           <div style={{ display: "flex", gap: "20px", alignItems: "center" }}>
@@ -348,20 +368,22 @@ function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts }
           </div>
         </div>
 
+        {challenge && <span className="rc-tag">Challenge mode</span>}
         <h1 className="cdf-title">{currentScenario.title}</h1>
         {trackingError && <p role="alert" style={{ color: "var(--cc-err)" }}>{trackingError}</p>}
         <p className="cdf-description">
           <strong>Scenario:</strong> {currentScenario.text} <br/>
           Drag each piece into the compartment where it belongs. When you are ready, press <strong>Check answers</strong>.
+          {challenge && " Look closely at every sign and type: some pieces are near misses, and each wrong extra piece costs a point."}
         </p>
         <PreviousAttemptNotice
           attempts={priorAttempts}
-          activityKey="class-diagram-formation"
+          activityKey={activityKey}
           scenarioKey={currentScenario.id}
         />
         <GuidedExperiencePrompt
           attempts={attempts}
-          activityKey="class-diagram-formation"
+          activityKey={activityKey}
           scenarioKey={currentScenario.id}
         />
 

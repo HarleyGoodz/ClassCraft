@@ -17,7 +17,9 @@ import {
   getSkillPracticeQuestions,
   SKILL_QUESTION_BANKS,
 } from "../utils/skillQuestionSelection";
+import { CHALLENGES, CHALLENGE_UNLOCK_GOAL } from "../utils/challenges";
 import "../css/skill_development_css.css";
+import "../css/relationship_challenge.css";
 
 const EXPERIENCES = [
   {
@@ -90,6 +92,56 @@ function TopNav({ username, onLogout }) {
   );
 }
 
+/**
+ * Challenge mode entry for an activity card. Locked (with progress) until
+ * CHALLENGE_UNLOCK_GOAL scenarios of the normal activity are at the target.
+ */
+function ChallengePanel({ challenge, masteredCount, challengeMastered, disabled, onStart }) {
+  const unlocked = masteredCount >= CHALLENGE_UNLOCK_GOAL;
+  const shown = Math.min(masteredCount, CHALLENGE_UNLOCK_GOAL);
+
+  return (
+    <div className={`rc-panel ${unlocked ? "" : "is-locked"}`}>
+      <div className="rc-panel-head">
+        <span className="rc-tag">Challenge mode</span>
+        {!unlocked && (
+          <svg className="rc-lock-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="4" y="11" width="16" height="10" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+        )}
+      </div>
+      {unlocked ? (
+        <>
+          <p>
+            {challenge.scenarios.length} harder scenarios: {challenge.blurb}. No hints until you
+            check.
+          </p>
+          <p className="rc-progress-text">
+            {challengeMastered} / {challenge.scenarios.length} challenge scenarios at {TARGET_FIRST_ATTEMPT_ACCURACY}%+
+          </p>
+          <button type="button" className="rc-start" onClick={onStart} disabled={disabled}>
+            Start Challenge
+          </button>
+        </>
+      ) : (
+        <>
+          <p>
+            Bring {CHALLENGE_UNLOCK_GOAL} scenarios to {TARGET_FIRST_ATTEMPT_ACCURACY}% or higher to
+            unlock harder scenarios.
+          </p>
+          <div className="rc-progress" aria-hidden="true">
+            <span style={{ width: `${(shown / CHALLENGE_UNLOCK_GOAL) * 100}%` }} />
+          </div>
+          <p className="rc-progress-text">
+            {shown} / {CHALLENGE_UNLOCK_GOAL} mastered to unlock
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function SkillDevelopment() {
   const navigate = useNavigate();
   const [username, setUsername] = useState("User");
@@ -147,6 +199,17 @@ export default function SkillDevelopment() {
     });
   }
 
+  function handleChallenge(challenge) {
+    // New and unfinished challenge scenarios first; once all are mastered, replay them all.
+    let skillQuestions = getSkillPracticeQuestions(challenge.key, challenge.scenarios, attempts, "unmastered");
+    if (skillQuestions.length === 0) {
+      skillQuestions = getSkillPracticeQuestions(challenge.key, challenge.scenarios, attempts, "include-mastered");
+    }
+    navigate(challenge.path, {
+      state: { skillQuestions, learningAttempts: attempts },
+    });
+  }
+
   return (
     <div className="app-shell">
       {/* ===== Top navigation ===== */}
@@ -172,6 +235,7 @@ export default function SkillDevelopment() {
               hasAttemptBelowTarget(scenario)
             );
             const selectedMode = practiceMode[experience.key] ?? "unmastered";
+            const challenge = CHALLENGES[experience.key];
             const availableQuestionCount = selectedMode === "include-mastered"
               ? scenarios.length
               : selectedMode === "below-80"
@@ -271,6 +335,19 @@ export default function SkillDevelopment() {
                         </li>
                       ))}
                     </ul>
+                  )}
+                  {challenge && (
+                    <ChallengePanel
+                      challenge={challenge}
+                      masteredCount={masteredScenarios.length}
+                      challengeMastered={
+                        getSkillScenarioBreakdown(attempts, challenge.key).filter(
+                          (scenario) => scenario.currentlyMeetsTarget
+                        ).length
+                      }
+                      disabled={!userId}
+                      onStart={() => handleChallenge(challenge)}
+                    />
                   )}
                 </div>
                 <div className="experience-card-actions">

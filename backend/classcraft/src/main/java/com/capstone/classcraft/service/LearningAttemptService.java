@@ -22,7 +22,11 @@ public class LearningAttemptService {
         "class-relationships",
         "multiplicity",
         "oop-class-modeling",
-        "class-diagram-construction"
+        "class-diagram-construction",
+        "class-diagram-formation-challenge",
+        "class-relationships-challenge",
+        "multiplicity-challenge",
+        "oop-class-modeling-challenge"
     );
 
     private final LearningAttemptRepository repository;

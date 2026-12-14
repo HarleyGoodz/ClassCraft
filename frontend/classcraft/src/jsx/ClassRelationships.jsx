@@ -20,6 +20,7 @@ import PreviousAttemptNotice from "../components/PreviousAttemptNotice";
 import ActivityLoadingSkeleton from "../components/ActivityLoadingSkeleton";
 import { GuidedExperiencePrompt, NoSkillQuestions } from "../components/SkillPracticeStatus";
 import PartyPop from "../components/PartyPop";
+import ConnectorVisual from "../components/ConnectorVisual";
 import { playDropTing } from "../utils/practiceSounds";
 import "../css/class_relationships.css";
 
@@ -65,41 +66,6 @@ function TopNav({ username, onLogout }) {
       </div>
     </header>
   );
-}
-
-// Visual Connector Component
-function ConnectorVisual({ type }) {
-  const color = "var(--cc-wire)";
-  const stroke = 2;
-  
-  if (type === "Association") {
-    return <svg width="100%" height="20" viewBox="0 0 100 20" preserveAspectRatio="none"><line x1="0" y1="10" x2="100" y2="10" stroke={color} strokeWidth={stroke} /></svg>;
-  }
-  if (type === "Inheritance") {
-    return (
-      <svg width="100%" height="20" viewBox="0 0 100 20" preserveAspectRatio="none">
-        <line x1="0" y1="10" x2="90" y2="10" stroke={color} strokeWidth={stroke} />
-        <polygon points="90,5 100,10 90,15" fill="var(--cc-surface)" stroke={color} strokeWidth={stroke} />
-      </svg>
-    );
-  }
-  if (type === "Aggregation") {
-    return (
-      <svg width="100%" height="20" viewBox="0 0 100 20" preserveAspectRatio="none">
-        <line x1="0" y1="10" x2="85" y2="10" stroke={color} strokeWidth={stroke} />
-        <polygon points="85,5 95,10 85,15 75,10" fill="var(--cc-surface)" stroke={color} strokeWidth={stroke} />
-      </svg>
-    );
-  }
-  if (type === "Composition") {
-    return (
-      <svg width="100%" height="20" viewBox="0 0 100 20" preserveAspectRatio="none">
-        <line x1="0" y1="10" x2="85" y2="10" stroke={color} strokeWidth={stroke} />
-        <polygon points="85,5 95,10 85,15 75,10" fill={color} stroke={color} strokeWidth={stroke} />
-      </svg>
-    );
-  }
-  return null;
 }
 
 export default function ClassRelationships() {
