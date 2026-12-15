@@ -19,6 +19,7 @@ import { GuidedExperiencePrompt, NoSkillQuestions } from "../components/SkillPra
 import PartyPop from "../components/PartyPop";
 import { playDropTing } from "../utils/practiceSounds";
 import ActivityTopBar from "../components/ActivityTopBar";
+import AuthFieldHint from "../components/AuthFieldHint";
 import "../css/oop_class_modeling.css";
 import "../css/oop_class_modeling_feedback.css";
 
@@ -185,6 +186,8 @@ export function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAtte
   );
 
   const [isSubmitted, setIsSubmitted] = useState(false);
+  // Feedback bubbles the learner closed with ×. Cleared on every new check.
+  const [dismissedHints, setDismissedHints] = useState(() => new Set());
   const [feedback, setFeedback] = useState({ message: "", type: "" });
   const [celebrate, setCelebrate] = useState(false);
 
@@ -463,6 +466,7 @@ export function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAtte
     if (placedItems().length === 0 && !droppedRelationship && !droppedMultiplicity) return;
     const result = evaluateAnswer();
     setIsSubmitted(true);
+    setDismissedHints(new Set());
     if (result.isCorrect && celebrateIfCorrect) setCelebrate(true);
     await recordAttempt({
       activityKey,
@@ -519,13 +523,32 @@ export function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAtte
   // --- Rendering helpers ---
   const stateClass = (fb) => (fb ? (fb.ok ? "oop-item-correct" : "oop-item-wrong") : "");
 
-  const renderFeedback = (fb) =>
-    fb && (
-      <div className="oop-item-feedback" role="status">
-        <strong>{fb.ok ? "✓ " : "✗ "}</strong>
+  const SECTION_TITLES = {
+    parent_name: "Class name",
+    child_name: "Class name",
+    parent_attr: "Attribute",
+    child_attr: "Attribute",
+    parent_method: "Method",
+    child_method: "Method",
+  };
+
+  const dismissHint = (key) => setDismissedHints((keys) => new Set(keys).add(key));
+
+  // Same mentor bubble as Class Diagram Formation: green when right, yellow when not, with ×.
+  const renderHint = (fb, key, title) =>
+    fb && !dismissedHints.has(key) && (
+      <AuthFieldHint
+        className="cdf-field-hint cc-hint-compact"
+        tone={fb.ok ? "ok" : "warn"}
+        title={title}
+        onDismiss={() => dismissHint(key)}
+      >
         {fb.message}
-      </div>
+      </AuthFieldHint>
     );
+
+  const renderFeedback = (fb, piece, section) =>
+    renderHint(fb, `${section}:${piece.id}`, SECTION_TITLES[section]);
 
   const renderNameSlot = (piece, section, placeholder) => {
     if (!piece) return <span className="oop-drop-placeholder">{placeholder}</span>;
@@ -535,7 +558,7 @@ export function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAtte
         <div onClick={(event) => { event.stopPropagation(); removePiece(piece, section); }} className="oop-class-name" style={{ whiteSpace: "pre-line" }}>
           {piece.text}
         </div>
-        {renderFeedback(fb)}
+        {renderFeedback(fb, piece, section)}
       </div>
     );
   };
@@ -549,7 +572,7 @@ export function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAtte
             <span className="oop-visibility-badge" onClick={(event) => { event.stopPropagation(); toggleVisibility(item, section); }}>{item.currentVis}</span>
             <span className="oop-item-text" onClick={(event) => { event.stopPropagation(); removePiece(item, section); }}>{item.text}</span>
           </div>
-          {renderFeedback(fb)}
+          {renderFeedback(fb, item, section)}
         </div>
       );
     });
@@ -630,16 +653,8 @@ export function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAtte
 
               {(relFeedback || multFeedback) && (
                 <div className="oop-rel-feedback">
-                  {relFeedback && (
-                    <div className={`oop-mini-feedback ${relFeedback.ok ? "correct" : "wrong"}`} role="status">
-                      <strong>{relFeedback.ok ? "✓ Line: " : "✗ Line: "}</strong>{relFeedback.message}
-                    </div>
-                  )}
-                  {multFeedback && (
-                    <div className={`oop-mini-feedback ${multFeedback.ok ? "correct" : "wrong"}`} role="status">
-                      <strong>{multFeedback.ok ? "✓ Multiplicity: " : "✗ Multiplicity: "}</strong>{multFeedback.message}
-                    </div>
-                  )}
+                  {renderHint(relFeedback, "relationship", "Line")}
+                  {renderHint(multFeedback, "multiplicity", "Multiplicity")}
                 </div>
               )}
             </div>
@@ -688,12 +703,11 @@ export function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAtte
         </div>
         {previewElement}
 
-        {isSubmitted && (
+        {/* Mistakes are explained by the mentor bubbles on each piece, so no error banner here. */}
+        {isSubmitted && feedback.type !== "error" && feedback.message && (
           <div
             className={`oop-feedback ${
-              feedback.type === "error"
-                ? "oop-feedback-error"
-                : feedback.type === "info"
+              feedback.type === "info"
                 ? "oop-feedback-info"
                 : "oop-feedback-success"
             }`}
