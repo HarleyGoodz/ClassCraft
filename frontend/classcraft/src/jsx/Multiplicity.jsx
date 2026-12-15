@@ -18,6 +18,7 @@ import { GuidedExperiencePrompt, NoSkillQuestions } from "../components/SkillPra
 import PartyPop from "../components/PartyPop";
 import { playDropTing } from "../utils/practiceSounds";
 import ActivityTopBar from "../components/ActivityTopBar";
+import AuthFieldHint from "../components/AuthFieldHint";
 import "../css/multiplicity.css";
 
 
@@ -87,6 +88,7 @@ export default function Multiplicity() {
   const [droppedA, setDroppedA] = useState(null);
   const [droppedB, setDroppedB] = useState(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [feedbackDismissed, setFeedbackDismissed] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [username, setUsername] = useState("User");
 
@@ -161,6 +163,7 @@ export default function Multiplicity() {
     if (!droppedA || !droppedB) return;
     const isCorrect = evaluateAnswer();
     setIsSubmitted(true);
+    setFeedbackDismissed(false);
     if (isCorrect && celebrateIfCorrect) setCelebrate(true);
     await recordAttempt({
       activityKey: "multiplicity",
@@ -287,16 +290,19 @@ export default function Multiplicity() {
           </p>
 
           {/* Feedback */}
-          {isSubmitted && (
-            <div className={`relationship-feedback ${droppedA === currentScenario.correctA && droppedB === currentScenario.correctB ? "success" : "error"}`}>
-              <h3>
-                {droppedA === currentScenario.correctA && droppedB === currentScenario.correctB 
-                  ? "Correct!" 
-                  : "Incorrect. Check the explanation below."}
-              </h3>
-              <p>{currentScenario.explanation}</p>
-            </div>
-          )}
+          {isSubmitted && !feedbackDismissed && (() => {
+            const bothRight = droppedA === currentScenario.correctA && droppedB === currentScenario.correctB;
+            return (
+              <AuthFieldHint
+                className="cdf-field-hint skill-feedback-hint"
+                tone={bothRight ? "ok" : "warn"}
+                title={bothRight ? "Correct!" : "Not quite. Read the explanation."}
+                onDismiss={() => setFeedbackDismissed(true)}
+              >
+                {currentScenario.explanation}
+              </AuthFieldHint>
+            );
+          })()}
         </div>
 
         {/* Bottom Action Bar */}

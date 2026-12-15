@@ -594,6 +594,91 @@ form.simple-auth-form h2::after {
   font-size: 0.7rem;
 }
 
+/* Mentor hint inside activities (Skill Development feedback), with optional × and green "correct" tone. */
+.auth-field-hint.cdf-field-hint {
+  position: static;
+  width: 100%;
+  margin-top: 0.75rem;
+  translate: none;
+  pointer-events: none;
+}
+
+.cdf-field-hint .auth-field-agent {
+  flex-basis: 34px;
+  width: 34px;
+  height: 34px;
+}
+
+.cdf-field-hint .auth-field-speech {
+  flex: 1;
+  max-width: none;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+}
+
+.cdf-field-hint .auth-field-speech::before {
+  top: 50%;
+}
+
+/* Room on the right of the bubble for the × button. */
+.cdf-field-hint .auth-field-speech:has(.auth-field-dismiss) {
+  padding-right: 1.9rem;
+}
+
+/* × that closes a mentor bubble. The bubble itself ignores clicks, so the button opts back in. */
+.auth-field-dismiss {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--cc-warn);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.auth-field-dismiss:hover,
+.auth-field-dismiss:focus-visible {
+  background: rgb(255 255 255 / 10%);
+  outline: none;
+}
+
+/* Green bubble for correct answers. */
+.auth-field-hint.is-ok .auth-field-agent {
+  border-color: var(--cc-ok-line);
+  color: var(--cc-ok);
+}
+
+.auth-field-hint.is-ok .auth-field-speech,
+.auth-field-hint.is-ok .auth-field-speech::before {
+  border-color: var(--cc-ok-line);
+  background: var(--cc-ok-bg);
+}
+
+.auth-field-hint.is-ok .auth-field-speech strong,
+.auth-field-hint.is-ok .auth-field-dismiss {
+  color: var(--cc-ok);
+}
+
+/* Smaller Pip bubble for feedback inside class boxes (OOP Class Modeling, Class Diagram Construction). */
+.auth-field-hint.cdf-field-hint.cc-hint-compact {
+  margin-top: 0.4rem;
+}
+
+.cc-hint-compact .auth-field-agent {
+  flex-basis: 30px;
+  width: 30px;
+  height: 30px;
+}
+
 @keyframes cc-login-hint-pop {
   from {
     opacity: 0;

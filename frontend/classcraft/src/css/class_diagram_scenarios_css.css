@@ -328,11 +328,11 @@
   background: var(--cc-blue-tint-2);
 }
 
-/* after "Check Answer" (the only feedback): red = wrong, green = correct */
+/* after "Check Answer": yellow = needs fixing (matches Pip's hint bubbles), green = correct */
 .cds-wrong {
-  outline: 2px solid var(--cc-err-line);
+  outline: 2px solid var(--cc-warn-line);
   outline-offset: -2px;
-  background: var(--cc-err-bg);
+  background: var(--cc-warn-bg);
 }
 
 .cds-right {
@@ -491,9 +491,9 @@
 }
 
 .cds-zone.cds-wrong {
-  border: 2px solid var(--cc-err-line);
-  background: var(--cc-err-bg);
-  color: var(--cc-err);
+  border: 2px solid var(--cc-warn-line);
+  background: var(--cc-warn-bg);
+  color: var(--cc-warn);
   outline: none;
 }
 

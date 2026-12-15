@@ -135,6 +135,7 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
 
   const [feedback, setFeedback] = useState({ message: "", type: "" });
   const [mentorHints, setMentorHints] = useState({});
+  const dismissMentorHint = (key) => setMentorHints((hints) => ({ ...hints, [key]: null }));
   const [celebrate, setCelebrate] = useState(false);
 
   const placePiece = (piece, targetSection) => {
@@ -380,7 +381,7 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
                   <span className="cdf-drop-placeholder">Drop here</span>
                 )}
                 {mentorHints.class && (
-                  <AuthFieldHint className="cdf-field-hint" title="Class name">
+                  <AuthFieldHint className="cdf-field-hint" title="Class name" onDismiss={() => dismissMentorHint("class")}>
                     {mentorHints.class}
                   </AuthFieldHint>
                 )}
@@ -395,7 +396,7 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
                   ))}
                 </div>
                 {mentorHints.attribute && (
-                  <AuthFieldHint className="cdf-field-hint" title="Attributes">
+                  <AuthFieldHint className="cdf-field-hint" title="Attributes" onDismiss={() => dismissMentorHint("attribute")}>
                     {mentorHints.attribute}
                   </AuthFieldHint>
                 )}
@@ -410,7 +411,7 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
                   ))}
                 </div>
                 {mentorHints.method && (
-                  <AuthFieldHint className="cdf-field-hint" title="Methods">
+                  <AuthFieldHint className="cdf-field-hint" title="Methods" onDismiss={() => dismissMentorHint("method")}>
                     {mentorHints.method}
                   </AuthFieldHint>
                 )}

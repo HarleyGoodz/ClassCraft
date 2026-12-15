@@ -23,6 +23,7 @@ import PartyPop from "../components/PartyPop";
 import ConnectorVisual from "../components/ConnectorVisual";
 import { playDropTing } from "../utils/practiceSounds";
 import ActivityTopBar from "../components/ActivityTopBar";
+import AuthFieldHint from "../components/AuthFieldHint";
 import "../css/class_relationships.css";
 
 const NAV_ITEMS = [
@@ -88,6 +89,7 @@ export default function ClassRelationships() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [droppedAnswer, setDroppedAnswer] = useState(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [feedbackDismissed, setFeedbackDismissed] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [username, setUsername] = useState("User");
 
@@ -144,6 +146,7 @@ export default function ClassRelationships() {
     if (!droppedAnswer) return;
     const isCorrect = evaluateAnswer();
     setIsSubmitted(true);
+    setFeedbackDismissed(false);
     if (isCorrect && celebrateIfCorrect) setCelebrate(true);
     await recordAttempt({
       activityKey: "class-relationships",
@@ -258,11 +261,15 @@ export default function ClassRelationships() {
             {currentScenario.scenario}
           </p>
 
-          {feedback && (
-            <div className={`relationship-feedback ${feedback.correct ? "success" : "error"}`}>
-              <h3>{feedback.title}</h3>
-              <p>{feedback.message}</p>
-            </div>
+          {feedback && !feedbackDismissed && (
+            <AuthFieldHint
+              className="cdf-field-hint skill-feedback-hint"
+              tone={feedback.correct ? "ok" : "warn"}
+              title={feedback.title}
+              onDismiss={() => setFeedbackDismissed(true)}
+            >
+              {feedback.message}
+            </AuthFieldHint>
           )}
         </div>
 

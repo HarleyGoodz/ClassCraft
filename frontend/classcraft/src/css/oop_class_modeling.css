@@ -249,6 +249,26 @@
   color: var(--cc-err);
 }
 
+/* Line / multiplicity feedback sits just below the relationship box,
+   drawn above the line so the text never runs through it. */
+.oop-rel-feedback {
+  position: absolute;
+  top: calc(50% + 30px);      /* the line box is 42px tall and centred on the line */
+  left: 8px;
+  right: 8px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* Mentor bubbles (AuthFieldHint) inside the diagram: a little tighter than on Formation. */
+.oop-rel-feedback .auth-field-hint.cdf-field-hint {
+  margin-top: 0;
+}
+
+/* .cc-hint-compact (smaller Pip bubble) is in uml_theme.css. */
+
 /* ==================================================================
    Banks & Tools
    ================================================================== */

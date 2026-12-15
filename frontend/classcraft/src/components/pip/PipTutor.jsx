@@ -1,4 +1,5 @@
 
+import PipOwlIcon from "./PipOwlIcon";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import PipAvatar from "./PipAvatar";
@@ -38,26 +39,6 @@ function sameRect(a, b) {
   return a.top === b.top && a.left === b.left && a.width === b.width && a.height === b.height;
 }
 
-function OwlIcon() {
-  return (
-    <svg className="pip-icon" viewBox="0 0 64 64" width="34" height="34" aria-hidden="true">
-      {/* Wings sit behind the body; the right one waves when the button is hovered. */}
-      <ellipse className="pip-icon-wing pip-icon-wing--left" cx="14" cy="46" rx="5" ry="10" fill="#9C6440" />
-      <ellipse className="pip-icon-wing pip-icon-wing--right" cx="50" cy="46" rx="5" ry="10" fill="#9C6440" />
-      <g className="pip-icon-hat">
-        <path d="M20 22 L31 5 Q35 0 41 3 Q36 5 35 9 L44 22 Z" fill="#6E5CD6" />
-        <rect x="10" y="21" width="44" height="4" rx="2" fill="#5B4BB7" />
-      </g>
-      <circle cx="32" cy="42" r="18" fill="#B97A4F" />
-      <ellipse cx="32" cy="48" rx="11" ry="9" fill="#F8E3C4" />
-      <circle cx="25" cy="38" r="6" fill="#fff" />
-      <circle cx="39" cy="38" r="6" fill="#fff" />
-      <circle cx="25.5" cy="38.5" r="3.2" fill="#2B1B14" />
-      <circle cx="38.5" cy="38.5" r="3.2" fill="#2B1B14" />
-      <path d="M29 44 L35 44 L32 48 Z" fill="#F39A3C" />
-    </svg>
-  );
-}
 
 export default function PipTutor() {
   const { pathname } = useLocation();
@@ -365,7 +346,7 @@ export default function PipTutor() {
     <>
       {!active && (
         <button type="button" className={`pip-launcher${arrived ? " pip-launcher--arrived" : ""}`} onClick={start} aria-label={`Ask Pip about ${tour.title}`}>
-          <OwlIcon />
+          <PipOwlIcon />
           <span className="pip-launcher-label">Ask Pip</span>
         </button>
       )}

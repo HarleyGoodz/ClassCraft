@@ -13,6 +13,7 @@ import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking"
 import { usePointerDragDrop } from "../hooks/usePointerDragDrop.jsx";
 import PreviousAttemptNotice from "../components/PreviousAttemptNotice";
 import LessonFeedback from "../components/LessonFeedback";
+import AuthFieldHint from "../components/AuthFieldHint";
 import "../css/class_diagram_construction_css.css";
 import "../css/class_diagram_scenarios_css.css";
 
@@ -314,7 +315,7 @@ function CheckReport({ report, stale }) {
   );
   const wrongItems = Object.keys(report.itemWhy).length;
   if (wrongItems > 0) {
-    issues.push(`${wrongItems} placed ${plural(wrongItems, "member is", "members are")} wrong. The reason is written under each red item.`);
+    issues.push(`${wrongItems} placed ${plural(wrongItems, "member is", "members are")} wrong. Pip explains each one next to the item.`);
   }
   Object.values(report.connWhy).forEach((why) => issues.push(why));
   if (missing.relations > 0) {
@@ -413,6 +414,7 @@ export default function ClassDiagramScenarios() {
   const [links, setLinks] = useState({}); // "leftUid-rightUid" -> { rel, multL, multR, flipped }
   const [bank, setBank] = useState(() => shuffled(practiceScenarios[0].pieces));
   const [checked, setChecked] = useState(false); // outlines are showing for the current board
+  const [dismissedHints, setDismissedHints] = useState(() => new Set()); // Pip bubbles closed with ×, cleared on every Check
   const [report, setReport] = useState(null); // the last check result, kept while the learner fixes things
   const [sideTab, setSideTab] = useState("build"); // sidebar tab: "build" (pieces and tools) or "check" (report)
   const [results, setResults] = useState({}); // index -> { satisfied, total }
@@ -746,6 +748,7 @@ export default function ClassDiagramScenarios() {
       [index]: prev[index] && prev[index].satisfied >= g.satisfied ? prev[index] : { satisfied: g.satisfied, total: g.total },
     }));
     setChecked(true);
+    setDismissedHints(new Set());
     setReport({ ...g, checks: (report?.checks ?? 0) + 1 });
     setSideTab("check");
     await recordAttempt({
@@ -781,6 +784,18 @@ export default function ClassDiagramScenarios() {
   // Boxes the learner did not use (null / undefined) get nothing.
   const mark = (flag) => (flag === false ? "cds-wrong" : flag === true ? "cds-right" : "");
 
+  // Pip explains a mistake in a speech bubble (same look as Skill Development); × closes it.
+  const renderHint = (why, key, title) =>
+    why && !dismissedHints.has(key) && (
+      <AuthFieldHint
+        className="cdf-field-hint cc-hint-compact"
+        title={title}
+        onDismiss={() => setDismissedHints((keys) => new Set(keys).add(key))}
+      >
+        {why}
+      </AuthFieldHint>
+    );
+
   const renderItems = (box, section) =>
     box[section].map((item) => (
       <div key={item.id} className={`cds-item ${mark(graded?.itemOk[item.id])}`}>
@@ -796,7 +811,7 @@ export default function ClassDiagramScenarios() {
         }}>
           {item.text}
         </span>
-        {graded?.itemWhy[item.id] && <span className="cds-why">{graded.itemWhy[item.id]}</span>}
+        {renderHint(graded?.itemWhy[item.id], `item:${item.id}`, section === "attrs" ? "Attribute" : "Method")}
       </div>
     ));
 
@@ -858,7 +873,7 @@ export default function ClassDiagramScenarios() {
     const lineStart = link.flipped ? start : { x: start.x + u.x * symbolLength, y: start.y + u.y * symbolLength };
     const lineEnd = link.flipped ? { x: end.x - u.x * symbolLength, y: end.y - u.y * symbolLength } : end;
     const state = graded?.conn[key]?.rel;
-    const color = state === false ? "var(--cc-err)" : state === true ? "var(--cc-ok)" : "var(--cc-wire)";
+    const color = state === false ? "var(--cc-warn)" : state === true ? "var(--cc-ok)" : "var(--cc-wire)";
     return (
       <g key={key}>
         <line x1={lineStart.x} y1={lineStart.y} x2={lineEnd.x} y2={lineEnd.y} stroke={color} strokeWidth="2" />
@@ -998,6 +1013,7 @@ export default function ClassDiagramScenarios() {
           <span className="cds-placeholder">Drop class name</span>
         )}
       </div>
+      {renderHint(graded?.nameWhy[i], `name:${box.uid}`, "Class name")}
       {["attrs", "methods"].map((section) => (
         <div
           key={section}
