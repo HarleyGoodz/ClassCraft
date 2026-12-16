@@ -29,8 +29,8 @@ import "../css/class_diagram_scenarios_css.css";
     end, and the symbol can be flipped (⇄) to choose which end it marks (parent / whole).
   - Grading does NOT depend on where boxes are. A box is graded as the class the learner
     put in its name slot, and a link is graded against the two classes it joins.
-  - "Check Answer" outlines what the learner placed (green right, red wrong), gives a short
-    reason under each wrong member, and shows a report: the score per category and what is
+  - "Get Feedback" outlines what the learner placed (green fits, yellow needs another look),
+    has Pip explain each item that needs work, and shows a report: the score per category and what is
     missing or wrong, without naming the answers. The board stays editable: changing anything
     hides the outlines so the learner can fix it and check again (each check is saved as an
     attempt: the first is the first-attempt score, the latest decides "completed").
@@ -191,7 +191,7 @@ function grade(scn, boxes, links) {
                 : "This is a class name, not a member.";
           else if (seen.has(item.text)) itemWhy[item.id] = "Already listed in this box.";
           else if (item.owner === null) itemWhy[item.id] = "The scenario never mentions this.";
-          else if (owned) itemWhy[item.id] = "Right class, wrong visibility sign. Who may use it?";
+          else if (owned) itemWhy[item.id] = "Right class, but the visibility sign does not fit. Who may use it?";
           else itemWhy[item.id] = "This belongs to a different class.";
         }
         seen.add(item.text);
@@ -234,11 +234,11 @@ function grade(scn, boxes, links) {
       connWhy[key] = `${pair}: these classes are related, but there is no line yet.`;
     } else if (exp && relOk === false) {
       connWhy[key] = link.rel === exp.rel
-        ? `${pair}: right kind of line, but the symbol is on the wrong end.`
-        : `${pair}: wrong kind of line. Is one a kind of the other, a part of it, or just linked?`;
+        ? `${pair}: right kind of line. Which end should the symbol sit on?`
+        : `${pair}: this kind of line does not fit. Is one a kind of the other, a part of it, or just linked?`;
     }
     if (exp && (multLOk === false || multROk === false)) {
-      connWhy[key] = `${connWhy[key] ? `${connWhy[key]} Also, ` : `${pair}: `}a multiplicity is wrong. Ask "for one of the other class, how many?"`;
+      connWhy[key] = `${connWhy[key] ? `${connWhy[key]} Also, ` : `${pair}: `}a multiplicity does not fit yet. Ask "for one of the other class, how many?"`;
     }
 
     if (exp) found.push({ exp, cl, cr, link, relOk });
@@ -297,7 +297,7 @@ function grade(scn, boxes, links) {
 const plural = (n, one, many) => (n === 1 ? one : many);
 
 /*
-  The report shown after "Check Answer": the score, a bar per category, and what is
+  The report shown after "Get Feedback": the score, a bar per category, and what is
   missing or wrong. It never names a correct answer.
 */
 function CheckReport({ report, stale }) {
@@ -315,7 +315,7 @@ function CheckReport({ report, stale }) {
   );
   const wrongItems = Object.keys(report.itemWhy).length;
   if (wrongItems > 0) {
-    issues.push(`${wrongItems} placed ${plural(wrongItems, "member is", "members are")} wrong. Pip explains each one next to the item.`);
+    issues.push(`${wrongItems} placed ${plural(wrongItems, "member needs", "members need")} another look. Pip explains each one next to the item.`);
   }
   Object.values(report.connWhy).forEach((why) => issues.push(why));
   if (missing.relations > 0) {
@@ -336,8 +336,8 @@ function CheckReport({ report, stale }) {
     <section className={`cds-report ${stale ? "is-stale" : ""}`} aria-live="polite">
       <div className="cds-report-head">
         <div>
-          <p className="cds-report-label">{stale ? "Last check" : "Your diagram"}</p>
-          <p className="cds-report-score">{pct}% modeled correctly</p>
+          <p className="cds-report-label">{stale ? "Last feedback" : "Your diagram"}</p>
+          <p className="cds-report-score">{pct}% of the scenario modeled</p>
         </div>
         <span className={`cds-report-target ${met ? "is-met" : ""}`}>
           {met ? "Target met" : `Below the ${TARGET_PERCENT}% target`}
@@ -363,10 +363,10 @@ function CheckReport({ report, stale }) {
           ))}
         </div>
       ) : (
-        <LessonFeedback tone="ok">Everything in the scenario is modeled correctly.</LessonFeedback>
+        <LessonFeedback tone="ok">Your diagram captures everything in the scenario.</LessonFeedback>
       )}
       {report.checks > 1 && !stale && (
-        <p className="cds-report-note">Every check is saved. Your first check is your first-attempt score, and your latest check decides whether this scenario counts as completed.</p>
+        <p className="cds-report-note">Each time you ask for feedback it is saved. The first one is your first attempt, and the latest one decides whether this scenario is completed.</p>
       )}
     </section>
   );
@@ -780,7 +780,7 @@ export default function ClassDiagramScenarios() {
   };
 
   // --- Rendering helpers ---
-  // Wrong boxes get a red outline, correct ones get a green outline.
+  // Items that need another look get a yellow outline, ones that fit get a green outline.
   // Boxes the learner did not use (null / undefined) get nothing.
   const mark = (flag) => (flag === false ? "cds-wrong" : flag === true ? "cds-right" : "");
 
@@ -1094,7 +1094,7 @@ export default function ClassDiagramScenarios() {
             <h1>All scenarios complete</h1>
             {trackingError && <p role="alert" style={{ color: "var(--cc-err)" }}>{trackingError}</p>}
             <p className="cds-muted">
-              Target: at least {TARGET_PERCENT}% of the required diagram elements modeled correctly in each scenario.
+              Goal: model at least {TARGET_PERCENT}% of the required diagram elements in each scenario.
             </p>
             <ul className="cds-result-list">
               {practiceScenarios.map((s, i) => {
@@ -1203,9 +1203,9 @@ export default function ClassDiagramScenarios() {
                     aria-selected={sideTab === "check"}
                     onClick={() => setSideTab("check")}
                     disabled={!report}
-                    title={report ? undefined : "Check your diagram first"}
+                    title={report ? undefined : "Ask for feedback on your diagram first"}
                   >
-                    Check
+                    Feedback
                     {report && (
                       <span className={`cds-tab-badge${!checked ? " is-stale" : ""}`}>
                         {Math.round((report.satisfied / report.total) * 100)}%
@@ -1283,19 +1283,22 @@ export default function ClassDiagramScenarios() {
                 <div className="cds-action-bar">
                   <span className="cds-note">
                     {checked
-                      ? "Fix anything red and check again, or move on."
+                      ? "Revise anything Pip pointed out and ask for feedback again, or move on."
                       : report
-                        ? "Board changed. Check again when you are ready."
+                        ? "Diagram changed. Ask for feedback again when you are ready."
                         : ""}
                   </span>
-                  <button className="cds-btn" onClick={() => resetBoard(scenario)}>Reset</button>
+                  {/* Reset is only offered before the first feedback, so a reviewed diagram is revised, not wiped. */}
+                  {!report && (
+                    <button className="cds-btn" onClick={() => resetBoard(scenario)}>Reset</button>
+                  )}
                   {!checked && (
                     <button
                       className="cds-btn cds-btn-primary"
                       onClick={handleCheck}
                       disabled={boxes.length === 0}
                     >
-                      {report ? "Check Again" : "Check Answer"}
+                      {report ? "Get Feedback Again" : "Get Feedback"}
                     </button>
                   )}
                   {report && (

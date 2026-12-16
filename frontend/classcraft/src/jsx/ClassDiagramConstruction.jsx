@@ -149,13 +149,13 @@ export default function ClassDiagramConstruction() {
             </h1>
             <p className="cdc-subtitle">
               Construct complete UML class diagrams from unfamiliar, increasingly
-              complex problem scenarios — without system guidance. Your submitted
-              diagrams are evaluated against predefined criteria, with feedback
-              on missing or incorrectly modeled elements.
+              complex problem scenarios — without system guidance. When you ask for
+              feedback, Pip compares your diagram with the scenario and points
+              out elements that are missing or need another look.
             </p>
             <p className="cdc-hint">
-              Target: at least <strong>80%</strong> of required diagram elements
-              correctly modeled per scenario.
+              Goal: model at least <strong>80%</strong> of the required diagram
+              elements in each scenario.
             </p>
           </div>
 

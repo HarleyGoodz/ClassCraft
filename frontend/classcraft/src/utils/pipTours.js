@@ -125,7 +125,7 @@ export const PIP_TOURS = {
     steps: [
       { mood: "surprised", text: "The final trial: building class diagrams on your own!" },
       { target: ".cdc-hero-intro", mood: "normal", text: "You get an unfamiliar scenario and model the whole diagram. No hints this time." },
-      { target: ".cdc-hint", mood: "thinking", text: "Your diagram is checked against a list of required elements. Aim for 80% or more of them." },
+      { target: ".cdc-hint", mood: "thinking", text: "Your diagram is compared with the elements the scenario needs. Aim to model 80% or more of them." },
       { target: ".cdc-practice-modes", mood: "normal", text: "Choose which scenarios to practice, same as in Skill Development." },
       { target: ".cdc-start-button", mood: "happy", text: "Press Start when you're ready. Good luck, mage!" },
     ],
@@ -137,7 +137,7 @@ export const PIP_TOURS = {
       { target: ".cds-scenario", mood: "normal", text: "Read the scenario. Every noun could be a class, and every verb could be a method or a relationship." },
       { target: ".cds-bank-col", mood: "thinking", text: "Your pieces and tools are here. Place classes, attributes, methods, lines, and multiplicity." },
       { target: ".cds-diagram-col", mood: "normal", text: "Build your diagram here. You can rearrange things as much as you like." },
-      { target: ".cds-action-bar", mood: "happy", text: "Submit when you're done. You'll see which elements were missing or wrong." },
+      { target: ".cds-action-bar", mood: "happy", text: "Ask for feedback when you're ready. I'll point out what is missing or needs another look, and you can keep revising." },
     ],
   },
 };
