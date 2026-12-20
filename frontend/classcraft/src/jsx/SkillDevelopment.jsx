@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
+import { storedUsername } from "../utils/storedSession";
 import {
   getCachedLearningAttempts,
   getSkillScenarioBreakdown,
@@ -144,7 +145,7 @@ function ChallengePanel({ challenge, masteredCount, challengeMastered, disabled,
 
 export default function SkillDevelopment() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState("User");
+  const [username, setUsername] = useState(storedUsername);
   const [attempts, setAttempts] = useState([]);
   const [userId, setUserId] = useState(null);
   const [progressError, setProgressError] = useState("");

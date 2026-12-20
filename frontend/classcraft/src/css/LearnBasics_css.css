@@ -234,3 +234,23 @@
     padding: 0 0.6rem;
   }
 }
+
+/* ----- Concepts listed in a topic card ----- */
+.lb-concept {
+  display: flex;
+  gap: 0.55rem;
+  color: var(--cc-muted);
+}
+
+.lb-concept-mark {
+  flex: none;
+  width: 1ch;
+  color: var(--cc-faint);
+}
+
+.lb-concept.is-passed { color: var(--cc-text); }
+.lb-concept.is-passed .lb-concept-mark { color: var(--cc-ok); }
+.lb-concept.is-up { color: var(--cc-ink); font-weight: 700; }
+.lb-concept.is-up .lb-concept-mark { color: var(--cc-lime); }
+
+

@@ -1,5 +1,21 @@
 const NAV = ".topnav-links";
 
+// A lesson taught as a concept breakdown: its intro, its map, then the steps they all share.
+// Targets list both views (the concept list, or one open concept); Pip lights the one shown.
+function lessonTour(title, [intro, map]) {
+  return {
+    title,
+    steps: [
+      { mood: "normal", text: intro },
+      { target: ".go1-map, .go1-story", mood: "happy", text: map },
+      { target: ".go1-list, .go1-story", mood: "normal", text: "Each concept starts with a short scenario. Press Next to go step by step, or switch to the simple view to see it all at once." },
+      { target: ".go1-check, .go1-list", mood: "thinking", text: "Then check yourself: sort, drag, fix or draw. Wrong answers get a hint, not the answer, so you can fix them and check again." },
+      { target: ".go1-progress, .go1-check", mood: "surprised", text: "Three sets in a row right on the first try unlock harder sets. Your checks and first-try success are saved!" },
+      { target: ".lesson-topbar", mood: "happy", text: "Lost? This bar takes you back to all the concepts or all the topics. Hoo!" },
+    ],
+  };
+}
+
 export const PIP_TOURS = {
   "/dashboard": {
     title: "Dashboard",
@@ -22,56 +38,33 @@ export const PIP_TOURS = {
     title: "Learn the Basics",
     steps: [
       { mood: "happy", text: "Welcome to Learn the Basics! This is where every mage starts." },
-      { target: ".topic-grid", mood: "normal", text: "Each card is a lesson. They're drawn like UML classes. Sneaky, right? Hoo hoo!" },
-      { target: ".topic-grid > :first-child", mood: "normal", text: "Start with Classes and Objects, then go in order. Each topic builds on the last one." },
-      { target: ".topic-grid", mood: "thinking", text: "Topics have little examples you can drag and click. Nothing here is graded, so experiment freely!" },
-      { mood: "happy", text: "When you finish the last lesson, it'll point you to Skill Development. Off you go!" },
+      { target: ".topic-grid", mood: "normal", text: "Each card is a topic, drawn like a UML class. Sneaky, right? Hoo hoo!" },
+      { target: ".topic-grid > :first-child .topic-covers", mood: "thinking", text: "Inside, every concept gets a mark: a check when you pass it, and an arrow on the one up next." },
+      { mood: "normal", text: "Every concept works the same way: watch a short scenario, then check yourself by hand. No multiple choice here!" },
+      { target: ".topic-grid", mood: "surprised", text: "Your checks are saved. Get three sets right on the first try and harder sets unlock, with tricky distractors!" },
+      { mood: "happy", text: "Go in order if you can, but any topic opens. When you finish all four, Skill Development is next. Off you go!" },
     ],
   },
 
-  "/learn-basics/classes-objects": {
-    title: "Classes and Objects",
-    steps: [
-      { mood: "normal", text: "First lesson: a class is the blueprint. An object is a real thing made from it." },
-      { target: ".lesson-grid", mood: "thinking", text: "Compare these two cards. Same shape, but one describes and the other has actual values." },
-      { target: ".scenario-section", mood: "normal", text: "Scroll down for scenarios that show one class turning into many objects. Press the method buttons to make each object do something!" },
-      { target: ".lesson-breadcrumb", mood: "happy", text: "Lost? This trail takes you back to all topics. The links at the bottom go to the next one." },
-    ],
-  },
+  "/learn-basics/classes-objects": lessonTour("The Parts of a Class", [
+    "First topic: a class is the blueprint, and an object is one real thing made from it.",
+    "This class box fills in as you pass concepts. Press a number on it to open that concept.",
+  ]),
 
-  "/learn-basics/class-construction": {
-    title: "Class Construction",
-    steps: [
-      { mood: "normal", text: "A class box has three parts: the name, the attributes, and the methods." },
-      { target: ".cc-story", mood: "normal", text: "Read the scenario. It tells you which class you are building." },
-      { target: ".cc-workspace", mood: "happy", text: "Drag each piece into the right part of the class box. Every piece you place adds a part to the object beside it. Build the class correctly and it comes to life!" },
-      { target: ".cc-actions", mood: "thinking", text: "When you're done, check your answers. I'll give you a hint for anything in the wrong spot." },
-      { target: ".cc-another-scenario", mood: "normal", text: "There are five classes to build. This button takes you to the next one." },
-      { target: ".cc-explain", mood: "thinking", text: "Stuck? This guide explains each part of a class box. Point at the Teacher box to see what goes where." },
-    ],
-  },
+  "/learn-basics/class-construction": lessonTour("Writing a Class in UML", [
+    "Now you write classes in real UML: attribute lines, method lines, then a whole box from a story.",
+    "This class fills in line by line as you pass concepts. Even the broken line gets fixed!",
+  ]),
 
-  "/learn-basics/relationships-multiplicity": {
-    title: "Relationships and Multiplicity",
-    steps: [
-      { mood: "normal", text: "Classes don't live alone. They connect to each other!" },
-      { target: ".relationships-grid", mood: "thinking", text: "Four kinds of lines: association, inheritance, aggregation, and composition. Look closely at the arrowheads and diamonds." },
-      { target: ".multiplicity-table-wrap", mood: "normal", text: "Multiplicity says how many. 1, 0..1, 1..* and so on, written at each end of a line." },
-      { target: ".mult-playground", mood: "happy", text: "Play with it! Add and remove players to see which numbers each multiplicity allows." },
-      { target: ".relationships-example", mood: "happy", text: "Now try it yourself. Place a connector, and once it's right you'll see the classes as real things. Try deleting the whole!" },
-    ],
-  },
+  "/learn-basics/relationships-multiplicity": lessonTour("Connecting Classes", [
+    "Classes don't live alone. Here you connect them: plain lines, diamonds, triangles, and the numbers at each end.",
+    "Each line in this diagram is a concept. Dashed means not passed yet. Press a number to open it.",
+  ]),
 
-  "/learn-basics/four-oop-pillars": {
-    title: "The Four OOP Pillars",
-    steps: [
-      { mood: "normal", text: "The four pillars hold up all of object-oriented design." },
-      { target: ".four-oop-grid", mood: "thinking", text: "Encapsulation, abstraction, inheritance, polymorphism. Each card shows how it looks in a diagram." },
-      { target: ".pillar-playground", mood: "happy", text: "Now play! Each pillar has a little demo. Try to break into the bank account, peek under the car's hood, or make all the animals talk at once." },
-      { target: ".four-oop-scenario", mood: "thinking", text: "Then pick a pillar in the example scenario and watch where it appears in the diagram." },
-      { mood: "surprised", text: "After this topic you're ready for Skill Development. Hoo!" },
-    ],
-  },
+  "/learn-basics/four-oop-pillars": lessonTour("OOP Pillars in a Diagram", [
+    "The four pillars hold up object-oriented design. Here, each one is something you do to a class diagram.",
+    "Watch this Shape diagram change as you pass: color gets hidden, extra lines go, and each subclass gets its own area().",
+  ]),
 
   "/skill-development": {
     title: "Skill Development",

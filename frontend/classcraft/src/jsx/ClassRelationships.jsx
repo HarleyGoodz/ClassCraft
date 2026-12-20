@@ -13,6 +13,7 @@ import {
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
+import { storedUsername } from "../utils/storedSession";
 import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking";
 import { usePointerDragDrop } from "../hooks/usePointerDragDrop.jsx";
 import { useSkillQuestionSet } from "../hooks/useSkillQuestionSet";
@@ -91,7 +92,7 @@ export default function ClassRelationships() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [feedbackDismissed, setFeedbackDismissed] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
-  const [username, setUsername] = useState("User");
+  const [username, setUsername] = useState(storedUsername);
 
   useEffect(() => {
     async function loadUser() {

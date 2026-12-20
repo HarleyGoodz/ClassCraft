@@ -3,7 +3,8 @@
  * Purpose: shows each idea as a small moving scenario instead of a paragraph.
  * What it does: <Scene scene={...} /> draws one scene. The parent remounts it (key) to replay
  * the animation. call, ctor and access are interactive: the learner presses buttons and
- * watches the objects change. diagram, lifecycle and count are the GO3 (relationships) scenes.
+ * watches the objects change. diagram, lifecycle and count are the GO3 (relationships) scenes;
+ * dispatch is GO4 (polymorphism): one call, answered differently by each subclass.
  */
 import { useEffect, useState } from "react";
 import UmlDiagram from "./UmlDiagram";
@@ -453,7 +454,43 @@ function Count({ scene }) {
   );
 }
 
-const SCENES = { diagram: Diagram, lifecycle: Lifecycle, count: Count, crowd: Crowd, form: Form, box: Box, stamp: Stamp, pairs: Pairs, tag: Tag, call: Call, ctor: Ctor, access: Access };
+/* ---------- dispatch: one call, each subclass answers its own way ---------- */
+// scene: { parent, call, objects: [{ name, cls, answer }] }. Running the call reveals each
+// object's answer in turn; running it again replays it.
+function Dispatch({ scene, still }) {
+  const [run, setRun] = useState(still ? 1 : 0);
+  const n = scene.objects.length;
+  return (
+    <div className="sc-dispatch">
+      <div className="sc-call-buttons">
+        <button type="button" className="sc-run" onClick={() => setRun((r) => r + 1)}>
+          <code>for each {scene.parent}: .{scene.call}</code>
+        </button>
+      </div>
+      <ul className="sc-dispatch-list" key={run}>
+        {scene.objects.map((o, i) => (
+          <li key={o.name} className={`sc-object ${run ? "is-live" : ""}`}>
+            <div className="sc-uml-part sc-uml-name"><code><u>{o.name} : {o.cls}</u></code></div>
+            <div className="sc-uml-part sc-dispatch-row">
+              <code className="sc-plain">{o.name}.{scene.call}</code>
+              <span aria-hidden="true">→</span>
+              {run
+                ? <code className="sc-dispatch-answer sc-fade" style={delayStyle(still ? 0 : 0.2 + i * 0.55)}>{o.answer}</code>
+                : <code className="sc-dispatch-answer is-wait">?</code>}
+            </div>
+          </li>
+        ))}
+      </ul>
+      <p className={`sc-log ${run ? "is-ok" : ""}`} aria-live="polite">
+        {run
+          ? <><strong>One call, {n} answers.</strong> Each subclass overrides {scene.call}, so each answers its own way.</>
+          : `Run the same call on every ${scene.parent}.`}
+      </p>
+    </div>
+  );
+}
+
+const SCENES = { dispatch: Dispatch, diagram: Diagram, lifecycle: Lifecycle, count: Count, crowd: Crowd, form: Form, box: Box, stamp: Stamp, pairs: Pairs, tag: Tag, call: Call, ctor: Ctor, access: Access };
 
 // still: no animation, the scene as it ends (used by the simple view).
 export default function Scene({ scene, still = false }) {

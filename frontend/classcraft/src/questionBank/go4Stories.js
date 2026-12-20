@@ -1,0 +1,286 @@
+/*
+ * go4Stories.js: the animated scenarios of The Four OOP Pillars concepts (GO4).
+ * Purpose: like go1Stories.js, each pillar is shown as a short real-world scenario, in UML,
+ * before its check.
+ * What it does: GO4_STORIES[conceptId] = [{ scenario, steps }, …], two scenarios per concept.
+ * It reuses the shared scenes (access, box, pairs, tag, diagram) and adds one of its own
+ * (components/go1/ConceptScenes.jsx):
+ *   dispatch: run one call on every object; each subclass answers its own way.
+ */
+
+const t = (text, tag, tone) => ({ text, tag, tone });
+// A class box in a diagram scene, by centre, with the lines it shows.
+const C = (name, x, y, attrs) => ({ id: name, name, x, y, attrs });
+const up = (child, parent) => ({ a: child, b: parent, type: "inheritance", end: "b" });
+
+export const GO4_STORIES = {
+  encapsulation: [
+    {
+      scenario: "The open balance",
+      steps: [
+        {
+          say: "Here the balance is + public. Any class can write anything into it. Try it.",
+          try: true,
+          scene: { type: "access", caller: "ATMScreen", callerLabel: "the ATM screen", object: "account", cls: "BankAccount", start: { balance: 3000 },
+            members: ["+ balance : double", "+ deposit(amount : double) : void"],
+            tries: [
+              { code: "account.balance = -500", allowed: true, field: "balance", by: -3500, why: "Nothing stopped it. The balance is now negative." },
+              { code: "account.deposit(500)", allowed: true, field: "balance", by: 500, why: "deposit() works, but nobody has to use it." },
+            ] },
+        },
+        {
+          say: "Seal it: make the data - private, and keep the method + public. Try again.",
+          try: true,
+          scene: { type: "access", caller: "ATMScreen", callerLabel: "the ATM screen", object: "account", cls: "BankAccount", start: { balance: 3000 },
+            members: ["- balance : double", "+ deposit(amount : double) : void", "+ getBalance() : double"],
+            tries: [
+              { code: "account.balance = -500", allowed: false, why: "balance is - private now. No other class can write it." },
+              { code: "account.deposit(500)", allowed: true, field: "balance", by: 500, why: "deposit() checks the amount, then adds it." },
+              { code: "account.getBalance()", allowed: true, read: "balance", why: "Others still read it, through a method." },
+            ] },
+        },
+        {
+          say: "That's encapsulation, in two moves.",
+          scene: { type: "pairs", pairs: [
+            { from: "+ balance : double", to: "- balance : double", note: "hide the data" },
+            { from: "(anyone writes it)", to: "+ deposit(amount : double) : void", note: "offer a method that guards it" },
+          ] },
+        },
+      ],
+    },
+    {
+      scenario: "The thermostat",
+      steps: [
+        {
+          say: "Decide, for each part, who may touch it.",
+          scene: { type: "tag", segments: [
+            "Keep the ", t("temperature", "hide: -", "private"), " and whether it's ", t("on", "hide: -", "private"), " inside. Let the wall panel ",
+            t("set", "offer: +", "public"), " and the phone app ", t("read", "offer: +", "public"), " it.",
+          ] },
+        },
+        {
+          say: "In the class box: data -, methods +.",
+          scene: { type: "box", name: "Thermostat", attrs: ["- temperature : double", "- isOn : boolean"], methods: ["+ setTemperature(value : double) : void", "+ getTemperature() : double"], focus: "visibility" },
+        },
+        {
+          say: "Now the wall panel has to go through the guard. Try each line.",
+          try: true,
+          scene: { type: "access", caller: "WallPanel", callerLabel: "the wall panel", object: "thermo", cls: "Thermostat", start: { temperature: 24 },
+            members: ["- temperature : double", "+ setTemperature(value : double) : void", "+ getTemperature() : double"],
+            tries: [
+              { code: "thermo.temperature = 99", allowed: false, why: "temperature is - private: no 99 degrees." },
+              { code: "thermo.setTemperature(22)", allowed: true, field: "temperature", by: -2, why: "22 is between 16 and 30, so setTemperature() accepts it." },
+              { code: "thermo.getTemperature()", allowed: true, read: "temperature", why: "Reading goes through the method." },
+            ] },
+        },
+      ],
+    },
+  ],
+
+  abstraction: [
+    {
+      scenario: "One student, two apps",
+      steps: [
+        {
+          say: "A real student has endless details. Which does an enrollment system need?",
+          scene: { type: "tag", segments: [
+            "A student has an ", t("ID", "needed", "attribute"), ", a ", t("year level", "needed", "attribute"), ", a ",
+            t("shoe size", "left out", "not"), " and a ", t("favorite song", "left out", "not"), ".",
+          ] },
+        },
+        {
+          say: "The enrollment app keeps only what it uses.",
+          scene: { type: "box", name: "Student", attrs: ["- studentId : String", "- yearLevel : int"], methods: ["+ enroll(subjectCode : String) : void"], focus: "attrs" },
+        },
+        {
+          say: "The canteen app models the same student differently: only the load balance matters there.",
+          scene: { type: "box", name: "Student", attrs: ["- loadBalance : double"], methods: ["+ buy(price : double) : void"], focus: "attrs" },
+        },
+        {
+          say: "Abstraction: same real thing, a different class for each system.",
+          scene: { type: "pairs", plain: true, pairs: [
+            { from: "enrollment", to: "studentId, yearLevel, enroll()" },
+            { from: "canteen", to: "loadBalance, buy()" },
+            { from: "neither", to: "shoe size, favorite song" },
+          ] },
+        },
+      ],
+    },
+    {
+      scenario: "Mall parking",
+      steps: [
+        {
+          say: "What does a parking system need to know about a car?",
+          scene: { type: "tag", segments: [
+            "Record the ", t("plate number", "needed", "attribute"), " and the ", t("time in", "needed", "attribute"), ". ",
+            "Compute the ", t("fee", "needed", "method"), " when it leaves. Ignore its ", t("color", "left out", "not"), " and its ", t("engine", "left out", "not"), ".",
+          ] },
+        },
+        {
+          say: "Three lines are enough for this system. Select one to read it.",
+          scene: { type: "box", name: "Car", attrs: ["- plateNumber : String", "- timeIn : String"], methods: ["+ computeFee() : double"] },
+        },
+        {
+          say: "A repair shop would keep the engine instead. The system decides what the class holds.",
+          scene: { type: "pairs", pairs: [
+            { from: "parking", to: "- plateNumber : String", note: "kept" },
+            { from: "parking", to: "- engineSize : double", note: "left out" },
+            { from: "repair shop", to: "- engineSize : double", note: "kept" },
+          ] },
+        },
+      ],
+    },
+  ],
+
+  "inheritance-pillar": [
+    {
+      scenario: "Repeated lines",
+      steps: [
+        {
+          say: "Car and Truck repeat two lines. Find them.",
+          scene: { type: "diagram", w: 400, h: 110,
+            classes: [C("Car", 85, 55, ["- plateNumber : String", "- speed : int", "- seats : int"]), C("Truck", 300, 55, ["- plateNumber : String", "- speed : int", "- cargoWeight : double"])],
+            links: [], note: "plateNumber and speed are written twice." },
+        },
+        {
+          say: "Move the shared lines up to a parent, once. The triangle points to it. Select a line to read it.",
+          scene: { type: "diagram", w: 400, h: 220,
+            classes: [C("Vehicle", 192, 45, ["- plateNumber : String", "- speed : int"]), C("Car", 85, 175, ["- seats : int"]), C("Truck", 300, 175, ["- cargoWeight : double"])],
+            links: [up("Car", "Vehicle"), up("Truck", "Vehicle")] },
+        },
+        {
+          say: "Each subclass still has everything: what it inherits, plus its own.",
+          scene: { type: "pairs", plain: true, pairs: [
+            { from: "Car", to: "plateNumber, speed + seats" },
+            { from: "Truck", to: "plateNumber, speed + cargoWeight" },
+          ] },
+        },
+      ],
+    },
+    {
+      scenario: "People at school",
+      steps: [
+        {
+          say: "Teachers and students: which details do both have?",
+          scene: { type: "tag", segments: [
+            "Both have a ", t("name", "shared", "class"), " and a ", t("birthday", "shared", "class"), ". Only teachers have an ",
+            t("employee ID", "Teacher", "attribute"), "; only students have a ", t("year level", "Student", "method"), ".",
+          ] },
+        },
+        {
+          say: "Shared lines go up to Person. Select a line to read it.",
+          scene: { type: "diagram", w: 400, h: 220,
+            classes: [C("Person", 192, 45, ["- name : String", "- birthday : String"]), C("Teacher", 85, 175, ["- employeeId : String"]), C("Student", 300, 175, ["- yearLevel : int"])],
+            links: [up("Teacher", "Person"), up("Student", "Person")] },
+        },
+        {
+          say: "Change a shared line once, in Person, and both subclasses get it.",
+          scene: { type: "pairs", pairs: [
+            { from: "+ getAge() : int in Person", to: "Teacher and Student both have it", note: "written once" },
+          ] },
+        },
+      ],
+    },
+  ],
+
+  polymorphism: [
+    {
+      scenario: "Shapes",
+      steps: [
+        {
+          say: "Every Shape has area(). Each subclass repeats that exact line and computes it its own way: an override.",
+          scene: { type: "diagram", w: 400, h: 220,
+            classes: [C("Shape", 192, 45, ["+ area() : double"]), C("Circle", 85, 175, ["- radius : double", "+ area() : double"]), C("Square", 300, 175, ["- side : double", "+ area() : double"])],
+            links: [up("Circle", "Shape"), up("Square", "Shape")] },
+        },
+        {
+          say: "Call area() on every shape. Who answers, and how?",
+          try: true,
+          scene: { type: "dispatch", parent: "Shape", call: "area()", objects: [
+            { name: "c", cls: "Circle", answer: "3.14 × 2 × 2 = 12.56" },
+            { name: "s", cls: "Square", answer: "3 × 3 = 9" },
+            { name: "t", cls: "Triangle", answer: "½ × 4 × 3 = 6" },
+          ] },
+        },
+        {
+          say: "Only the very same line overrides. A new name is just a new method.",
+          scene: { type: "pairs", pairs: [
+            { from: "+ area() : double", to: "override", note: "same name, inputs and type" },
+            { from: "+ circleArea() : double", to: "a new method", note: "area() never reaches it" },
+          ] },
+        },
+      ],
+    },
+    {
+      scenario: "Checkout",
+      steps: [
+        {
+          say: "The checkout only knows Payment. Each kind of payment overrides pay().",
+          scene: { type: "diagram", w: 440, h: 220,
+            classes: [C("Payment", 220, 45, ["+ pay(amount : double) : boolean"]), C("CardPayment", 100, 175, ["+ pay(amount : double) : boolean"]), C("CashPayment", 340, 175, ["+ pay(amount : double) : boolean"])],
+            links: [up("CardPayment", "Payment"), up("CashPayment", "Payment")] },
+        },
+        {
+          say: "The checkout runs one line for every payment. Try it.",
+          try: true,
+          scene: { type: "dispatch", parent: "Payment", call: "pay(250)", objects: [
+            { name: "card", cls: "CardPayment", answer: "charged to the card" },
+            { name: "cash", cls: "CashPayment", answer: "change: ₱50" },
+            { name: "wallet", cls: "EWalletPayment", answer: "sent from the e-wallet" },
+          ] },
+        },
+        {
+          say: "A new payment kind? Add a subclass that overrides pay(). The checkout doesn't change.",
+          scene: { type: "pairs", pairs: [
+            { from: "+ QrPayment", to: "+ pay(amount : double) : boolean", note: "works with the same checkout" },
+          ] },
+        },
+      ],
+    },
+  ],
+
+  "spot-pillars": [
+    {
+      scenario: "One diagram, four pillars",
+      steps: [
+        {
+          say: "A small bank diagram. All four pillars are in it. Select a line to read it.",
+          scene: { type: "diagram", w: 400, h: 230,
+            classes: [C("Account", 192, 50, ["- balance : double", "+ deposit(amount : double) : void", "+ addInterest() : void"]), C("Savings", 85, 185, ["+ addInterest() : void"]), C("TimeDeposit", 300, 185, ["+ addInterest() : void"])],
+            links: [up("Savings", "Account"), up("TimeDeposit", "Account")] },
+        },
+        {
+          say: "Where each one shows.",
+          scene: { type: "pairs", pairs: [
+            { from: "- balance + deposit()", to: "encapsulation", note: "hidden data, a guarding method" },
+            { from: "only balance, no tellerMood", to: "abstraction", note: "only what the bank needs" },
+            { from: "Savings ——▷ Account", to: "inheritance", note: "shared lines written once" },
+            { from: "addInterest() in each", to: "polymorphism", note: "one call, its own way" },
+          ] },
+        },
+      ],
+    },
+    {
+      scenario: "Game characters",
+      steps: [
+        {
+          say: "Find the pillars in this story.",
+          scene: { type: "tag", segments: [
+            "Every character's ", t("health is hidden", "encapsulation", "private"), " and changes through takeDamage(). A Warrior ",
+            t("is a", "inheritance", "class"), " GameCharacter. Each one ", t("attacks its own way", "polymorphism", "method"), ", and the game ",
+            t("ignores the player's school", "abstraction", "attribute"), ".",
+          ] },
+        },
+        {
+          say: "Polymorphism in action: one call for the whole party.",
+          try: true,
+          scene: { type: "dispatch", parent: "GameCharacter", call: "attack()", objects: [
+            { name: "aldo", cls: "Warrior", answer: "swings a sword" },
+            { name: "mira", cls: "Mage", answer: "casts a spell" },
+            { name: "tala", cls: "Archer", answer: "shoots an arrow" },
+          ] },
+        },
+      ],
+    },
+  ],
+};

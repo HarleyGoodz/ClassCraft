@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
+import { storedUsername } from "../utils/storedSession";
 import {
   getCachedLearningAttempts,
   getSkillScenarioBreakdown,
@@ -57,7 +58,7 @@ function TopNav({ username, onLogout }) {
 
 export default function ClassDiagramConstruction() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState("User");
+  const [username, setUsername] = useState(storedUsername);
   const [attempts, setAttempts] = useState([]);
   const [practiceMode, setPracticeMode] = useState("unmastered");
   const [progressError, setProgressError] = useState("");

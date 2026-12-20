@@ -8,6 +8,7 @@ import { LEARN_BASICS_TOPICS } from "./learnBasicsTopics";
 import { GO1_ACTIVITY_KEY } from "../questionBank/go1Concepts.js";
 import { GO2_ACTIVITY_KEY } from "../questionBank/go2Concepts.js";
 import { GO3_ACTIVITY_KEY } from "../questionBank/go3Concepts.js";
+import { GO4_ACTIVITY_KEY } from "../questionBank/go4Concepts.js";
 
 export { PROGRESS_CHANGED_EVENT };
 
@@ -83,25 +84,25 @@ export const BADGES = [
   {
     id: "blueprint-reader", group: "learn", tier: "bronze", icon: "blueprint",
     name: "Blueprint Reader",
-    description: "Complete Classes and Objects: read to the end and see every scenario.",
+    description: "Complete The Parts of a Class: pass every concept, from the class to its objects.",
     check: lessonCompleted("classes-objects"),
   },
   {
     id: "class-builder", group: "learn", tier: "bronze", icon: "hammer",
     name: "Class Builder",
-    description: "Complete Class Construction: read to the end and build every class correctly.",
+    description: "Complete Writing a Class in UML: pass every concept, up to building a class from a story.",
     check: lessonCompleted("class-construction"),
   },
   {
     id: "connector", group: "learn", tier: "bronze", icon: "nodes",
     name: "Connector",
-    description: "Complete Relationships and Multiplicity: pass every concept, up to connecting several classes.",
+    description: "Complete Connecting Classes: pass every concept, up to connecting several classes.",
     check: lessonCompleted("relationships-multiplicity"),
   },
   {
     id: "pillar-keeper", group: "learn", tier: "bronze", icon: "temple",
     name: "Pillar Keeper",
-    description: "Complete The Four OOP Pillars: read to the end, try every demo, and explore every pillar and scenario.",
+    description: "Complete OOP Pillars in a Diagram: pass every concept, up to spotting all four pillars.",
     check: lessonCompleted("four-oop-pillars"),
   },
   {
@@ -221,8 +222,8 @@ function scorePct(score) {
 /** Numbers every badge check reads from. */
 export function computeBadgeStats(attempts, openedLessons = [], completedLessons = []) {
   // Practice badges are about Skill Development, so the Learn the Basics concept checks
-  // (GO1, GO2, GO3) don't count here.
-  attempts = attempts.filter((attempt) => ![GO1_ACTIVITY_KEY, GO2_ACTIVITY_KEY, GO3_ACTIVITY_KEY].includes(attempt.activityKey));
+  // (GO1, GO2, GO3, GO4) don't count here.
+  attempts = attempts.filter((attempt) => ![GO1_ACTIVITY_KEY, GO2_ACTIVITY_KEY, GO3_ACTIVITY_KEY, GO4_ACTIVITY_KEY].includes(attempt.activityKey));
   const scenarios = getScenarioMetrics(attempts);
   const masteredByActivity = {};
   PRACTICE_ACTIVITIES.forEach((key) => {
