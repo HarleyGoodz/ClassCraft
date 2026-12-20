@@ -9,17 +9,17 @@ export const LEARN_BASICS_TOPICS = [
   {
     key: "classes-objects",
     label: "Classes and Objects",
-    covers: ["class : Blueprint", "object : Instance"],
+    covers: ["class : Blueprint", "name, attributes, methods", "constructors, visibility", "object : Instance"],
   },
   {
     key: "class-construction",
     label: "Class Construction",
-    covers: ["attributes : List", "methods : List", "visibility : + - #"],
+    covers: ["- name : type", "+ name(param : type) : type", "fix the UML line", "build : from a story"],
   },
   {
     key: "relationships-multiplicity",
     label: "Relationships and Multiplicity",
-    covers: ["association", "inheritance", "aggregation", "composition", "multiplicity : 0..*"],
+    covers: ["association : ———", "multiplicity : 1, 0..1, *", "inheritance : ——▷", "aggregation ◇, composition ◆", "connect : from a story"],
   },
   {
     key: "four-oop-pillars",

@@ -26,7 +26,10 @@ public class LearningAttemptService {
         "class-diagram-formation-challenge",
         "class-relationships-challenge",
         "multiplicity-challenge",
-        "oop-class-modeling-challenge"
+        "oop-class-modeling-challenge",
+        "learn-basics",
+        "learn-construction",
+        "learn-relationships"
     );
 
     private final LearningAttemptRepository repository;

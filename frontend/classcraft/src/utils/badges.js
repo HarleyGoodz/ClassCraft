@@ -5,6 +5,9 @@ import {
   TARGET_FIRST_ATTEMPT_ACCURACY,
 } from "./learningAttempts";
 import { LEARN_BASICS_TOPICS } from "./learnBasicsTopics";
+import { GO1_ACTIVITY_KEY } from "../questionBank/go1Concepts.js";
+import { GO2_ACTIVITY_KEY } from "../questionBank/go2Concepts.js";
+import { GO3_ACTIVITY_KEY } from "../questionBank/go3Concepts.js";
 
 export { PROGRESS_CHANGED_EVENT };
 
@@ -92,7 +95,7 @@ export const BADGES = [
   {
     id: "connector", group: "learn", tier: "bronze", icon: "nodes",
     name: "Connector",
-    description: "Complete Relationships and Multiplicity: read to the end and solve every scenario, including the multiplicity playground.",
+    description: "Complete Relationships and Multiplicity: pass every concept, up to connecting several classes.",
     check: lessonCompleted("relationships-multiplicity"),
   },
   {
@@ -217,6 +220,9 @@ function scorePct(score) {
 
 /** Numbers every badge check reads from. */
 export function computeBadgeStats(attempts, openedLessons = [], completedLessons = []) {
+  // Practice badges are about Skill Development, so the Learn the Basics concept checks
+  // (GO1, GO2, GO3) don't count here.
+  attempts = attempts.filter((attempt) => ![GO1_ACTIVITY_KEY, GO2_ACTIVITY_KEY, GO3_ACTIVITY_KEY].includes(attempt.activityKey));
   const scenarios = getScenarioMetrics(attempts);
   const masteredByActivity = {};
   PRACTICE_ACTIVITIES.forEach((key) => {

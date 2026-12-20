@@ -8,14 +8,22 @@
 import { Link } from "react-router-dom";
 import { LEARN_BASICS_TOPICS } from "../utils/learnBasicsTopics";
 
-export default function LessonTopBar({ current }) {
+// back (optional): { label, onClick } replaces the Learn the Basics link, e.g. "All concepts"
+// while a concept of the Classes and Objects lesson is open.
+export default function LessonTopBar({ current, back }) {
   const index = LEARN_BASICS_TOPICS.findIndex((topic) => topic.key === current);
 
   return (
     <nav className="lesson-topbar" aria-label="Topic navigation">
-      <Link to="/learn-basics" className="lesson-topbar-back">
-        <span aria-hidden="true">←</span> Learn the Basics
-      </Link>
+      {back ? (
+        <button type="button" className="lesson-topbar-back" onClick={back.onClick}>
+          <span aria-hidden="true">←</span> {back.label}
+        </button>
+      ) : (
+        <Link to="/learn-basics" className="lesson-topbar-back">
+          <span aria-hidden="true">←</span> Learn the Basics
+        </Link>
+      )}
 
       <div className="lesson-topbar-steps">
         <span className="lesson-topbar-count">

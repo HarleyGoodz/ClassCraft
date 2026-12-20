@@ -1258,6 +1258,79 @@ form.simple-auth-form h2::after {
   transform: none;
 }
 
+/* Topic cards: number, "up next" / "done" flag and concept progress. */
+.topic-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 2rem;
+}
+
+.topic-button {
+  min-width: 0;
+}
+
+.topic-stereotype {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.topic-flag {
+  padding: 0 0.35rem;
+  border: 1px solid currentColor;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.topic-button.is-next {
+  border-color: var(--cc-lime);
+}
+
+.topic-button.is-next .topic-flag {
+  background: var(--cc-lime);
+  border-color: var(--cc-lime);
+  color: var(--cc-on-lime);
+}
+
+.topic-button.is-done .topic-header {
+  background: color-mix(in srgb, var(--cc-blue) 55%, var(--cc-surface));
+}
+
+.topic-button.is-next:hover .topic-flag,
+.topic-button.is-next:focus-visible .topic-flag {
+  background: var(--cc-on-lime);
+  color: var(--cc-lime);
+}
+
+.topic-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 0 1.25rem 1rem;
+  font-size: 0.75rem;
+}
+
+.topic-progress-text {
+  color: var(--cc-muted);
+}
+
+.topic-progress-bar {
+  height: 3px;
+  background: var(--cc-line-2);
+}
+
+.topic-progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--cc-lime);
+  transition: width 0.6s ease;
+}
+
+.topic-button.is-done .topic-progress-bar span {
+  background: var(--cc-ok);
+}
+
 /* ========== Skill Development: experiences as class boxes ========== */
 .experience-grid {
   gap: 2.5rem;
@@ -2208,6 +2281,7 @@ form.simple-auth-form h2::after {
   font-family: var(--cc-font-mono);
   font-size: 0.8rem;
   text-decoration: none;
+  cursor: pointer;
   transition: border-color 0.12s ease, color 0.12s ease, transform 0.12s ease;
 }
 
