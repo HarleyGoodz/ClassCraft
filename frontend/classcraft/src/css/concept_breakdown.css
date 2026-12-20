@@ -2190,7 +2190,7 @@
 }
 
 .go1-dzone--bin {
-  flex: 1;
+  flex: 1 0 auto;
   min-height: 3.4rem;
   border: 1px solid var(--cc-line-3);
   border-left: 3px solid var(--tone, var(--cc-line-3));
@@ -3244,4 +3244,56 @@
   .go3-kind-help {
     display: none;
   }
+}
+
+/* ---------- GO4 dispatch scene: one call, each subclass answers (ConceptScenes.jsx) ---------- */
+.sc-dispatch {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+}
+
+.sc-dispatch-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-object .sc-uml-part.sc-dispatch-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--cc-faint);
+}
+
+.sc-dispatch-answer {
+  color: var(--cc-ok);
+  font-weight: 700;
+}
+
+.sc-dispatch-answer.is-wait {
+  color: var(--cc-faint);
+}
+
+/* ---------- GO4 concept map: pins over the Shape diagram (PillarBlueprint.jsx) ---------- */
+.go4-bp-canvas {
+  position: relative;
+}
+
+.go4-bp-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.go4-bp-pin:hover,
+.go4-bp-pin.is-focus {
+  transform: translate(-50%, calc(-50% - 1px));
 }

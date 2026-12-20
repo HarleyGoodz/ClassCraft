@@ -2,29 +2,37 @@
  * LearnBasics.jsx: the Learn the Basics topic list page (/learn-basics).
  * Purpose: the starting point for the lessons.
  * What it does: shows each topic from LEARN_BASICS_TOPICS as a class-style card that opens
- * that lesson. Topics taught as concept breakdowns (Classes and Objects, Class Construction)
- * show the learner's progress from their saved attempts; the first unfinished one is "Up next".
+ * that lesson, listing its concepts with their status (✓ passed, ▸ next). Progress comes from the
+ * saved attempts (shown at once from this browser's cache); the first unfinished topic is "Up next".
  */
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
+import { storedUsername } from "../utils/storedSession";
 import { LEARN_BASICS_TOPICS } from "../utils/learnBasicsTopics";
 import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking";
 import { getConceptProgress, getConceptSummary } from "../questionBank/conceptProgress";
-import { GO1_LESSON, GO2_LESSON, GO3_LESSON } from "../components/go1/lessons";
+import { GO1_LESSON, GO2_LESSON, GO3_LESSON, GO4_LESSON } from "../components/go1/lessons";
 
 // Topics whose progress is tracked concept by concept.
 const TRACKED = {
   "classes-objects": GO1_LESSON,
   "class-construction": GO2_LESSON,
   "relationships-multiplicity": GO3_LESSON,
+  "four-oop-pillars": GO4_LESSON,
 };
 
+// One topic's progress: the summary, and each concept with whether it's passed.
 function topicProgress(attempts, key) {
   const lesson = TRACKED[key];
   if (!lesson) return null;
-  return getConceptSummary(getConceptProgress(attempts, lesson.activityKey, lesson.concepts), lesson.concepts);
+  const byConcept = getConceptProgress(attempts, lesson.activityKey, lesson.concepts);
+  return {
+    ...getConceptSummary(byConcept, lesson.concepts),
+    rows: lesson.concepts.map((concept) => ({ id: concept.id, title: concept.title, ...byConcept[concept.id] })),
+  };
 }
+
 import "../css/LearnBasics_css.css";
 
 const NAV_ITEMS = [
@@ -73,7 +81,7 @@ function TopNav({ username, onLogout }) {
 
 export default function LearnBasics() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState("User");
+  const [username, setUsername] = useState(storedUsername);
   const { attempts, loaded } = useLearningAttemptTracking();
   const progress = Object.fromEntries(LEARN_BASICS_TOPICS.map((topic) => [topic.key, topicProgress(attempts, topic.key)]));
   // Up next: the first tracked topic not finished yet, else the first untracked one.
@@ -81,6 +89,8 @@ export default function LearnBasics() {
     ? (LEARN_BASICS_TOPICS.find((topic) => progress[topic.key] && progress[topic.key].passed < progress[topic.key].total) ??
         LEARN_BASICS_TOPICS.find((topic) => !progress[topic.key]))?.key
     : null;
+  // The next concept to take, in the "Up next" topic.
+  const nextConcept = nextKey ? progress[nextKey]?.rows.find((row) => !row.passed) : undefined;
 
   useEffect(() => {
     async function loadUser() {
@@ -135,9 +145,19 @@ export default function LearnBasics() {
                   <span className="topic-name">{topic.label}</span>
                 </span>
                 <span className="topic-covers" aria-hidden="true">
-                  {topic.covers.map((item) => (
-                    <span key={item} className="topic-cover">- {item}</span>
-                  ))}
+                  {row
+                    ? row.rows.map((concept) => {
+                        const state = concept.passed ? "is-passed" : isNext && concept.id === nextConcept?.id ? "is-up" : "";
+                        return (
+                          <span key={concept.id} className={`topic-cover lb-concept ${state}`}>
+                            <span className="lb-concept-mark">{concept.passed ? "✓" : state ? "▸" : "-"}</span>
+                            {concept.title}
+                          </span>
+                        );
+                      })
+                    : topic.covers.map((item) => (
+                        <span key={item} className="topic-cover">- {item}</span>
+                      ))}
                 </span>
                 {row && (
                   <span className="topic-progress" aria-hidden="true">
@@ -155,6 +175,7 @@ export default function LearnBasics() {
             );
           })}
         </section>
+
       </main>
     </div>
   );

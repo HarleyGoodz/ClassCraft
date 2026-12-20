@@ -11,6 +11,7 @@ import { OOP_CHALLENGE_SCENARIOS } from "../questionBank/oopChallenge.js";
 import { GO1_ACTIVITY_KEY, GO1_CONCEPTS } from "../questionBank/go1Concepts.js";
 import { GO2_ACTIVITY_KEY, GO2_CONCEPTS } from "../questionBank/go2Concepts.js";
 import { GO3_ACTIVITY_KEY, GO3_CONCEPTS } from "../questionBank/go3Concepts.js";
+import { GO4_ACTIVITY_KEY, GO4_CONCEPTS } from "../questionBank/go4Concepts.js";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080";
 const ATTEMPT_CACHE_KEY_PREFIX = "classcraft:learning-attempts:v1";
@@ -27,9 +28,10 @@ export const LEARNING_ACTIVITIES = [
   { key: "oop-class-modeling-challenge", label: "OOP-Based Class Modeling (Challenge)" },
   // GO1 concept checks (Learn the Basics > Classes and Objects). Kept last so the dashboard's
   // Skill Development cards (the first four) stay the same.
-  { key: GO1_ACTIVITY_KEY, label: "Learn the Basics: Parts of a Class (GO1)" },
-  { key: GO2_ACTIVITY_KEY, label: "Learn the Basics: Class Construction (GO2)" },
-  { key: GO3_ACTIVITY_KEY, label: "Learn the Basics: Relationships and Multiplicity (GO3)" },
+  { key: GO1_ACTIVITY_KEY, label: "Learn the Basics: The Parts of a Class (GO1)" },
+  { key: GO2_ACTIVITY_KEY, label: "Learn the Basics: Writing a Class in UML (GO2)" },
+  { key: GO3_ACTIVITY_KEY, label: "Learn the Basics: Connecting Classes (GO3)" },
+  { key: GO4_ACTIVITY_KEY, label: "Learn the Basics: OOP Pillars in a Diagram (GO4)" },
 ];
 export const TARGET_FIRST_ATTEMPT_ACCURACY = 80;
 
@@ -68,6 +70,7 @@ const SKILL_SCENARIOS = {
   [GO1_ACTIVITY_KEY]: GO1_CONCEPTS.map((concept) => [concept.id, concept.title]),
   [GO2_ACTIVITY_KEY]: GO2_CONCEPTS.map((concept) => [concept.id, concept.title]),
   [GO3_ACTIVITY_KEY]: GO3_CONCEPTS.map((concept) => [concept.id, concept.title]),
+  [GO4_ACTIVITY_KEY]: GO4_CONCEPTS.map((concept) => [concept.id, concept.title]),
 };
 const CONSTRUCTION_SCENARIO_LABELS = new Map(
   CDC_SCENARIOS.map((scenario) => [String(scenario.id), scenario.title])
@@ -128,6 +131,17 @@ async function cacheAttemptsForCurrentUser(attempts, append = false) {
   }
 }
 
+// True when progress for this user was cached before (even an empty list), so a page can
+// show it at once and refresh it from the server in the background.
+export function hasCachedLearningAttempts(userId) {
+  if (!userId) return false;
+  try {
+    return localStorage.getItem(getAttemptCacheKey(userId)) !== null;
+  } catch {
+    return false;
+  }
+}
+
 export function getCachedLearningAttempts(userId) {
   if (!userId) return [];
 
@@ -154,7 +168,7 @@ function setCachedLearningAttempts(userId, attempts) {
       completed: attempt.completed,
       createdAt: attempt.createdAt,
       // GO1 keeps its small response (set, level, firstCheck): the harder-sets streak reads it.
-      ...([GO1_ACTIVITY_KEY, GO2_ACTIVITY_KEY, GO3_ACTIVITY_KEY].includes(attempt.activityKey) ? { submittedResponse: attempt.submittedResponse } : {}),
+      ...([GO1_ACTIVITY_KEY, GO2_ACTIVITY_KEY, GO3_ACTIVITY_KEY, GO4_ACTIVITY_KEY].includes(attempt.activityKey) ? { submittedResponse: attempt.submittedResponse } : {}),
     }));
     localStorage.setItem(getAttemptCacheKey(userId), JSON.stringify(cacheableAttempts));
   } catch (error) {

@@ -2,16 +2,27 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "../utils/supabase";
 import {
   getCachedLearningAttempts,
+  hasCachedLearningAttempts,
   loadLearningAttempts,
   recordLearningAttempt,
 } from "../utils/learningAttempts";
+import { readStoredUser } from "../utils/storedSession";
+
+// The progress cached in this browser for the saved session's user, read on the first render
+// so pages don't wait for the server (null: nothing cached yet).
+function cachedOnFirstPaint() {
+  const userId = readStoredUser()?.id;
+  return hasCachedLearningAttempts(userId) ? getCachedLearningAttempts(userId) : null;
+}
 
 export function useLearningAttemptTracking(initialAttempts = []) {
+  const [cached] = useState(cachedOnFirstPaint);
   const [trackingError, setTrackingError] = useState("");
-  const [attempts, setAttempts] = useState(initialAttempts);
-  const [priorAttempts, setPriorAttempts] = useState(initialAttempts);
-  // True once the saved attempts have been fetched (or failed to), so pages can wait for them.
-  const [loaded, setLoaded] = useState(false);
+  const [attempts, setAttempts] = useState(() => mergeAttempts(cached ?? [], initialAttempts));
+  const [priorAttempts, setPriorAttempts] = useState(() => mergeAttempts(cached ?? [], initialAttempts));
+  // True once there is progress to show: at once from the cache, else when the server answers
+  // (or fails to). The server's answer still replaces the cache when it arrives.
+  const [loaded, setLoaded] = useState(cached !== null);
   const recordedAttemptIds = useRef(new Set());
 
   useEffect(() => {

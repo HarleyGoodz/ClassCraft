@@ -10,6 +10,7 @@ import { OOP_SCENARIOS as SCENARIO_BANK } from "../questionBank/oopClassModeling
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
+import { storedUsername } from "../utils/storedSession";
 import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking";
 import { usePointerDragDrop } from "../hooks/usePointerDragDrop.jsx";
 import { useSkillQuestionSet } from "../hooks/useSkillQuestionSet";
@@ -145,7 +146,7 @@ export function OOPClassModelingActivity({ scenarios: OOP_SCENARIOS, initialAtte
   const { attempts, priorAttempts, recordAttempt, trackingError } =
     useLearningAttemptTracking(initialAttempts);
 
-  const [username, setUsername] = useState("User");
+  const [username, setUsername] = useState(storedUsername);
 
   useEffect(() => {
     async function loadUser() {

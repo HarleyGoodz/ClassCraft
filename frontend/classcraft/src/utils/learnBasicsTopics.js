@@ -8,22 +8,22 @@
 export const LEARN_BASICS_TOPICS = [
   {
     key: "classes-objects",
-    label: "Classes and Objects",
+    label: "The Parts of a Class",
     covers: ["class : Blueprint", "name, attributes, methods", "constructors, visibility", "object : Instance"],
   },
   {
     key: "class-construction",
-    label: "Class Construction",
+    label: "Writing a Class in UML",
     covers: ["- name : type", "+ name(param : type) : type", "fix the UML line", "build : from a story"],
   },
   {
     key: "relationships-multiplicity",
-    label: "Relationships and Multiplicity",
+    label: "Connecting Classes",
     covers: ["association : ———", "multiplicity : 1, 0..1, *", "inheritance : ——▷", "aggregation ◇, composition ◆", "connect : from a story"],
   },
   {
     key: "four-oop-pillars",
-    label: "The Four OOP Pillars",
-    covers: ["encapsulation", "abstraction", "inheritance", "polymorphism"],
+    label: "OOP Pillars in a Diagram",
+    covers: ["encapsulation : - data, + methods", "abstraction : only what's needed", "inheritance : shared lines up", "polymorphism : override", "spot : all four"],
   },
 ];

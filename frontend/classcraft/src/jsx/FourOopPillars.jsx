@@ -1,26 +1,24 @@
 /*
  * FourOopPillars.jsx: The Four OOP Pillars lesson (/learn-basics/four-oop-pillars).
- * Purpose: teaches encapsulation, abstraction, inheritance and polymorphism.
- * What it does: shows a card and diagram for each pillar, then an example scenario where
- * selecting a pillar shows how it appears in the diagram.
+ * Purpose: GO4. After learners can write and connect classes, they apply each OOP pillar to a
+ * class diagram: encapsulation, abstraction, inheritance and polymorphism, then spot all four.
+ * What it does: shows ConceptBreakdown with GO4_LESSON (a short animated scenario per concept,
+ * then a hands-on check, with harder sets after a first-try streak). Every check is saved as a
+ * learning attempt (activity "learn-pillars"). The lesson counts as completed once every
+ * concept is passed.
  */
-import { PILLARS, SCENARIOS } from "../questionBank/fourOopPillars.jsx";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
-import "../css/dashboard_css.css";
-import "../css/four_oop_pillars.css";
+import { storedUsername } from "../utils/storedSession";
+import "../css/class_objects.css";
 import "../css/lesson_path_header.css";
 import TopicPager from "../components/TopicPager";
 import LessonTopBar from "../components/LessonTopBar";
-import AnotherScenarioButton from "../components/AnotherScenarioButton";
-import StableStack from "../components/StableStack";
-import PillarPlayground from "../components/PillarPlayground";
-import ScenarioLive from "../components/ScenarioLive";
-import {
-  PillarDiagram,
-  ScenarioDiagram,
-} from "../components/pillars_diagram";
+import ConceptBreakdown from "../components/go1/ConceptBreakdown";
+import { GO4_LESSON } from "../components/go1/lessons";
+import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking";
+import { getConceptProgress, getConceptSummary } from "../questionBank/conceptProgress";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", end: true },
@@ -68,16 +66,17 @@ function TopNav({ username, onLogout }) {
 
 export default function FourOopPillars() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState("User");
-  const [scenarioIndex, setScenarioIndex] = useState(0);
-  const [selectedPillar, setSelectedPillar] = useState("Abstraction");
-  // Which pillars the learner has opened in the scenario explorer, and which scenarios they saw.
-  const [exploredPillars, setExploredPillars] = useState(() => new Set(["Abstraction"]));
-  const [seenScenarios, setSeenScenarios] = useState(() => new Set([0]));
-  // The pillar demo being shown in the playground, and which demos the learner has opened.
-  const [playgroundPillar, setPlaygroundPillar] = useState("Encapsulation");
-  const [triedDemos, setTriedDemos] = useState(() => new Set(["Encapsulation"]));
-  const scenario = SCENARIOS[scenarioIndex];
+  const [username, setUsername] = useState(storedUsername);
+  const { attempts, recordAttempt, trackingError, loaded } = useLearningAttemptTracking();
+  const summary = getConceptSummary(
+    getConceptProgress(attempts, GO4_LESSON.activityKey, GO4_LESSON.concepts),
+    GO4_LESSON.concepts
+  );
+  const conceptsLeft = summary.total - summary.passed;
+  // The open concept (null = the concept list). While one is open, the top bar goes back to
+  // the list and the topic pager is hidden (the concept has its own Previous/Next).
+  const [openId, setOpenId] = useState(null);
+  const conceptOpen = openId !== null;
 
   useEffect(() => {
     async function loadUser() {
@@ -96,152 +95,38 @@ export default function FourOopPillars() {
     navigate("/", { replace: true });
   }
 
-  function goToScenario(index) {
-    setScenarioIndex(index);
-    setSeenScenarios((seen) => new Set(seen).add(index));
-  }
-
-  function showAnotherScenario() {
-    goToScenario((scenarioIndex + 1) % SCENARIOS.length);
-  }
-
-  // One example scenario with `pillar` selected. The current scenario is drawn for real; the
-  // others are drawn invisibly so the box is always as tall as the tallest one. The pillar
-  // explanation also keeps room for its longest text, so switching tabs doesn't move it.
-  function renderScenario(sc, idx, pillar, live = false) {
-    const describe = (name) => sc.pillars.find((p) => p.pillar === name)?.description;
-    return (
-      <>
-        <div className="lesson-section-top">
-          <h2>Example scenario: {sc.title}</h2>
-        </div>
-        <p className="scenario-intro">{sc.intro}</p>
-        {/* The class diagram and the same classes as real things, side by side */}
-        <div className="scenario-visual">
-          <ScenarioDiagram scenario={sc} selectedPillar={pillar} />
-          <ScenarioLive key={idx} scenario={sc} pillar={pillar} />
-        </div>
-        <p className="scenario-explorer-hint">
-          Pick a pillar to see where it shows up in this diagram.
-        </p>
-        <div className="pillar-tabs" role={live ? "tablist" : undefined} aria-label="Pillars in this scenario">
-          {sc.pillars.map(({ pillar: name }) => (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={pillar === name}
-              className={`lesson-chip pillar-tab${pillar === name ? " is-active" : ""}`}
-              onClick={() => explorePillar(name)}
-            >
-              {name}
-              {live && exploredPillars.has(name) && pillar !== name && (
-                <span className="pillar-tab-done"> ✓</span>
-              )}
-            </button>
-          ))}
-        </div>
-        <StableStack
-          ghosts={sc.pillars.map(({ pillar: name }) =>
-            name === pillar ? null : (
-              <p key={name} className="pillar-explain">
-                <strong>{name}:</strong> {describe(name)}
-              </p>
-            ),
-          )}
-        >
-          <p className="pillar-explain" key={`${idx}-${pillar}`}>
-            <strong>{pillar}:</strong> {describe(pillar)}
-          </p>
-        </StableStack>
-      </>
-    );
-  }
-
-  function openDemo(pillar) {
-    setPlaygroundPillar(pillar);
-    setTriedDemos((tried) => new Set(tried).add(pillar));
-  }
-
-  // "Try it" on a pillar card: open that demo and scroll down to it.
-  function tryPillar(pillar) {
-    openDemo(pillar);
-    document.getElementById("pillar-playground")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function explorePillar(pillar) {
-    setSelectedPillar(pillar);
-    setExploredPillars((explored) => new Set(explored).add(pillar));
-  }
-
-  const unexploredPillars = PILLARS.map((p) => p.name).filter((name) => !exploredPillars.has(name));
-  const unseenScenarios = SCENARIOS.length - seenScenarios.size;
-  const untriedDemos = PILLARS.map((p) => p.name).filter((name) => !triedDemos.has(name));
-  const leftToDo = [
-    untriedDemos.length > 0 &&
-      `try the ${untriedDemos.join(", ")} ${untriedDemos.length === 1 ? "demo" : "demos"}`,
-    unexploredPillars.length > 0 &&
-      `select ${unexploredPillars.join(", ")} in the scenario to see where ${unexploredPillars.length === 1 ? "it shows" : "they show"} up`,
-    unseenScenarios > 0 &&
-      `look at ${unseenScenarios === 1 ? "1 more scenario" : `${unseenScenarios} more scenarios`}`,
-  ].filter(Boolean);
-
   return (
     <div className="app-shell">
-      {/* ===== Top navigation (styles in dashboard_css.css) ===== */}
+      {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
 
-      <main className="four-oop-page lesson-page">
-        <LessonTopBar current="four-oop-pillars" />
+      {/* ===== Main content ===== */}
+      <main className="class-objects lesson-page">
+        <LessonTopBar
+          current="four-oop-pillars"
+          back={conceptOpen ? { label: "All concepts", onClick: () => setOpenId(null) } : undefined}
+        />
+        <ConceptBreakdown
+          lesson={GO4_LESSON}
+          attempts={attempts}
+          recordAttempt={recordAttempt}
+          loaded={loaded}
+          trackingError={trackingError}
+          openId={openId}
+          onOpen={setOpenId}
+        />
 
-        <header className="four-oop-header">
-          <h1>The Four OOP Pillars</h1>
-          <p>
-            Object-oriented programming uses four core ideas to organize code:
-            encapsulation, abstraction, inheritance, and polymorphism.
-          </p>
-        </header>
-
-        <section className="four-oop-grid" aria-label="The four OOP pillars">
-          {PILLARS.map((pillar) => (
-            <article className="four-oop-card" key={pillar.name}>
-              <h2>{pillar.name}</h2>
-              <p className="four-oop-summary">{pillar.summary}</p>
-              <PillarDiagram type={pillar.name} />
-              <p className="four-oop-example">{pillar.example}</p>
-              <button
-                type="button"
-                className="lesson-btn lesson-btn--secondary four-oop-try"
-                onClick={() => tryPillar(pillar.name)}
-              >
-                Try it ↓
-              </button>
-            </article>
-          ))}
-        </section>
-
-        <PillarPlayground pillar={playgroundPillar} onPillarChange={openDemo} tried={triedDemos} />
-
-        <section className="four-oop-scenario" aria-live="polite">
-          <StableStack
-            ghosts={SCENARIOS.map((sc, idx) =>
-              idx === scenarioIndex ? null : renderScenario(sc, idx, sc.pillars[0].pillar),
-            )}
-          >
-            {renderScenario(scenario, scenarioIndex, selectedPillar, true)}
-          </StableStack>
-          <AnotherScenarioButton onClick={showAnotherScenario} className="scenario-toggle" />
-        </section>
-
+        {!conceptOpen && (
         <TopicPager
           current="four-oop-pillars"
-          complete={leftToDo.length === 0}
+          complete={conceptsLeft === 0}
           confirmNext={
-            leftToDo.length > 0
-              ? `You could still ${leftToDo.join(", and ")}. You can keep exploring, or move on to Skill Development anyway.`
+            conceptsLeft > 0
+              ? `You have passed ${summary.passed} of ${summary.total} concepts. You can move on and come back to the ${conceptsLeft === 1 ? "last one" : `other ${conceptsLeft}`} later.`
               : ""
           }
         />
+        )}
       </main>
     </div>
   );

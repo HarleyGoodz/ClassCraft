@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
+import { storedUsername } from "../utils/storedSession";
 import {
   getFirstAttemptMetrics,
   getScenarioLabel,
@@ -219,7 +220,7 @@ const SESSION_ERROR_PATTERN = /token|jwt|expired|unauthori[sz]ed|session/i;
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState("User");
+  const [username, setUsername] = useState(storedUsername);
   const [error, setError] = useState(null);
   const [attempts, setAttempts] = useState([]);
   const [activeTab, setActiveTab] = useState("skills");

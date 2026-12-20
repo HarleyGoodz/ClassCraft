@@ -29,7 +29,8 @@ public class LearningAttemptService {
         "oop-class-modeling-challenge",
         "learn-basics",
         "learn-construction",
-        "learn-relationships"
+        "learn-relationships",
+        "learn-pillars"
     );
 
     private final LearningAttemptRepository repository;

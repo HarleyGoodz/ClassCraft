@@ -11,6 +11,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
+import { storedUsername } from "../utils/storedSession";
 import "../css/class_objects.css";
 import "../css/lesson_path_header.css";
 import TopicPager from "../components/TopicPager";
@@ -66,7 +67,7 @@ function TopNav({ username, onLogout }) {
 
 export default function ClassConstruction() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState("User");
+  const [username, setUsername] = useState(storedUsername);
   const { attempts, recordAttempt, trackingError, loaded } = useLearningAttemptTracking();
   const summary = getConceptSummary(
     getConceptProgress(attempts, GO2_LESSON.activityKey, GO2_LESSON.concepts),

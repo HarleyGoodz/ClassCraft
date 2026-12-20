@@ -13,6 +13,7 @@
  *   bins: name / attr / method go in the box, any other bin is drawn below it;
  *   gradedState(i): "right" | "wrong" | null; locked(i): can't move any more;
  *   onPlace(i, bin | undefined); onInspect(i): a graded line was selected (show why).
+ *   noun: what one item is called in the tips ("bins" layout), e.g. "member" or "fact".
  */
 import { useRef, useState } from "react";
 import { dropAt, swallowNextClick, trackDrag } from "./dragDrop";
@@ -23,7 +24,7 @@ const EMPTY_TEXT = { name: "Class name", attr: "Attributes", method: "Methods" }
 // A bin whose label starts with its id as a sign ("- private"): that sign, else null.
 const signOf = (bin) => (bin && bin.id.length === 1 && bin.label.startsWith(`${bin.id} `) ? bin.id : null);
 
-export default function BuildBoard({ items, answers, bins, gradedState, locked, disabled, onPlace, onInspect, inspected, layout = "box" }) {
+export default function BuildBoard({ items, answers, bins, gradedState, locked, disabled, onPlace, onInspect, inspected, layout = "box", noun = "member" }) {
   const [picked, setPicked] = useState(null); // the line chosen to place by selecting
   const [drag, setDrag] = useState(null); // { i, x, y, dx, dy, width }
   const [over, setOver] = useState(null); // the drop place under the pointer
@@ -134,15 +135,15 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
   const tip = picked !== null
     ? <>Now select where <code>{items[picked].text}</code> goes.</>
     : asBox
-      ? "Drag each line into the class box, or onto “Doesn't belong”. Or select a line, then where it goes."
-      : "Drag each member onto its label. Or select a member, then its label.";
+      ? `Drag each line into the class box${sideBins[0] ? `, or onto “${sideBins[0].label}”` : ""}. Or select a line, then where it goes.`
+      : `Drag each ${noun} onto its label. Or select a ${noun}, then its label.`;
 
   return (
     <div className={`go1-board is-${layout} ${drag ? "is-dragging" : ""}`}>
       <p className="go1-board-tip" aria-live="polite">{tip}</p>
       <div className="go1-board-grid">
         <section {...zone("tray", "go1-tray")} aria-label="Lines to place">
-          <span className="go1-eyebrow">{asBox ? "Lines" : "Members"} · {inTray.length} left</span>
+          <span className="go1-eyebrow">{asBox ? "Lines" : `${noun[0].toUpperCase()}${noun.slice(1)}s`} · {inTray.length} left</span>
           <div className="go1-tray-chips">
             {inTray.map(chip)}
             {inTray.length === 0 && <span className="go1-tray-empty">All placed. Drag one back here to take it out.</span>}

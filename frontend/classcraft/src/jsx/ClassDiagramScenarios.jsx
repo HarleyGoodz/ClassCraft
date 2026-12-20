@@ -9,6 +9,7 @@ import { CDC_SCENARIOS } from "../questionBank/classDiagramConstruction.jsx";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
+import { storedUsername } from "../utils/storedSession";
 import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking";
 import { usePointerDragDrop } from "../hooks/usePointerDragDrop.jsx";
 import PreviousAttemptNotice from "../components/PreviousAttemptNotice";
@@ -387,7 +388,7 @@ export default function ClassDiagramScenarios() {
     ? requestedScenarios
     : CDC_SCENARIOS;
 
-  const [username, setUsername] = useState("User");
+  const [username, setUsername] = useState(storedUsername);
 
   useEffect(() => {
     async function loadUser() {

@@ -550,6 +550,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
         <BuildBoard
           key={`${level}-${setIndex}`}
           layout={check.preview ? "box" : "bins"}
+          noun={check.noun}
           items={items}
           answers={answers}
           bins={bins}
