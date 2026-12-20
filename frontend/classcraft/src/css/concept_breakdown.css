@@ -1,0 +1,3247 @@
+/*
+ * concept_breakdown.css: styles for the GO1 concept breakdown (components/go1/*).
+ * Purpose and what it does: the concept list, the scenario player and its scenes, and the
+ * "Check yourself" activity. Built on the --cc-* tokens (design_tokens.css): square corners,
+ * thin rules, lime only for the main action and progress.
+ */
+.go1-breakdown {
+  --go1-class: var(--cc-info);
+  --go1-attribute: var(--cc-ok);
+  --go1-method: var(--cc-warn);
+  --go1-object: #7fd6c4;
+  --go1-not: var(--cc-faint);
+
+  margin: 0 0 2.5rem;
+  color: var(--cc-text);
+  text-align: left;
+  scroll-margin-top: 1rem;
+}
+
+/* Low specificity on purpose, so each button class can set its own size. */
+:where(.go1-breakdown) button {
+  font: inherit;
+}
+
+.go1-breakdown button:focus-visible {
+  outline: 2px solid var(--cc-lime);
+  outline-offset: 2px;
+}
+
+.go1-breakdown code {
+  font-family: var(--cc-font-mono);
+}
+
+.go1-eyebrow {
+  display: block;
+  margin-bottom: 0.25rem;
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Read by screen readers, not shown. */
+.go1-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.go1-spacer {
+  flex: 1;
+}
+
+.go1-loading {
+  color: var(--cc-faint);
+  font-size: 0.9rem;
+}
+
+/* ================= Buttons ================= */
+.go1-btn {
+  min-height: 38px;
+  padding: 0 1rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: var(--cc-radius);
+  background: transparent;
+  color: var(--cc-ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.go1-btn:hover:not(:disabled) {
+  border-color: var(--cc-wire);
+  background: var(--cc-surface-2);
+}
+
+.go1-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.go1-btn--primary {
+  border-color: var(--cc-lime);
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+  font-weight: 600;
+}
+
+.go1-btn--primary:disabled {
+  border-color: var(--cc-line-3);
+  background: var(--cc-surface-2);
+  color: var(--cc-faint);
+  opacity: 1;
+}
+
+.go1-btn--primary:hover:not(:disabled) {
+  border-color: var(--cc-lime-hover);
+  background: var(--cc-lime-hover);
+}
+
+.go1-btn--ghost {
+  border-color: transparent;
+  color: var(--cc-muted);
+}
+
+.go1-btn--ghost:hover:not(:disabled) {
+  border-color: transparent;
+  color: var(--cc-ink);
+}
+
+.go1-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cc-info);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s;
+}
+
+.go1-link:hover {
+  text-decoration-color: currentColor;
+}
+
+/* ================= Head + progress ================= */
+.go1-breakdown-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 3rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--cc-line);
+}
+
+.go1-breakdown-head > div:first-child {
+  flex: 1 1 420px;
+  max-width: 640px;
+}
+
+.go1-breakdown-head h1 {
+  margin: 0.25rem 0 0.5rem;
+  color: var(--cc-ink);
+  font-family: var(--cc-font-display);
+  font-size: 1.85rem;
+  letter-spacing: -0.01em;
+}
+
+.go1-breakdown-head p {
+  margin: 0;
+  color: var(--cc-muted);
+}
+
+.go1-progress {
+  flex: 0 1 380px;
+  min-width: 260px;
+}
+
+.go1-progress-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-bottom: 0.55rem;
+  font-size: 0.9rem;
+}
+
+.go1-progress-text strong {
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+}
+
+.go1-progress-meta {
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.go1-progress-bar {
+  height: 4px;
+  background: var(--cc-line);
+}
+
+.go1-progress-bar span {
+  display: block;
+  height: 100%;
+  background: var(--cc-lime);
+  transition: width 0.6s ease;
+}
+
+/* ================= Concept list ================= */
+.go1-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+  column-gap: 2.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.go1-list li {
+  border-bottom: 1px solid var(--cc-line);
+}
+
+.go1-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2.5rem 1fr auto 1rem;
+  gap: 1rem;
+  align-items: baseline;
+  width: 100%;
+  padding: 1.05rem 0.75rem 1.05rem 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.go1-row:hover {
+  background: var(--cc-surface);
+}
+
+.go1-row::before {
+  position: absolute;
+  top: 0.9rem;
+  bottom: 0.9rem;
+  left: 0;
+  width: 2px;
+  background: transparent;
+  content: "";
+}
+
+.go1-row.is-next::before {
+  background: var(--cc-lime);
+}
+
+.go1-row-num {
+  padding-left: 0.75rem;
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.85rem;
+}
+
+.go1-row.is-passed .go1-row-num {
+  color: var(--cc-ok);
+}
+
+.go1-row-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.go1-row-title {
+  color: var(--cc-ink);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.go1-row-summary {
+  color: var(--cc-muted);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.go1-row-needs {
+  color: var(--cc-faint);
+  font-size: 0.78rem;
+}
+
+.go1-row-status {
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.go1-row.is-passed .go1-row-status {
+  color: var(--cc-ok);
+}
+
+.go1-row-next {
+  color: var(--cc-lime);
+  font-weight: 600;
+}
+
+.go1-row-arrow {
+  color: var(--cc-line-3);
+  transition: color 0.15s, transform 0.15s;
+}
+
+.go1-row:hover .go1-row-arrow {
+  color: var(--cc-ink);
+  transform: translateX(3px);
+}
+
+.go1-row.is-focus {
+  background: var(--cc-surface);
+}
+
+/* ================= Concept map: blueprint + list ================= */
+.go1-map {
+  display: grid;
+  grid-template-columns: minmax(320px, 400px) minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+  padding-top: 1.5rem;
+}
+
+.go1-map .go1-list {
+  grid-template-columns: 1fr;
+}
+
+.go1-map .go1-list li:first-child {
+  border-top: 1px solid var(--cc-line);
+}
+
+.go1-bp {
+  position: sticky;
+  top: 1rem;
+  margin: 0;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 1px solid var(--cc-line-2, var(--cc-line));
+  background-color: var(--cc-surface);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--cc-info) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--cc-info) 7%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.go1-bp-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+}
+
+.go1-bp-caption .go1-eyebrow {
+  margin: 0;
+}
+
+.go1-bp-count {
+  color: var(--cc-muted);
+  font-family: var(--cc-font-mono);
+  font-size: 0.8rem;
+}
+
+.go1-bp-canvas {
+  font-family: var(--cc-font-mono);
+  font-size: 0.85rem;
+}
+
+.go1-bp-label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.4rem;
+}
+
+.go1-bp-stereo {
+  color: var(--cc-faint);
+  font-size: 0.78rem;
+  transition: color 0.3s;
+}
+
+.go1-bp-stereo.is-on {
+  color: var(--go1-class);
+}
+
+/* The class box: dashed until "What is a class?" is passed. */
+.go1-bp-box {
+  border: 1px dashed var(--cc-line-3);
+  background: color-mix(in srgb, var(--cc-bg, #0b0f14) 70%, transparent);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.go1-bp-box.is-on {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--go1-class) 65%, transparent);
+}
+
+.go1-bp-box.is-focus {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-lime) 25%, transparent);
+}
+
+.go1-bp-box--object.is-on {
+  border-color: color-mix(in srgb, var(--go1-object) 65%, transparent);
+}
+
+.go1-bp-comp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: start;
+  padding: 0.55rem 0.6rem 0.55rem 0.75rem;
+}
+
+.go1-bp-comp + .go1-bp-comp {
+  border-top: 1px dashed var(--cc-line-3);
+}
+
+.go1-bp-box.is-on .go1-bp-comp + .go1-bp-comp {
+  border-top-style: solid;
+  border-top-color: color-mix(in srgb, var(--go1-class) 40%, transparent);
+}
+
+.go1-bp-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.go1-bp-line {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 1.35rem;
+  color: var(--cc-text);
+  white-space: nowrap;
+}
+
+.go1-bp-line--name {
+  justify-content: center;
+  font-weight: 700;
+}
+
+.go1-bp-comp--name .go1-bp-line--name {
+  padding-left: 1.6rem; /* balance the pins so the name sits centred in the box */
+  color: var(--cc-ink);
+  font-size: 0.95rem;
+}
+
+.go1-bp-underline .go1-bp-text {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* A part: the text when passed, a dashed placeholder before. */
+.go1-bp-line > span,
+.go1-bp-underline {
+  border-radius: 2px;
+  transition: background 0.2s, box-shadow 0.2s;
+}
+
+.go1-bp-line > .is-focus,
+.go1-bp-box.is-focus .go1-bp-line,
+.go1-bp-link.is-focus span {
+  background: color-mix(in srgb, var(--cc-lime) 14%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cc-lime) 14%, transparent);
+}
+
+.go1-bp-ghost {
+  display: inline-block;
+  max-width: 100%;
+  height: 0.75rem;
+  border: 1px dashed var(--cc-line-3);
+  vertical-align: middle;
+}
+
+.go1-bp-text {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  animation: go1-bp-type 0.7s steps(18, end) both;
+  animation-delay: var(--go1-bp-delay, 0ms);
+}
+
+@keyframes go1-bp-type {
+  from { max-width: 0; }
+  to { max-width: 30ch; }
+}
+
+/* Class Construction: the broken line, until "Fix the line" is passed. */
+.go1-bp-broken {
+  color: var(--cc-err);
+  text-decoration: underline wavy color-mix(in srgb, var(--cc-err) 70%, transparent);
+  text-underline-offset: 4px;
+}
+
+.go1-bp-fixable.is-focus {
+  background: color-mix(in srgb, var(--cc-lime) 14%, transparent);
+}
+
+.go1-bp-fixable.is-fixed .go1-bp-text {
+  color: var(--cc-ok);
+}
+
+/* Visibility symbol column: an empty dashed square until visibility is passed. */
+.go1-bp-vis {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  font-weight: 700;
+}
+
+.go1-bp-vis.is-off {
+  border: 1px dashed var(--cc-line-3);
+}
+
+.go1-bp-vis.is-on.is-private {
+  color: var(--cc-err);
+}
+
+.go1-bp-vis.is-on.is-public {
+  color: var(--cc-ok);
+}
+
+/* noun / verb tags, shown once "Noun or verb?" is passed. */
+.go1-bp-tag {
+  margin-left: auto;
+  padding: 0 0.3rem;
+  color: var(--cc-faint);
+  font-family: var(--cc-font-body);
+  font-size: 0.68rem;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.go1-bp-tag.is-off {
+  display: none;
+}
+
+.go1-bp-tag.is-on {
+  border: 1px solid var(--cc-line-3);
+  animation: go1-bp-pop 0.4s ease both 0.5s;
+}
+
+.go1-bp-line--name .go1-bp-tag {
+  position: absolute;
+  right: 0;
+}
+
+.go1-bp-comp--name .go1-bp-lines {
+  position: relative;
+}
+
+@keyframes go1-bp-pop {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Pins: one numbered button per concept. */
+.go1-bp-pins {
+  display: flex;
+  gap: 0.3rem;
+}
+
+/* Three pins next to two long lines: stacked, so the lines keep their width. */
+.go1-bp-pins.is-stacked {
+  flex-direction: column;
+}
+
+.go1-bp-pin {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.35rem;
+  padding: 0;
+  border: 1px solid var(--cc-line-3);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface-2);
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono) !important;
+  font-size: 0.68rem !important;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s, background 0.15s, transform 0.15s;
+}
+
+.go1-bp-pin:hover,
+.go1-bp-pin.is-focus {
+  border-color: var(--cc-lime);
+  color: var(--cc-ink);
+  transform: translateY(-1px);
+}
+
+.go1-bp-pin.is-on {
+  border-color: color-mix(in srgb, var(--cc-ok) 60%, transparent);
+  color: var(--cc-ok);
+}
+
+.go1-bp-pin.is-next {
+  border-color: var(--cc-lime);
+  color: var(--cc-lime);
+  animation: go1-bp-pulse 2s ease-in-out infinite;
+}
+
+@keyframes go1-bp-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cc-lime) 45%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--cc-lime) 0%, transparent); }
+}
+
+/* Dashed «instance of» link between the class and its object. */
+.go1-bp-link {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  height: 2.6rem;
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+}
+
+.go1-bp-link::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  border-left: 1px dashed var(--cc-line-3);
+  content: "";
+}
+
+.go1-bp-link::after {
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-right: 5px solid transparent;
+  border-bottom: 7px solid var(--cc-line-3);
+  border-left: 5px solid transparent;
+  transform: translateX(-50%);
+  content: "";
+}
+
+.go1-bp-link span {
+  position: relative;
+  align-self: center;
+  padding: 0 0.4rem;
+  background: var(--cc-surface);
+}
+
+.go1-bp-link.is-on {
+  color: var(--go1-object);
+}
+
+.go1-bp-link.is-on::before {
+  border-left-color: var(--go1-object);
+}
+
+.go1-bp-link.is-on::after {
+  border-bottom-color: var(--go1-object);
+}
+
+.go1-bp-box--object {
+  width: 78%;
+  margin: 0 auto;
+}
+
+/* The build line: what is still missing, or that the class is complete. */
+.go1-bp-build {
+  margin-top: 1rem;
+  padding: 0.6rem 0.75rem;
+  border-left: 2px solid var(--cc-err);
+  background: color-mix(in srgb, var(--cc-bg, #0b0f14) 80%, transparent);
+  color: var(--cc-muted);
+  font-family: var(--cc-font-mono);
+  font-size: 0.75rem;
+  line-height: 1.6;
+}
+
+.go1-bp-build.is-done {
+  border-left-color: var(--cc-ok);
+}
+
+.go1-bp-prompt {
+  color: var(--cc-lime);
+}
+
+.go1-bp-err {
+  color: var(--cc-err);
+}
+
+.go1-bp-ok {
+  color: var(--cc-ok);
+}
+
+@media (max-width: 900px) {
+  .go1-map {
+    grid-template-columns: 1fr;
+  }
+
+  .go1-bp {
+    position: static;
+    max-width: 460px;
+  }
+}
+
+/* ================= One concept ================= */
+.go1-concept {
+  padding-top: 1.25rem;
+}
+
+.go1-concept-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: 0 0 1rem;
+}
+
+.go1-concept-head h1 {
+  margin: 0.25rem 0 0.4rem;
+  color: var(--cc-ink);
+  font-family: var(--cc-font-display);
+  font-size: 1.85rem;
+  letter-spacing: -0.015em;
+}
+
+.go1-concept-head p {
+  margin: 0;
+  color: var(--cc-muted);
+}
+
+.go1-status {
+  color: var(--cc-faint);
+  font-size: 0.82rem;
+}
+
+.go1-status.is-passed {
+  color: var(--cc-ok);
+}
+
+.go1-prereq {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.85rem;
+  border-left: 2px solid var(--cc-info);
+  background: var(--cc-surface);
+  color: var(--cc-muted);
+  font-size: 0.88rem;
+}
+
+.go1-check-anchor {
+  scroll-margin-top: 1rem;
+}
+
+.go1-concept-pager .topic-step {
+  cursor: pointer;
+}
+
+/* ================= Scenario player ================= */
+.go1-story,
+.go1-check {
+  border: 1px solid var(--cc-line-2);
+  background: var(--cc-surface);
+}
+
+.go1-story-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 0.9rem;
+  align-items: center;
+  padding: 1rem 1.25rem 0;
+}
+
+.go1-story-head .go1-eyebrow {
+  margin: 0;
+}
+
+.go1-story-count {
+  margin-left: auto;
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.go1-story-title {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.go1-story-title .go1-eyebrow {
+  margin: 0;
+}
+
+.go1-story-name {
+  color: var(--cc-ink);
+  font-weight: 600;
+  animation: go1-in 0.35s ease-out;
+}
+
+/* "Different scenario": outlined, with a swap icon and which scenario is showing. */
+.go1-shuffle {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  height: 30px;
+  padding: 0 0 0 0.65rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface-2);
+  color: var(--cc-ink);
+  font-size: 0.8rem !important;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.go1-shuffle:hover {
+  border-color: var(--cc-lime);
+}
+
+.go1-shuffle-icon {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--cc-lime);
+  stroke-width: 1.6;
+  stroke-linecap: square;
+  transition: transform 0.35s ease;
+}
+
+.go1-shuffle:hover .go1-shuffle-icon {
+  transform: rotate(180deg);
+}
+
+.go1-shuffle-count {
+  display: inline-grid;
+  place-items: center;
+  align-self: stretch;
+  padding: 0 0.55rem;
+  border-left: 1px solid var(--cc-line-3);
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+}
+
+/* Simple view switch. */
+.go1-switch {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.3rem 0;
+  border: 0;
+  background: none;
+  color: var(--cc-muted);
+  font-size: 0.82rem !important;
+  cursor: pointer;
+}
+
+.go1-switch:hover {
+  color: var(--cc-ink);
+}
+
+.go1-switch-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-sunken);
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.go1-switch-track span {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 10px;
+  height: 10px;
+  background: var(--cc-faint);
+  transition: transform 0.2s, background 0.2s;
+}
+
+.go1-switch.is-on {
+  color: var(--cc-ink);
+}
+
+.go1-switch.is-on .go1-switch-track {
+  border-color: var(--cc-lime);
+}
+
+.go1-switch.is-on .go1-switch-track span {
+  background: var(--cc-lime);
+  transform: translateX(12px);
+}
+
+/* Simple view: every step listed, scenes still and a little shorter. */
+.go1-story-all {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.go1-story-all li + li {
+  margin-top: 0.25rem;
+}
+
+.go1-story-all .go1-story-say {
+  animation: none;
+}
+
+.go1-story-all .go1-story-scene {
+  min-height: 0;
+  padding: 1.25rem;
+}
+
+.go1-story-all-num {
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.8rem;
+}
+
+.go1-steps {
+  display: flex;
+  gap: 4px;
+  padding: 0.75rem 1.25rem 0;
+}
+
+.go1-step {
+  flex: 1;
+  height: 3px;
+  padding: 0;
+  border: 0;
+  background: var(--cc-line-2);
+  cursor: pointer;
+  transition: background 0.25s;
+}
+
+.go1-step.is-done {
+  background: var(--cc-lime);
+}
+
+.go1-step:hover {
+  background: var(--cc-wire);
+}
+
+.go1-step.is-done:hover {
+  background: var(--cc-lime-hover);
+}
+
+.go1-story-say {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: baseline;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  color: var(--cc-ink);
+  font-family: var(--cc-font-display);
+  font-size: 1.15rem;
+  font-weight: 500;
+  line-height: 1.4;
+  animation: go1-in 0.35s ease-out;
+}
+
+.go1-story-try {
+  color: var(--cc-lime);
+  font-family: var(--cc-font-body);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.go1-story-scene {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  padding: 1.75rem 1.25rem;
+  border-top: 1px solid var(--cc-line);
+  border-bottom: 1px solid var(--cc-line);
+  background:
+    linear-gradient(var(--cc-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, var(--cc-grid) 1px, transparent 1px) 0 0 / 24px 24px,
+    var(--cc-sunken);
+  overflow-x: auto;
+}
+
+.go1-story-foot {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem 1.25rem;
+}
+
+/* ================= Scenes ================= */
+.sc-pop { opacity: 0; animation: sc-pop 0.4s ease-out forwards; }
+.sc-rise { opacity: 0; animation: go1-in 0.4s ease-out forwards; }
+.sc-fade { opacity: 0; animation: sc-fade 0.5s ease-out forwards; }
+.sc-grow { display: inline-block; opacity: 0; animation: sc-grow 0.35s ease-out forwards; }
+.sc-stamp-in { opacity: 0; animation: sc-pop 0.45s ease-out forwards; }
+
+/* UML box */
+.sc-uml,
+.sc-object {
+  min-width: 210px;
+  border: 1px solid var(--cc-wire);
+  background: var(--cc-surface);
+}
+
+.sc-uml-part {
+  display: flex;
+  flex-direction: column;
+  min-height: 1.5rem;
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--cc-wire);
+  transition: background 0.3s;
+}
+
+.sc-uml-part:first-child {
+  border-top: 0;
+}
+
+.sc-uml-name {
+  align-items: center;
+  color: var(--cc-ink);
+  font-weight: 700;
+}
+
+.sc-uml-part.is-focus {
+  background: var(--cc-blue-tint);
+  animation: sc-glow 1.4s ease-in-out 1.2s 2;
+}
+
+.sc-plain {
+  display: block;
+  padding: 0.15rem 0.75rem;
+  color: var(--cc-text);
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.sc-line {
+  display: block;
+  width: 100%;
+  padding: 0.2rem 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--cc-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sc-uml-name .sc-line {
+  color: var(--cc-ink);
+  text-align: center;
+}
+
+.sc-line code {
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.sc-line:hover {
+  background: var(--cc-surface-2);
+}
+
+.sc-line.is-focus {
+  box-shadow: inset 2px 0 0 var(--cc-lime);
+  color: var(--cc-ink);
+}
+
+.sc-line.is-picked {
+  background: var(--cc-blue-tint-2);
+}
+
+.sc-sign {
+  display: inline-block;
+  color: var(--cc-lime);
+  font-weight: 700;
+  animation: sc-pulse 0.5s ease-out 1.6s 2;
+}
+
+.sc-box-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-box-tip {
+  width: 240px;
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+/* crowd: a row of ID-style cards, a deck for the rest, and the count */
+.sc-crowd {
+  text-align: center;
+}
+
+.sc-crowd-cards {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: stretch;
+  justify-content: center;
+  max-width: 940px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-card {
+  --tint: var(--cc-info);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  align-items: center;
+  width: 78px;
+  padding: 0.7rem 0.4rem 0.55rem;
+  border: 1px solid var(--cc-line-2);
+  border-top: 2px solid var(--tint);
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--tint) 10%, var(--cc-surface)), var(--cc-surface) 60%);
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.sc-card:hover {
+  border-color: var(--tint);
+  transform: translateY(-3px);
+}
+
+.sc-card.tint-0 { --tint: var(--cc-info); }
+.sc-card.tint-1 { --tint: var(--cc-ok); }
+.sc-card.tint-2 { --tint: var(--cc-warn); }
+.sc-card.tint-3 { --tint: #7fd6c4; }
+.sc-card.tint-4 { --tint: #c4a8ff; }
+
+/* Round avatar for people, a cover with a spine for books. */
+.sc-card-face {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid color-mix(in srgb, var(--tint) 60%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--tint) 18%, transparent);
+  color: var(--tint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.sc-card-face.is-book {
+  width: 26px;
+  height: 34px;
+  border-left: 4px solid var(--tint);
+  border-radius: 1px 3px 3px 1px;
+}
+
+.sc-card-name {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  color: var(--cc-ink);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.sc-card-kind {
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* The rest: a stacked deck of cards behind the front one. */
+.sc-card--more {
+  justify-content: center;
+  margin-left: 0.4rem;
+  border-top-color: var(--cc-line-3);
+  background: var(--cc-surface-2);
+  box-shadow:
+    4px -4px 0 -1px var(--cc-surface),
+    4px -4px 0 0 var(--cc-line-2),
+    8px -8px 0 -1px var(--cc-surface),
+    8px -8px 0 0 var(--cc-line-2);
+}
+
+.sc-card--more:hover {
+  border-color: var(--cc-line-3);
+  transform: none;
+}
+
+.sc-card-more {
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.sc-count {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: center;
+  margin: 1.4rem 0 0;
+}
+
+.sc-count-num {
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 2.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.sc-count-unit {
+  color: var(--cc-muted);
+  font-size: 0.95rem;
+}
+
+.sc-count-note {
+  margin: 0.5rem 0 0;
+  color: var(--cc-muted);
+  font-size: 0.88rem;
+}
+
+/* form */
+.sc-forms {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.sc-form {
+  min-width: 180px;
+  padding: 0.65rem 0.85rem 0.5rem;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface);
+}
+
+.sc-form-title {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sc-form-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--cc-line);
+  font-size: 0.85rem;
+}
+
+.sc-form-label {
+  color: var(--go1-attribute);
+  font-family: var(--cc-font-mono);
+}
+
+.sc-form-value {
+  color: var(--cc-ink);
+}
+
+.sc-type {
+  display: inline-block;
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  animation: sc-type 0.5s steps(12, end) forwards;
+}
+
+/* stamp, call, ctor, access */
+.sc-stamp,
+.sc-call,
+.sc-ctor,
+.sc-access {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.sc-call,
+.sc-ctor {
+  flex-direction: column;
+}
+
+.sc-arrow {
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.85rem;
+}
+
+.sc-objects {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.sc-object {
+  min-width: 180px;
+  border-color: var(--go1-object);
+}
+
+.sc-object .sc-uml-part {
+  border-color: var(--cc-line-3);
+}
+
+.sc-object.is-hit,
+.sc-object.is-ok {
+  animation: sc-hit 0.5s ease-out;
+}
+
+.sc-object.is-ok {
+  border-color: var(--cc-ok-solid);
+}
+
+.sc-object.is-blocked {
+  border-color: var(--cc-err-solid);
+  animation: sc-shake 0.4s ease-in-out;
+}
+
+.sc-changed {
+  color: var(--cc-ok);
+  animation: sc-flash 1s ease-out;
+}
+
+.sc-empty {
+  margin: 0;
+  color: var(--cc-faint);
+  font-size: 0.88rem;
+}
+
+.sc-call-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.sc-run {
+  min-height: 36px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface-2);
+  color: var(--cc-ink);
+  font-size: 0.84rem;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.sc-run::before {
+  margin-right: 0.5rem;
+  color: var(--cc-lime);
+  font-size: 0.7rem;
+  content: "▶";
+}
+
+.sc-run:hover {
+  border-color: var(--cc-lime);
+  background: var(--cc-surface-3);
+}
+
+.sc-log {
+  width: 100%;
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.sc-log.is-ok strong { color: var(--cc-ok); }
+.sc-log.is-blocked strong { color: var(--cc-err); }
+
+.sc-access-caller {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.85rem;
+  border: 1px dashed var(--cc-line-3);
+}
+
+.sc-access-who {
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+}
+
+.sc-access-who code {
+  color: var(--cc-ink);
+}
+
+.sc-access .sc-run {
+  text-align: left;
+}
+
+.sc-vis {
+  display: inline-block;
+  width: 1.2ch;
+  font-weight: 700;
+}
+
+.sc-vis.is-private { color: var(--cc-err); }
+.sc-vis.is-public { color: var(--cc-ok); }
+
+/* pairs */
+.sc-pairs {
+  display: grid;
+  gap: 0;
+  min-width: min(100%, 520px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--cc-line-2);
+  background: var(--cc-surface);
+  list-style: none;
+}
+
+.sc-pairs li {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 1.5rem minmax(120px, 1.2fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.65rem 0.9rem;
+  border-top: 1px solid var(--cc-line);
+}
+
+.sc-pairs li:first-child {
+  border-top: 0;
+}
+
+.sc-from {
+  color: var(--cc-err);
+  font-size: 0.88rem;
+  text-decoration: line-through;
+  text-decoration-color: rgb(255 143 134 / 50%);
+}
+
+.sc-pairs.is-plain .sc-from {
+  color: var(--cc-ink);
+  text-decoration: none;
+}
+
+.sc-pair-arrow {
+  color: var(--cc-faint);
+  text-align: center;
+  transform-origin: left;
+}
+
+.sc-to {
+  color: var(--cc-ok);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.sc-pairs.is-plain .sc-to {
+  color: var(--cc-text);
+  font-family: var(--cc-font-body);
+  font-weight: 400;
+}
+
+.sc-note {
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+/* tag: labels appear above words */
+.sc-tag-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  row-gap: 0.75rem;
+  max-width: 680px;
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 1.1rem;
+  line-height: 1.5;
+}
+
+/* Plain text between tagged words: same bottom padding as a tagged word, so the text lines up. */
+.sc-tag-line > span:not(.sc-tagged) {
+  padding-bottom: calc(0.1rem + 2px);
+  white-space: pre-wrap;
+}
+
+/* Each tagged word is a small column: its label above, the word below. The label takes up
+   space, so neighbouring labels never overlap. */
+.sc-tagged {
+  display: inline-flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  padding: 0 0.1rem 0.1rem;
+  border-bottom: 2px solid var(--cc-line-3);
+  color: var(--cc-ink);
+  animation: sc-mark 0.4s ease-out var(--d) forwards;
+}
+
+.sc-tag-label {
+  margin-bottom: 0.15rem;
+  color: var(--tone);
+  font-family: var(--cc-font-body);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(4px);
+  animation: sc-label 0.35s ease-out var(--d) forwards;
+}
+
+/* ================= Check yourself ================= */
+.go1-check {
+  margin-top: 1.5rem;
+}
+
+.go1-check-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 1rem 1.25rem 0;
+}
+
+.go1-check-top h3 {
+  margin: 0;
+  color: var(--cc-ink);
+  font-family: var(--cc-font-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.go1-check-set {
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+}
+
+.go1-check-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+
+.go1-check-set {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.go1-hard-badge {
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--cc-warn);
+  color: var(--cc-warn);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* Streak toward the harder sets: three pips. */
+.go1-streak {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--cc-faint);
+  font-size: 0.78rem;
+}
+
+.go1-streak-pips {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.go1-streak-pips span {
+  width: 14px;
+  height: 6px;
+  border: 1px solid var(--cc-line-3);
+}
+
+.go1-streak-pips span.is-on {
+  border-color: var(--cc-warn);
+  background: var(--cc-warn);
+  animation: sc-pop 0.3s ease-out both;
+}
+
+.go1-streak-note {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--cc-muted);
+  font-size: 0.85rem;
+}
+
+.go1-streak-note.is-unlocked {
+  color: var(--cc-warn);
+  font-weight: 600;
+}
+
+/* Standard / Harder switch, once unlocked. */
+.go1-level {
+  display: inline-flex;
+  border: 1px solid var(--cc-line-3);
+}
+
+.go1-level-btn {
+  padding: 0.25rem 0.7rem;
+  border: 0;
+  border-radius: var(--cc-radius);
+  background: none;
+  color: var(--cc-muted);
+  font-size: 0.78rem !important;
+  cursor: pointer;
+}
+
+.go1-level-btn + .go1-level-btn {
+  border-left: 1px solid var(--cc-line-3);
+}
+
+.go1-level-btn[aria-pressed="true"] {
+  background: var(--cc-surface-2);
+  color: var(--cc-ink);
+  font-weight: 600;
+}
+
+.go1-level-btn:last-child[aria-pressed="true"] {
+  box-shadow: inset 0 -2px 0 var(--cc-warn);
+  color: var(--cc-warn);
+}
+
+.go1-check-how {
+  color: var(--cc-faint);
+  font-size: 0.85rem;
+}
+
+.go1-check-how--block {
+  margin: 0.4rem 0 0;
+}
+
+.go1-check > .go1-check-tools,
+.go1-check > .go1-check-how,
+.go1-check > .go1-paragraph,
+.go1-check > .go1-lines,
+.go1-check > .go1-rename,
+.go1-check > .go1-explain-bar,
+.go1-check > .go1-nudge,
+.go1-check > .lesson-feedback {
+  margin-right: 1.25rem;
+  margin-left: 1.25rem;
+}
+
+.go1-check-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  margin-top: 1rem;
+}
+
+/* labels to apply: a segmented control */
+.go1-bins {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--cc-line-3);
+}
+
+.go1-bin {
+  min-height: 36px;
+  padding: 0 0.95rem;
+  border: 0;
+  border-left: 1px solid var(--cc-line-3);
+  background: transparent;
+  color: var(--cc-muted);
+  font-size: 0.86rem;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.go1-bin:first-child {
+  border-left: 0;
+}
+
+.go1-bin::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 0.5rem;
+  background: var(--tone);
+  content: "";
+}
+
+.go1-bin:hover {
+  color: var(--cc-ink);
+}
+
+.go1-bin[aria-pressed="true"] {
+  background: var(--cc-surface-3);
+  box-shadow: inset 0 -2px 0 var(--tone);
+  color: var(--cc-ink);
+}
+
+.tone-class { --tone: var(--go1-class); }
+.tone-attribute { --tone: var(--go1-attribute); }
+.tone-method { --tone: var(--go1-method); }
+.tone-object { --tone: var(--go1-object); }
+.tone-not { --tone: var(--go1-not); }
+.tone-private { --tone: var(--cc-err); }
+.tone-public { --tone: var(--cc-ok); }
+.tone-protected { --tone: var(--cc-warn); }
+.tone-package { --tone: var(--cc-info); }
+
+/* Theme code chips are not wanted inside these controls. */
+.go1-breakdown button code,
+.go1-why code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+}
+
+/* ---------- paragraph sort ---------- */
+.go1-paragraph {
+  margin-top: 1.25rem;
+  margin-bottom: 0;
+  color: var(--cc-text);
+  font-size: 1rem;
+  line-height: 2.3;
+}
+
+.go1-word {
+  padding: 0.1rem 0.35rem;
+  border: 0;
+  border-bottom: 2px dashed var(--cc-line-3);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface-2);
+  color: var(--cc-ink);
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.go1-word:hover {
+  background: var(--cc-surface-3);
+}
+
+/* Marked: tinted in the label colour. The label buttons above act as the legend. */
+.go1-word.is-marked {
+  border-bottom: 2px solid var(--tone);
+  background: color-mix(in srgb, var(--tone) 14%, transparent);
+}
+
+.go1-word.is-wrong {
+  border-bottom-color: var(--cc-err);
+  animation: sc-shake 0.35s ease-in-out;
+}
+
+.go1-word.is-selected,
+.go1-line-item.is-selected {
+  outline: 1px solid var(--cc-wire);
+  outline-offset: 1px;
+}
+
+.go1-mark {
+  margin-left: 0.3rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.is-right > .go1-mark { color: var(--cc-ok); }
+.is-wrong > .go1-mark { color: var(--cc-err); }
+
+/* ---------- list sort ---------- */
+.go1-lines {
+  margin-top: 1rem;
+  margin-bottom: 0;
+  padding: 0;
+  border: 1px solid var(--cc-line-2);
+  list-style: none;
+}
+
+.go1-lines li + li {
+  border-top: 1px solid var(--cc-line);
+}
+
+.go1-line-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) 7.5rem 1rem;
+  gap: 1rem;
+  align-items: center;
+  width: 100%;
+  min-height: 46px;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: transparent;
+  color: var(--cc-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.go1-line-item:hover {
+  background: var(--cc-surface-2);
+}
+
+.go1-line-item.is-marked {
+  border-left-color: var(--tone);
+  background: color-mix(in srgb, var(--tone) 8%, transparent);
+}
+
+.go1-line-code {
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.go1-line-note {
+  color: var(--cc-muted);
+  font-size: 0.84rem;
+}
+
+.go1-line-tag {
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+  text-align: right;
+}
+
+.go1-line-item.is-marked .go1-line-tag {
+  color: var(--tone);
+  font-weight: 600;
+}
+
+.go1-line-item .go1-mark {
+  margin: 0;
+  text-align: center;
+}
+
+.go1-line-item.is-wrong {
+  border-left-color: var(--cc-err);
+}
+
+/* ---------- rename ---------- */
+.go1-rename {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.9rem;
+  margin-top: 1rem;
+  margin-bottom: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.go1-rename-box {
+  border: 1px solid var(--cc-wire);
+  background: var(--cc-sunken);
+}
+
+.go1-rename-box.is-right { border-color: var(--cc-ok-line); }
+.go1-rename-box.is-wrong { border-color: var(--cc-err-line); }
+
+.go1-rename-name {
+  position: relative;
+  display: block;
+  border-bottom: 1px solid var(--cc-wire);
+}
+
+.go1-rename-name input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem 1.75rem;
+  border: 0;
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.go1-rename-name input:focus {
+  outline: 2px solid var(--cc-lime);
+  outline-offset: -2px;
+}
+
+.go1-rename-name input:read-only {
+  color: var(--cc-ok);
+}
+
+.go1-rename-name .go1-mark {
+  position: absolute;
+  top: 50%;
+  right: 0.6rem;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+.go1-rename-context,
+.go1-rename-hint,
+.go1-rename-ok {
+  margin: 0;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.go1-rename-context { color: var(--cc-muted); }
+.go1-rename-hint { padding-top: 0; color: var(--cc-warn); }
+.go1-rename-ok { padding-top: 0; color: var(--cc-ok); }
+
+/* The story a "build the class" set is based on. */
+.go1-check > .go1-check-story {
+  margin: 0.9rem 1.25rem 0;
+  padding: 0.85rem 1rem;
+  border-left: 2px solid var(--cc-info);
+  background: var(--cc-sunken);
+  color: var(--cc-text);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+/* Wide rename: one full-width row per line of code, input left-aligned. */
+.go1-rename.is-wide {
+  grid-template-columns: 1fr;
+}
+
+.go1-rename.is-wide .go1-rename-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+}
+
+.go1-rename.is-wide .go1-rename-name {
+  grid-row: span 2;
+  border-right: 1px solid var(--cc-wire);
+  border-bottom: 0;
+}
+
+.go1-rename.is-wide .go1-rename-name input {
+  height: 100%;
+  min-height: 44px;
+  padding-left: 0.85rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.go1-rename.is-wide .go1-rename-hint,
+.go1-rename.is-wide .go1-rename-ok {
+  padding-top: 0;
+}
+
+@media (max-width: 720px) {
+  .go1-rename.is-wide .go1-rename-box {
+    grid-template-columns: 1fr;
+  }
+
+  .go1-rename.is-wide .go1-rename-name {
+    border-right: 0;
+    border-bottom: 1px solid var(--cc-wire);
+  }
+}
+
+/* ---------- Build the class: drag lines into the class box (BuildBoard.jsx) ---------- */
+.go1-check > .go1-board {
+  margin: 1rem 1.25rem 0.75rem;
+}
+
+.go1-board-tip {
+  margin: 0 0 0.75rem;
+  color: var(--cc-faint);
+  font-size: 0.85rem;
+}
+
+.go1-board-tip code {
+  color: var(--cc-ink);
+}
+
+.go1-board-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 1fr);
+  gap: 1.25rem;
+  align-items: stretch;
+}
+
+/* The tray: lines not placed yet. Also a drop place, to take a line back out. */
+.go1-tray {
+  padding: 0.8rem;
+  border: 1px dashed var(--cc-line-3);
+  background: var(--cc-sunken);
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.go1-tray .go1-eyebrow,
+.go1-board-side > .go1-eyebrow {
+  margin-bottom: 0.6rem;
+}
+
+.go1-tray-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.go1-tray-empty {
+  padding: 0.6rem 0.2rem;
+  color: var(--cc-faint);
+  font-size: 0.84rem;
+}
+
+/* One line you can drag. */
+.go1-dchip {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  width: 100%;
+  min-height: 38px;
+  padding: 0.35rem 0.7rem 0.35rem 0.45rem;
+  border: 1px solid var(--cc-line-3);
+  border-left: 3px solid var(--tone, var(--cc-line-3));
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  transition: border-color 0.15s, background 0.15s, opacity 0.15s, transform 0.15s;
+}
+
+.go1-dchip-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.go1-dchip-note {
+  color: var(--cc-faint);
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.go1-dchip code {
+  padding: 0;
+  background: none;
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.go1-dchip-grip {
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+  letter-spacing: -0.2em;
+}
+
+.go1-dchip:hover:not(.is-locked) {
+  border-color: var(--cc-lime);
+  border-left-color: var(--tone, var(--cc-line-3));
+  background: var(--cc-surface-2);
+}
+
+.go1-dchip.is-picked {
+  border-color: var(--cc-lime);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cc-lime) 30%, transparent);
+}
+
+.go1-dchip.is-selected {
+  background: var(--cc-surface-3);
+}
+
+.go1-dchip.is-dragging {
+  opacity: 0.3;
+}
+
+.go1-dchip.is-right { border-color: var(--cc-ok-line); border-left-color: var(--cc-ok); }
+.go1-dchip.is-wrong { border-color: var(--cc-err-line); border-left-color: var(--cc-err); }
+.go1-dchip.is-locked { cursor: pointer; }
+.go1-dchip.is-locked .go1-dchip-grip { visibility: hidden; }
+.go1-dchip .go1-mark { margin: 0; }
+
+/* The copy that follows the pointer. */
+.go1-dchip.is-floating {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  border-color: var(--cc-lime);
+  background: var(--cc-surface-2);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
+  transform: rotate(-1.5deg);
+  cursor: grabbing;
+}
+
+.go1-board.is-dragging,
+.go1-board.is-dragging * {
+  cursor: grabbing;
+}
+
+/* The class box: three compartments you drop into. */
+.go1-dbox {
+  border: 1px solid var(--go1-class);
+  background: var(--cc-surface);
+}
+
+.go1-dzone {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 3rem;
+  padding: 0.55rem;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.go1-dzone + .go1-dzone {
+  border-top: 1px solid var(--go1-class);
+}
+
+.go1-dzone--name {
+  min-height: 2.6rem;
+}
+
+.go1-dzone--name .go1-dchip code {
+  text-align: center;
+}
+
+.go1-dzone--attr,
+.go1-dzone--method {
+  min-height: 5rem;
+}
+
+.go1-dzone-empty {
+  margin: auto;
+  color: var(--cc-faint);
+  font-size: 0.84rem;
+}
+
+.go1-dzone-label {
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* "Doesn't belong": a bin under the box. */
+.go1-dzone--out {
+  margin-top: 0.75rem;
+  border: 1px dashed var(--cc-line-3);
+  background: var(--cc-sunken);
+}
+
+.go1-dzone.is-target,
+.go1-tray.is-target {
+  cursor: pointer;
+}
+
+.go1-dzone.is-target:hover,
+.go1-dzone.is-over,
+.go1-tray.is-over {
+  background: color-mix(in srgb, var(--cc-lime) 10%, var(--cc-surface));
+  box-shadow: inset 0 0 0 2px var(--cc-lime);
+}
+
+.go1-dzone:focus-visible,
+.go1-tray:focus-visible {
+  outline: 2px solid var(--cc-lime);
+  outline-offset: -2px;
+}
+
+/* Visibility: one bin per sign, side by side with the tray. */
+.go1-board.is-bins .go1-board-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 1fr);
+}
+
+.go1-board.is-bins .go1-board-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.go1-board.is-bins .go1-board-side > .go1-eyebrow {
+  margin-bottom: 0.1rem;
+}
+
+.go1-dzone--bin {
+  flex: 1;
+  min-height: 3.4rem;
+  border: 1px solid var(--cc-line-3);
+  border-left: 3px solid var(--tone, var(--cc-line-3));
+  background: var(--cc-surface);
+}
+
+.go1-dzone--bin .go1-dzone-label {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  color: var(--cc-muted);
+}
+
+.go1-dzone-sign {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--tone, var(--cc-line-3));
+  color: var(--tone, var(--cc-ink));
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-transform: none;
+}
+
+.go1-dzone-count {
+  margin-left: auto;
+  color: var(--cc-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 760px) {
+  .go1-board-grid,
+  .go1-board.is-bins .go1-board-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- feedback ---------- */
+.go1-explain-bar {
+  margin-top: 1rem;
+}
+
+.go1-why,
+.go1-why-tip {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.go1-why {
+  padding: 0.55rem 0.8rem;
+  border-left: 2px solid var(--cc-ok-line);
+  background: var(--cc-sunken);
+  animation: go1-in 0.25s ease-out;
+}
+
+.go1-why.is-wrong {
+  border-left-color: var(--cc-warn-line);
+}
+
+.go1-why code {
+  margin-right: 0.4rem;
+  color: var(--cc-ink);
+  font-weight: 600;
+}
+
+.go1-why-tip {
+  color: var(--cc-faint);
+}
+
+.go1-check > .lesson-feedback {
+  margin-top: 1rem;
+}
+
+.go1-nudge {
+  margin-top: 0.6rem;
+  margin-bottom: 0;
+  color: var(--cc-warn);
+  font-size: 0.88rem;
+}
+
+.go1-check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-top: 1.25rem;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid var(--cc-line);
+}
+
+.go1-check-left {
+  color: var(--cc-faint);
+  font-size: 0.84rem;
+}
+
+/* ================= Motion ================= */
+@keyframes go1-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes sc-pop {
+  0% { opacity: 0; transform: scale(0.92); }
+  100% { opacity: 1; transform: none; }
+}
+
+@keyframes sc-fade { to { opacity: 1; } }
+@keyframes sc-grow { from { opacity: 0; transform: scaleX(0); } to { opacity: 1; transform: none; } }
+@keyframes sc-type { to { max-width: 12ch; } }
+@keyframes sc-glow { 50% { background: var(--cc-blue-tint-2); } }
+@keyframes sc-pulse { 50% { transform: scale(1.4); } }
+@keyframes sc-hit { 50% { box-shadow: 0 0 0 4px rgb(127 214 196 / 18%); } }
+@keyframes sc-flash { from { background: var(--cc-ok-bg); } }
+@keyframes sc-mark { to { border-bottom-color: var(--tone); } }
+@keyframes sc-label { to { opacity: 1; transform: none; } }
+
+@keyframes sc-shake {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-3px); }
+  75% { transform: translateX(3px); }
+}
+
+/* Simple view: scenes shown as they end, no motion. */
+.go1-still *,
+.go1-still *::before,
+.go1-still *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go1-breakdown *,
+  .go1-breakdown *::before,
+  .go1-breakdown *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition: none !important;
+  }
+}
+
+/* ================= Small screens ================= */
+@media (max-width: 720px) {
+  .go1-list {
+    grid-template-columns: 1fr;
+  }
+
+  .go1-row {
+    grid-template-columns: 2.5rem 1fr 1rem;
+  }
+
+  .go1-row-status {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .go1-row-arrow {
+    grid-column: 3;
+    grid-row: 1 / span 2;
+  }
+
+  .go1-story-head,
+  .go1-steps,
+  .go1-story-say,
+  .go1-story-foot,
+  .go1-check-top,
+  .go1-check-actions {
+    padding-right: 1rem;
+    padding-left: 1rem;
+  }
+
+  .go1-story-scene {
+    padding: 1.25rem 0.75rem;
+  }
+
+  .go1-line-item {
+    grid-template-columns: 1fr auto 1rem;
+    gap: 0.25rem 0.75rem;
+  }
+
+  .go1-line-note {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .sc-pairs li {
+    grid-template-columns: 1fr;
+    gap: 0.2rem;
+  }
+
+  .sc-pair-arrow {
+    display: none;
+  }
+
+  .sc-note {
+    text-align: left;
+  }
+}
+
+/* ================= GO3: relationship diagrams ================= */
+/* UmlDiagram: class boxes and the lines between them. */
+.uml-diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  font-family: var(--cc-font-mono);
+}
+
+.uml-class rect {
+  fill: var(--cc-surface);
+  stroke: var(--go1-class);
+  stroke-width: 1.2;
+}
+
+.uml-class .uml-name {
+  fill: var(--cc-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.uml-class.is-ghost rect {
+  stroke: var(--cc-line-3);
+  stroke-dasharray: 4 3;
+}
+
+.uml-class.is-ghost .uml-name {
+  fill: var(--cc-faint);
+}
+
+.uml-line {
+  stroke: var(--cc-text);
+  stroke-width: 1.4;
+}
+
+.uml-symbol {
+  fill: var(--cc-surface);
+  stroke: var(--cc-text);
+  stroke-width: 1.4;
+  stroke-linejoin: round;
+}
+
+.uml-symbol.is-filled {
+  fill: var(--cc-text);
+}
+
+.uml-mult {
+  fill: var(--cc-lime);
+  font-size: 12px;
+  font-weight: 700;
+  dominant-baseline: central;
+}
+
+.uml-label {
+  fill: var(--cc-faint);
+  font-size: 10.5px;
+  font-style: italic;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.uml-link.is-ghost .uml-line {
+  stroke: var(--cc-line-3);
+  stroke-dasharray: 4 4;
+}
+
+.uml-link.is-right .uml-line,
+.uml-link.is-right .uml-symbol { stroke: var(--cc-ok); }
+.uml-link.is-right .uml-symbol.is-filled { fill: var(--cc-ok); }
+.uml-link.is-wrong .uml-line,
+.uml-link.is-wrong .uml-symbol { stroke: var(--cc-err); }
+.uml-link.is-wrong .uml-symbol.is-filled { fill: var(--cc-err); }
+
+.uml-link.is-focus .uml-line,
+.uml-link.is-focus .uml-symbol,
+.uml-link.is-picked .uml-line,
+.uml-link.is-picked .uml-symbol {
+  stroke: var(--cc-lime);
+  stroke-width: 2.2;
+}
+
+.uml-link.is-focus .uml-symbol.is-filled,
+.uml-link.is-picked .uml-symbol.is-filled {
+  fill: var(--cc-lime);
+}
+
+.uml-hit {
+  stroke: transparent;
+  stroke-width: 16;
+}
+
+.uml-link.is-pickable {
+  cursor: pointer;
+  outline: none;
+}
+
+.uml-link.is-pickable:hover .uml-line,
+.uml-link.is-pickable:focus-visible .uml-line {
+  stroke: var(--cc-lime);
+}
+
+/* Drawing in: boxes pop, then each line draws itself, then its symbol and numbers appear. */
+.uml-diagram.is-anim .uml-class {
+  opacity: 0;
+  animation: sc-fade 0.35s ease-out forwards;
+  animation-delay: var(--d);
+}
+
+.uml-diagram.is-anim .uml-link:not(.is-ghost) .uml-line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: uml-draw 0.55s ease-out forwards;
+  animation-delay: var(--d);
+}
+
+.uml-diagram.is-anim .uml-link .uml-symbol,
+.uml-diagram.is-anim .uml-link .uml-mult,
+.uml-diagram.is-anim .uml-link .uml-label {
+  opacity: 0;
+  animation: sc-fade 0.35s ease-out forwards;
+  animation-delay: calc(var(--d) + 0.45s);
+}
+
+@keyframes uml-draw { to { stroke-dashoffset: 0; } }
+
+.sc-diagram {
+  width: 100%;
+  max-width: 700px;
+}
+
+.sc-diagram .sc-box-tip {
+  width: auto;
+  max-width: none;
+  margin: 0.75rem auto 0;
+  text-align: center;
+}
+
+/* Scene labels are plain text on their boxes, not inline-code chips. */
+.go1-breakdown .sc-life code,
+.go1-breakdown .sc-count-row code {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+/* lifecycle: delete the whole, watch the parts */
+.sc-life,
+.sc-count-scene {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+}
+
+.sc-life-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.sc-life-whole {
+  min-width: 160px;
+  transition: opacity 0.4s, transform 0.4s, border-color 0.4s;
+}
+
+.sc-life-diamond {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  margin: 2px 0 26px;
+  border: 1.5px solid var(--cc-text);
+  background: var(--cc-surface);
+  transform: rotate(45deg);
+  transition: opacity 0.4s;
+}
+
+.sc-life-diamond.is-filled {
+  background: var(--cc-text);
+}
+
+.sc-life-diamond::after {
+  position: absolute;
+  top: 9px;
+  left: 9px;
+  width: 1.5px;
+  height: 26px;
+  background: var(--cc-text);
+  transform: rotate(-45deg);
+  transform-origin: top left;
+  content: "";
+}
+
+.sc-life-parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sc-life-part {
+  min-width: 0;
+  padding: 0.4rem 0.7rem;
+  font-size: 0.82rem;
+  transition: opacity 0.45s, transform 0.45s, border-color 0.3s;
+  transition-delay: calc(var(--i) * 0.1s + 0.25s);
+}
+
+.sc-life.is-deleted .sc-life-whole {
+  border-style: dashed;
+  border-color: var(--cc-err);
+  opacity: 0.25;
+  transform: scale(0.94);
+}
+
+.sc-life.is-deleted .sc-life-diamond {
+  opacity: 0.2;
+}
+
+.sc-life.is-composition.is-deleted .sc-life-part {
+  opacity: 0.12;
+  transform: translateY(14px) scale(0.9);
+}
+
+.sc-life.is-aggregation.is-deleted .sc-life-part {
+  border-color: var(--cc-ok);
+}
+
+/* count: does the multiplicity allow this many? */
+.sc-count-scene .sc-run:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.sc-count-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  font-family: var(--cc-font-mono);
+}
+
+.sc-count-whole {
+  padding: 0.45rem 0.8rem;
+  border: 1px solid var(--go1-class);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-weight: 700;
+}
+
+.sc-count-line {
+  position: relative;
+  display: inline-flex;
+  justify-content: flex-end;
+  width: 90px;
+  height: 2.4rem;
+  align-items: flex-start;
+}
+
+.sc-count-line::before {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 1.5px solid var(--cc-text);
+  content: "";
+}
+
+.sc-count-line code {
+  padding-right: 0.3rem;
+  color: var(--cc-lime);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.sc-count-parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-height: 2.2rem;
+  margin: 0;
+  padding: 0.3rem;
+  border: 1px dashed var(--cc-line-3);
+  list-style: none;
+}
+
+.sc-count-parts li {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--go1-object);
+  background: var(--cc-surface);
+  font-size: 0.8rem;
+  animation: sc-pop 0.25s ease-out;
+}
+
+.sc-count-parts li.is-empty {
+  border-style: dashed;
+  border-color: var(--cc-warn);
+  color: var(--cc-warn);
+}
+
+.sc-count-parts li.is-extra {
+  border-color: var(--cc-err);
+  color: var(--cc-err);
+}
+
+.sc-count-parts li.is-none {
+  border: 0;
+  color: var(--cc-faint);
+}
+
+/* ================= GO3: the "draw the line" check (canvas + format panel) ================= */
+.go1-check > .go3-editor {
+  margin: 1rem 1.25rem 0;
+}
+
+/* Side by side: canvas | divider | format panel. The divider sets --go3-split. */
+.go3-editor {
+  display: grid;
+  grid-template-columns: minmax(0, var(--go3-split, 64%)) 12px minmax(0, 1fr);
+  align-items: stretch;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-sunken);
+}
+
+/* The canvas: a grid like a drawing tool, the diagram on it. */
+.go3-canvas {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  background-color: var(--cc-surface);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--cc-info) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--cc-info) 7%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.go3-canvas-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.6rem 0.9rem;
+  border-bottom: 1px solid var(--cc-line-3);
+  background: var(--cc-surface-2);
+}
+
+.go3-canvas-bar .go1-eyebrow {
+  margin: 0;
+}
+
+.go3-canvas-tip {
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+}
+
+.go3-canvas .uml-diagram {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0.75rem 0.5rem 1rem;
+}
+
+/* The format panel: edits the selected line. */
+.go3-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 0.9rem 1.1rem 1.1rem;
+  container-type: inline-size;
+}
+
+/* The panel's parts: one column, or two (kinds | ends and numbers) when the panel is wide. */
+.go3-panel-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+@container (min-width: 560px) {
+  .go3-panel-body:not(.is-single) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* The divider between canvas and panel: drag it, or focus it and use the arrow keys. */
+.go3-splitter {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-right: 1px solid var(--cc-line-3);
+  border-left: 1px solid var(--cc-line-3);
+  background: var(--cc-surface-2);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.go3-splitter span {
+  width: 2px;
+  height: 36px;
+  border-right: 1px solid var(--cc-faint);
+  border-left: 1px solid var(--cc-faint);
+}
+
+.go3-splitter:hover,
+.go3-splitter:focus-visible {
+  background: color-mix(in srgb, var(--cc-lime) 18%, var(--cc-surface-2));
+  outline: none;
+}
+
+.go3-splitter:hover span,
+.go3-splitter:focus-visible span {
+  border-color: var(--cc-lime);
+}
+
+.go3-canvas-reset {
+  min-height: 26px;
+  padding: 0 0.6rem;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface);
+  color: var(--cc-muted);
+  font-size: 0.76rem;
+  cursor: pointer;
+}
+
+.go3-canvas-reset:hover {
+  border-color: var(--cc-lime);
+  color: var(--cc-ink);
+}
+
+.uml-class.is-draggable {
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+
+.uml-class.is-draggable:active {
+  cursor: grabbing;
+}
+
+.uml-class.is-draggable:hover rect,
+.uml-class.is-draggable:focus-visible rect {
+  stroke: var(--cc-lime);
+}
+
+.uml-class.is-draggable:focus-visible rect {
+  stroke-width: 2;
+}
+
+.go3-panel-body.is-single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 520px;
+}
+
+.go3-panel-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.go3-panel-top .go3-panel-title {
+  margin-right: auto;
+}
+
+.go3-panel-top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.go3-panel-top .go1-eyebrow {
+  margin: 0;
+}
+
+.go3-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.go3-chip {
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface);
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.go3-chip:hover { border-color: var(--cc-lime); color: var(--cc-ink); }
+.go3-chip.is-done { color: var(--cc-text); border-color: var(--cc-text); }
+.go3-chip.is-right { color: var(--cc-ok); border-color: var(--cc-ok-line); }
+.go3-chip.is-wrong { color: var(--cc-err); border-color: var(--cc-err-line); }
+.go3-chip[aria-pressed="true"] { border-color: var(--cc-lime); background: var(--cc-surface-3); color: var(--cc-ink); box-shadow: inset 0 -2px 0 var(--cc-lime); }
+
+.go3-panel-title {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  margin: 0;
+  color: var(--cc-faint);
+  font-size: 1rem;
+}
+
+.go3-panel-title code {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--go1-class);
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-size: 0.85rem;
+}
+
+.go3-panel-title { margin-top: 0.3rem; }
+.go3-panel-title .go1-mark { margin-left: 0.25rem; }
+.go3-panel.is-right .go3-panel-title .go1-mark { color: var(--cc-ok); }
+.go3-panel.is-wrong .go3-panel-title .go1-mark { color: var(--cc-err); }
+
+.go3-panel-note {
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.go3-section {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.go3-section legend {
+  margin-bottom: 0.4rem;
+  padding: 0;
+  color: var(--cc-faint);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.go3-kinds {
+  display: grid;
+  border: 1px solid var(--cc-line-3);
+}
+
+.go3-kind {
+  display: grid;
+  grid-template-columns: 10px 44px max-content minmax(0, 1fr);
+  touch-action: none;
+  user-select: none;
+  gap: 0.7rem;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 0.7rem;
+  border: 0;
+  border-top: 1px solid var(--cc-line-3);
+  background: transparent;
+  color: var(--cc-muted);
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.go3-kind:first-child { border-top: 0; }
+.go3-kind:hover:not(:disabled) { background: var(--cc-surface-2); color: var(--cc-ink); }
+
+.go3-kind[aria-pressed="true"] {
+  background: var(--cc-surface-3);
+  box-shadow: inset 3px 0 0 var(--cc-lime);
+  color: var(--cc-ink);
+}
+
+.go3-kind:disabled { cursor: default; }
+.go3-kind:not(:disabled) { cursor: grab; }
+.go3-kind.is-off:not([aria-pressed="true"]) { color: var(--cc-faint); }
+.go3-kind.is-dragging { background: var(--cc-surface-2); opacity: 0.6; }
+
+.go3-kind-grip {
+  color: var(--cc-faint);
+  font-size: 0.75rem;
+  letter-spacing: -0.2em;
+}
+
+.go3-legend-tip {
+  margin-left: 0.4rem;
+  color: var(--cc-faint);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* A line kind being dragged onto the diagram. */
+.go3-kind-float {
+  position: fixed;
+  z-index: 1000;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid var(--cc-lime);
+  background: var(--cc-surface-2);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
+  color: var(--cc-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.go3-kind-float .go3-glyph { width: 44px; height: 16px; }
+
+.go3-editor.is-dragging,
+.go3-editor.is-dragging * { cursor: grabbing; }
+.go3-editor.is-dragging .uml-hit { stroke-width: 34; }
+.go3-kind:disabled:not([aria-pressed="true"]) { opacity: 0.4; }
+
+.go3-kind-name { font-weight: 600; }
+
+.go3-kind-help {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--cc-faint);
+  font-size: 0.76rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.go3-kind .go3-glyph { width: 44px; height: 16px; }
+.go3-kind[aria-pressed="true"] .go3-glyph line,
+.go3-kind[aria-pressed="true"] .go3-glyph polygon { stroke: var(--cc-lime); }
+.go3-kind[aria-pressed="true"] .go3-glyph.is-composition polygon { fill: var(--cc-lime); }
+
+.go3-ends {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--cc-line-3);
+}
+
+.go3-end {
+  min-height: 36px;
+  padding: 0 0.6rem;
+  border: 0;
+  background: transparent;
+  color: var(--cc-muted);
+  cursor: pointer;
+}
+
+.go3-end + .go3-end { border-left: 1px solid var(--cc-line-3); }
+.go3-end:hover:not(:disabled) { background: var(--cc-surface-2); color: var(--cc-ink); }
+.go3-end[aria-pressed="true"] { background: var(--cc-surface-3); box-shadow: inset 0 -2px 0 var(--cc-lime); color: var(--cc-ink); }
+.go3-end:disabled { cursor: default; }
+.go3-end code { font-size: 0.82rem; font-weight: 700; }
+
+.go3-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.go3-field {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.go3-field-label {
+  color: var(--cc-muted);
+  font-size: 0.8rem;
+}
+
+.go3-field-label code { color: var(--cc-ink); }
+
+.go3-field input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface);
+  color: var(--cc-lime);
+  font-family: var(--cc-font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.go3-field input::placeholder { color: var(--cc-faint); font-weight: 400; }
+.go3-field input:focus { outline: 2px solid var(--cc-lime); outline-offset: -2px; }
+.go3-panel.is-right .go3-field input { border-color: var(--cc-ok-line); color: var(--cc-ok); }
+
+.go3-field-help {
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.go3-panel-msg {
+  margin: 0;
+  padding: 0.55rem 0.7rem;
+  border-left: 2px solid;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.go3-panel-msg.is-wrong { border-color: var(--cc-warn); background: color-mix(in srgb, var(--cc-warn) 8%, transparent); color: var(--cc-warn); }
+.go3-panel-msg.is-right { border-color: var(--cc-ok); background: color-mix(in srgb, var(--cc-ok) 8%, transparent); color: var(--cc-ok); }
+
+.go3-panel-nav {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+  margin-top: auto;
+}
+
+.go3-glyph {
+  display: block;
+  overflow: visible;
+}
+
+.go3-glyph line,
+.go3-glyph path {
+  stroke: var(--cc-text);
+  stroke-width: 1.6;
+}
+
+.go3-glyph polygon {
+  fill: var(--cc-surface);
+  stroke: var(--cc-text);
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+}
+
+.go3-glyph.is-composition polygon { fill: var(--cc-text); }
+.go3-glyph.is-none line { stroke: var(--cc-line-3); stroke-dasharray: 4 4; }
+.go3-glyph.is-none path { stroke: var(--cc-faint); }
+
+/* UML box parts and the numbered badge on each line of the canvas. */
+.uml-divider {
+  stroke: color-mix(in srgb, var(--go1-class) 55%, transparent);
+  stroke-width: 1;
+}
+
+.uml-class.is-ghost .uml-divider { stroke: var(--cc-line-3); }
+
+.uml-attr {
+  fill: var(--cc-muted);
+  font-size: 10.5px;
+  dominant-baseline: central;
+}
+
+.uml-badge rect {
+  fill: var(--cc-surface-2);
+  stroke: var(--cc-line-3);
+}
+
+.uml-badge text {
+  fill: var(--cc-faint);
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.uml-badge.is-done rect { stroke: var(--cc-text); }
+.uml-badge.is-done text { fill: var(--cc-text); }
+.uml-badge.is-right rect { stroke: var(--cc-ok); }
+.uml-badge.is-right text { fill: var(--cc-ok); }
+.uml-badge.is-wrong rect { stroke: var(--cc-err); }
+.uml-badge.is-wrong text { fill: var(--cc-err); }
+
+.uml-link.is-picked .uml-badge rect {
+  fill: var(--cc-lime);
+  stroke: var(--cc-lime);
+}
+
+.uml-link.is-picked .uml-badge text { fill: var(--cc-bg, #0b0f14); }
+.uml-link.is-picked.is-ghost .uml-line { stroke: var(--cc-lime); stroke-width: 1.6; }
+
+/* The concept map: numbers on the lines, the next one pulsing. */
+.go3-bp-canvas {
+  margin: 0 -0.25rem;
+}
+
+.go3-bp .uml-link.is-ghost .uml-line {
+  stroke: color-mix(in srgb, var(--cc-info) 45%, transparent);
+}
+
+.uml-badge.is-next rect {
+  fill: color-mix(in srgb, var(--cc-lime) 14%, var(--cc-surface-2));
+  stroke: var(--cc-lime);
+  animation: go3-badge-pulse 2s ease-in-out infinite;
+}
+
+.uml-badge.is-next text { fill: var(--cc-lime); }
+
+.uml-link.is-pickable:hover .uml-badge rect,
+.uml-link.is-pickable:focus-visible .uml-badge rect,
+.uml-link.is-focus .uml-badge rect {
+  stroke: var(--cc-lime);
+}
+
+.uml-link.is-pickable:focus-visible .uml-badge rect {
+  stroke-width: 2;
+}
+
+@keyframes go3-badge-pulse {
+  50% { stroke-width: 3; }
+}
+
+/* Narrow screens: canvas on top, panel underneath, no divider. */
+@media (max-width: 900px) {
+  .go3-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .go3-splitter {
+    display: none;
+  }
+
+  .go3-panel {
+    border-top: 1px solid var(--cc-line-3);
+  }
+}
+
+@media (max-width: 520px) {
+  .go3-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .go3-kind-help {
+    display: none;
+  }
+}

@@ -2,12 +2,29 @@
  * LearnBasics.jsx: the Learn the Basics topic list page (/learn-basics).
  * Purpose: the starting point for the lessons.
  * What it does: shows each topic from LEARN_BASICS_TOPICS as a class-style card that opens
- * that lesson.
+ * that lesson. Topics taught as concept breakdowns (Classes and Objects, Class Construction)
+ * show the learner's progress from their saved attempts; the first unfinished one is "Up next".
  */
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
 import { LEARN_BASICS_TOPICS } from "../utils/learnBasicsTopics";
+import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking";
+import { getConceptProgress, getConceptSummary } from "../questionBank/conceptProgress";
+import { GO1_LESSON, GO2_LESSON, GO3_LESSON } from "../components/go1/lessons";
+
+// Topics whose progress is tracked concept by concept.
+const TRACKED = {
+  "classes-objects": GO1_LESSON,
+  "class-construction": GO2_LESSON,
+  "relationships-multiplicity": GO3_LESSON,
+};
+
+function topicProgress(attempts, key) {
+  const lesson = TRACKED[key];
+  if (!lesson) return null;
+  return getConceptSummary(getConceptProgress(attempts, lesson.activityKey, lesson.concepts), lesson.concepts);
+}
 import "../css/LearnBasics_css.css";
 
 const NAV_ITEMS = [
@@ -57,6 +74,13 @@ function TopNav({ username, onLogout }) {
 export default function LearnBasics() {
   const navigate = useNavigate();
   const [username, setUsername] = useState("User");
+  const { attempts, loaded } = useLearningAttemptTracking();
+  const progress = Object.fromEntries(LEARN_BASICS_TOPICS.map((topic) => [topic.key, topicProgress(attempts, topic.key)]));
+  // Up next: the first tracked topic not finished yet, else the first untracked one.
+  const nextKey = loaded
+    ? (LEARN_BASICS_TOPICS.find((topic) => progress[topic.key] && progress[topic.key].passed < progress[topic.key].total) ??
+        LEARN_BASICS_TOPICS.find((topic) => !progress[topic.key]))?.key
+    : null;
 
   useEffect(() => {
     async function loadUser() {
@@ -84,32 +108,52 @@ export default function LearnBasics() {
       <main className="learn-basics">
         <header className="learn-basics-header">
           <h1>Learn the Basics</h1>
-          <p>Select a topic to begin.</p>
+          <p>Four topics, in order. Each one builds on the one before it.</p>
         </header>
 
-        <section className="topic-grid">
-          {LEARN_BASICS_TOPICS.map((topic) => (
-            <button
-              key={topic.key}
-              type="button"
-              className="topic-button"
-              onClick={() => navigate(`/learn-basics/${topic.key}`)}
-            >
-              <span className="topic-header">
-                <span className="topic-stereotype" aria-hidden="true">«topic»</span>
-                <span className="topic-name">{topic.label}</span>
-              </span>
-              <span className="topic-covers" aria-hidden="true">
-                {topic.covers.map((item) => (
-                  <span key={item} className="topic-cover">- {item}</span>
-                ))}
-              </span>
-              <span className="topic-action" aria-hidden="true">
-                <span>+ open()</span>
-                <span className="topic-arrow">→</span>
-              </span>
-            </button>
-          ))}
+        <section className="topic-grid" aria-label="Topics">
+          {LEARN_BASICS_TOPICS.map((topic, index) => {
+            const row = progress[topic.key];
+            const done = Boolean(row) && row.passed === row.total;
+            const started = Boolean(row) && (row.passed > 0 || row.tries > 0);
+            const isNext = topic.key === nextKey;
+            const action = !row ? "+ open()" : done ? "+ review()" : started ? "+ continue()" : "+ start()";
+            return (
+              <button
+                key={topic.key}
+                type="button"
+                className={`topic-button ${isNext ? "is-next" : ""} ${done ? "is-done" : ""}`}
+                onClick={() => navigate(`/learn-basics/${topic.key}`)}
+                aria-label={`Topic ${index + 1}: ${topic.label}${row ? `, ${row.passed} of ${row.total} concepts passed` : ""}${isNext ? ", up next" : ""}`}
+              >
+                <span className="topic-header">
+                  <span className="topic-stereotype" aria-hidden="true">
+                    «topic {String(index + 1).padStart(2, "0")}»
+                    {isNext && <span className="topic-flag">up next</span>}
+                    {done && <span className="topic-flag is-done">✓ done</span>}
+                  </span>
+                  <span className="topic-name">{topic.label}</span>
+                </span>
+                <span className="topic-covers" aria-hidden="true">
+                  {topic.covers.map((item) => (
+                    <span key={item} className="topic-cover">- {item}</span>
+                  ))}
+                </span>
+                {row && (
+                  <span className="topic-progress" aria-hidden="true">
+                    <span className="topic-progress-text">{row.passed} / {row.total} concepts</span>
+                    <span className="topic-progress-bar">
+                      <span style={{ width: `${Math.round((row.passed / row.total) * 100)}%` }} />
+                    </span>
+                  </span>
+                )}
+                <span className="topic-action" aria-hidden="true">
+                  <span>{action}</span>
+                  <span className="topic-arrow">→</span>
+                </span>
+              </button>
+            );
+          })}
         </section>
       </main>
     </div>
