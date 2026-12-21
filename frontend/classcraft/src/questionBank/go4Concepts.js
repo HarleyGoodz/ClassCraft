@@ -40,32 +40,32 @@ const OFFER = "Other classes must call it. Can they, with this sign?";
 
 /* ---------------- Abstraction ---------------- */
 const ABS_BINS = [
-  { id: "name", label: "Class name", tone: "class" },
-  { id: "attr", label: "Attribute", tone: "attribute" },
-  { id: "method", label: "Method", tone: "method" },
-  { id: "out", label: "Not needed here", tone: "not" },
+  { id: "name", label: "Class name", tone: "class", miss: "The top box holds the class name. Is “{item}” the name of the class?" },
+  { id: "attr", label: "Attribute", tone: "attribute", miss: "Keep an attribute only if this system uses it. Does this system need “{item}”, and is it a detail rather than an action?" },
+  { id: "method", label: "Method", tone: "method", miss: "Keep a method only if this system does it. Does this system do “{item}”?" },
+  { id: "out", label: "Not needed here", tone: "not", miss: "“Not needed here” is for what is true in real life but this system never uses. Does this system use “{item}”?" },
 ];
 const HINT_ABS = "Does this system use it? A detail can be true in real life and still not belong in this class.";
 
 /* ---------------- Inheritance ---------------- */
 // Each set names its parent and its two subclasses.
 const family = (parent, a, b, neither = false) => [
-  { id: "parent", label: `${parent} (parent)`, tone: "class" },
-  { id: "a", label: `${a} only`, tone: "attribute" },
-  { id: "b", label: `${b} only`, tone: "method" },
-  ...(neither ? [{ id: "none", label: "Neither", tone: "not" }] : []),
+  { id: "parent", cls: parent, label: `${parent} (parent)`, tone: "class", miss: `Only what both ${a} and ${b} have goes up to ${parent}. Do both of them have “{item}”?` },
+  { id: "a", cls: a, label: `${a} only`, tone: "attribute", miss: `“${a} only” means ${b} doesn't have it. Does ${b} have “{item}” too?` },
+  { id: "b", cls: b, label: `${b} only`, tone: "method", miss: `“${b} only” means ${a} doesn't have it. Does ${a} have “{item}” too?` },
+  ...(neither ? [{ id: "none", label: "Neither", tone: "not", miss: "“Neither” is for a line that is a member of none of these classes. Does “{item}” belong to one of them?" }] : []),
 ];
 const HINT_UP = "Do both subclasses have it? Then it goes up to the parent, once. Only one has it? It stays in that one.";
 const HINT_NEITHER = "Is it a member of either class at all? Some lines belong to something else.";
 
 /* ---------------- Spot the pillars ---------------- */
 const PILLAR_BINS = [
-  { id: "enc", label: "Encapsulation", tone: "private" },
-  { id: "abs", label: "Abstraction", tone: "attribute" },
-  { id: "inh", label: "Inheritance", tone: "class" },
-  { id: "poly", label: "Polymorphism", tone: "method" },
+  { id: "enc", label: "Encapsulation", help: "- data, used only through + methods that guard it", tone: "private", miss: "Encapsulation is data hidden behind methods: - fields, + methods. Is that what this fact shows?" },
+  { id: "abs", label: "Abstraction", help: "only what the system needs; the rest left out", tone: "attribute", miss: "Abstraction is keeping only what the system needs and leaving the rest out. Is that what this fact shows?" },
+  { id: "inh", label: "Inheritance", help: "a subclass gets its parent's members (——▷)", tone: "class", miss: "Inheritance is a subclass getting what its parent has. Is a parent sharing something here?" },
+  { id: "poly", label: "Polymorphism", help: "one call, answered its own way by each subclass", tone: "method", miss: "Polymorphism is one call answered differently by each subclass. Is the same method giving different results here?" },
 ];
-const PILLAR_BINS_HARD = [...PILLAR_BINS, { id: "none", label: "Not a pillar", tone: "not" }];
+const PILLAR_BINS_HARD = [...PILLAR_BINS, { id: "none", label: "Not a pillar", help: "a relationship line, a type, or a naming rule", tone: "not", miss: "“Not a pillar” is for plain relationships or naming rules. Does this fact really hide data, leave things out, share from a parent, or answer one call differently?" }];
 const HINT_PILLAR = "Hiding data behind methods? Keeping only what's needed? Sharing from a parent? One call answered differently by each subclass?";
 const HINT_NOT_PILLAR = "Is it really one of the four? Some things are just a relationship line or a naming rule.";
 
@@ -81,11 +81,13 @@ export const GO4_CONCEPTS = [
       match: "code",
       layout: "wide",
       fieldLabel: "UML line",
+      editor: "sign",
       prompt: "Seal the class: fix the lines that leak.",
-      how: "Data others must not touch gets -. Methods others need get +. Lines already right stay as they are.",
+      how: "Click a sign to flip it. - hides a member: only the class itself can use it. + lets other classes use it. Read who uses each line.",
       sets: [
         {
           title: "BankAccount",
+          cls: "BankAccount",
           boxes: [
             fix("+ balance : double", "The balance. Other classes must not change it directly.", ["- balance : double"], "Private: only BankAccount's own methods change it.", HIDE),
             fix("+ deposit(amount : double) : void", "The ATM calls it to add money.", ["+ deposit(amount : double) : void"], "Already right: deposit() is how others change the balance safely.", KEEP),
@@ -95,6 +97,7 @@ export const GO4_CONCEPTS = [
         },
         {
           title: "Thermostat",
+          cls: "Thermostat",
           boxes: [
             fix("+ temperature : double", "The set temperature. It must stay between 16 and 30, so nobody sets it directly.", ["- temperature : double"], "Private: only setTemperature() changes it, after checking the range.", HIDE),
             fix("+ setTemperature(value : double) : void", "The wall panel calls it; it rejects values outside 16 to 30.", ["+ setTemperature(value : double) : void"], "Already right: the guard others go through.", KEEP, re(`\\+setTemperature\\(${P}:double\\):void`)),
@@ -104,6 +107,7 @@ export const GO4_CONCEPTS = [
         },
         {
           title: "Student record",
+          cls: "Student",
           boxes: [
             fix("+ gwa : double", "Computed from the grades. No other class writes it.", ["- gwa : double"], "Private: only Student computes it.", HIDE),
             fix("+ addGrade(grade : double) : void", "The teacher's portal calls it.", ["+ addGrade(grade : double) : void"], "Already right: the portal adds grades through it.", KEEP, re(`\\+addGrade\\(${P}:double\\):void`)),
@@ -115,6 +119,7 @@ export const GO4_CONCEPTS = [
       hardSets: [
         {
           title: "Inside helpers",
+          cls: "BankAccount",
           boxes: [
             fix("+ hashPin(pin : String) : String", "Only BankAccount uses it, inside withdraw().", ["- hashPin(pin : String) : String"], "Private: a helper only the class itself calls is hidden too.", "Who calls it? If only the class itself, which sign?", re(`-hashPin\\(${P}:String\\):String`)),
             fix("+ withdraw(amount : double) : boolean", "The ATM calls it; it checks the PIN and the balance first.", ["+ withdraw(amount : double) : boolean"], "Already right: the guarded way to take money out.", KEEP, re(`\\+withdraw\\(${P}:double\\):boolean`)),
@@ -125,6 +130,7 @@ export const GO4_CONCEPTS = [
         },
         {
           title: "Guarded price",
+          cls: "Product",
           boxes: [
             fix("+ price : double", "The price. It must never go below zero.", ["- price : double"], "Private: only setPrice() changes it, and it refuses negatives.", HIDE),
             fix("+ setPrice(price : double) : void", "The admin page calls it; it rejects negative prices.", ["+ setPrice(price : double) : void"], "Already right: the guard for the price.", KEEP, re(`\\+setPrice\\(${P}:double\\):void`)),
@@ -238,6 +244,7 @@ export const GO4_CONCEPTS = [
       type: "sort",
       layout: "list",
       board: "bins",
+      boardLayout: "family",
       prompt: "Move the shared members up to the parent.",
       sets: [
         {
@@ -325,8 +332,9 @@ export const GO4_CONCEPTS = [
       match: "code",
       layout: "wide",
       fieldLabel: "UML line",
+      editor: "override",
       prompt: "Make each subclass override the parent's method.",
-      how: "An override repeats the parent's method line: the same sign, name, input types and return type. Input names may differ. Lines already right stay.",
+      how: "Each subclass box shows the parent's line it overrides. Make the subclass's line match it: the same sign, name, input types and return type (input names may differ). A subclass's own new method stays as it is.",
       sets: [
         {
           title: "Shapes",

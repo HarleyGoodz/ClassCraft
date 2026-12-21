@@ -5,6 +5,9 @@
  *     compartment, or onto "Doesn't belong" under it.
  *   layout "bins" (Visibility, GO1): onto one bin per label, side by side with the tray. A
  *     member dropped on a sign bin shows its line with that sign, like "- balance : double".
+ *   layout "family" (Inheritance, GO4): the bins parent / a / b are drawn as a UML diagram, the
+ *     parent's class box on top and its two subclasses under it, joined by an inheritance arrow.
+ *     Other bins (Neither) sit under the diagram. A bin's help is shown under its label.
  * What it does: pointer dragging (mouse, pen and touch). A line can be dragged back to the
  * tray or to another place until it's checked right; right lines lock. Without dragging, the
  * learner selects a line and then the place it goes, which also works from the keyboard.
@@ -19,9 +22,24 @@ import { useRef, useState } from "react";
 import { dropAt, swallowNextClick, trackDrag } from "./dragDrop";
 
 const BOX_ZONES = ["name", "attr", "method"];
+const FAMILY_ZONES = ["parent", "a", "b"];
 const EMPTY_TEXT = { name: "Class name", attr: "Attributes", method: "Methods" };
 
 // A bin whose label starts with its id as a sign ("- private"): that sign, else null.
+// The visibility signs drawn as shapes, so each one sits exactly in the middle of its badge
+// (as text, -, +, # and ~ each sit at a different height).
+const SIGN_PATHS = {
+  "-": "M4 8 H12",
+  "+": "M4 8 H12 M8 4 V12",
+  "#": "M6.5 3.5 L5.5 12.5 M10.5 3.5 L9.5 12.5 M3.5 6.5 H12.5 M3 9.5 H12",
+  "~": "M3 9 Q5.5 5.5 8 8 T13 7",
+};
+const SignGlyph = ({ sign }) => (
+  <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+    <path d={SIGN_PATHS[sign]} />
+  </svg>
+);
+
 const signOf = (bin) => (bin && bin.id.length === 1 && bin.label.startsWith(`${bin.id} `) ? bin.id : null);
 
 export default function BuildBoard({ items, answers, bins, gradedState, locked, disabled, onPlace, onInspect, inspected, layout = "box", noun = "member" }) {
@@ -32,7 +50,9 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
 
   const binById = Object.fromEntries(bins.map((bin) => [bin.id, bin]));
   const asBox = layout === "box";
-  const boxBins = asBox ? BOX_ZONES.map((id) => binById[id]).filter(Boolean) : [];
+  const asFamily = layout === "family";
+  const boxBins = asBox ? BOX_ZONES.map((id) => binById[id]).filter(Boolean)
+    : asFamily ? FAMILY_ZONES.map((id) => binById[id]).filter(Boolean) : [];
   const sideBins = bins.filter((bin) => !boxBins.includes(bin));
   const inTray = items.map((_, i) => i).filter((i) => !answers[i]);
   const inBin = (id) => items.map((_, i) => i).filter((i) => answers[i] === id);
@@ -96,7 +116,7 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
       <span className="go1-dchip-grip" aria-hidden="true">⋮⋮</span>
       <span className="go1-dchip-text">
         <code>{textOf(i, bin)}</code>
-        {!asBox && items[i].note && <span className="go1-dchip-note">{items[i].note}</span>}
+        {!asBox && items[i].note && !(asFamily && bin) && <span className="go1-dchip-note">{items[i].note}</span>}
       </span>
     </>
   );
@@ -132,9 +152,24 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
     );
   }
 
+  // One class box of the family diagram: its name, then the members dropped into it.
+  const familyBox = (bin, role) => bin && (
+    <div {...zone(bin.id, `go1-fam-box tone-${bin.tone}`)} aria-label={`${bin.cls ?? bin.label} (${role}): drop here`}>
+      <div className="go1-fam-name">
+        <code>{bin.cls ?? bin.label}</code>
+        <span className="go1-fam-role">{role}</span>
+      </div>
+      <div className="go1-fam-body">
+        {inBin(bin.id).length ? inBin(bin.id).map(chip) : <span className="go1-dzone-empty">Drop members here</span>}
+      </div>
+    </div>
+  );
+
   const tip = picked !== null
     ? <>Now select where <code>{items[picked].text}</code> goes.</>
-    : asBox
+    : asFamily
+      ? `Drag each ${noun} into the class that has it. If both subclasses have it, it goes up to the parent, once.`
+      : asBox
       ? `Drag each line into the class box${sideBins[0] ? `, or onto “${sideBins[0].label}”` : ""}. Or select a line, then where it goes.`
       : `Drag each ${noun} onto its label. Or select a ${noun}, then its label.`;
 
@@ -151,7 +186,25 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
         </section>
 
         <div className="go1-board-side">
-          <span className="go1-eyebrow">{asBox ? "Your class box" : "Labels"}</span>
+          <span className="go1-eyebrow">{asBox ? "Your class box" : asFamily ? "Your classes" : "Labels"}</span>
+          {asFamily && (
+            <div className="go1-fam">
+              {familyBox(binById.parent, "parent")}
+              <div className="go1-fam-links" aria-hidden="true">
+                <svg className="go1-fam-lines" width="100%" height="100%">
+                  <line x1="50%" y1="12" x2="50%" y2="50%" />
+                  <line x1="25%" y1="50%" x2="75%" y2="50%" />
+                  <line x1="25%" y1="50%" x2="25%" y2="100%" />
+                  <line x1="75%" y1="50%" x2="75%" y2="100%" />
+                </svg>
+                <svg className="go1-fam-tri" viewBox="0 0 16 13"><path d="M8 1 L15 12 H1 Z" /></svg>
+              </div>
+              <div className="go1-fam-kids">
+                {familyBox(binById.a, "subclass")}
+                {familyBox(binById.b, "subclass")}
+              </div>
+            </div>
+          )}
           {asBox && (
             <div className="go1-dbox">
               {boxBins.map((bin) => (
@@ -170,10 +223,11 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
                 aria-label={`${bin.label}: drop here`}
               >
                 <span className="go1-dzone-label">
-                  {sign && <code className="go1-dzone-sign">{sign}</code>}
+                  {sign && <span className="go1-dzone-sign" title={sign}><SignGlyph sign={sign} /></span>}
                   {sign ? bin.label.slice(2) : bin.label}
                   {!asBox && <span className="go1-dzone-count">{inBin(bin.id).length || ""}</span>}
                 </span>
+                {bin.help && <span className="go1-dzone-help">{bin.help}</span>}
                 {inBin(bin.id).map(chip)}
               </div>
             );

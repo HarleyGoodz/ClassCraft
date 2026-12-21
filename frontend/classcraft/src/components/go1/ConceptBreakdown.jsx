@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import LessonFeedback from "../LessonFeedback";
 import ConceptStory from "./ConceptStory";
 import ConceptCheck from "./ConceptCheck";
+import { allSeen, markSeen } from "./scenarioSeen";
 import { getConceptProgress, getConceptSummary } from "../../questionBank/conceptProgress";
 import "../../css/concept_breakdown.css";
 
@@ -31,12 +32,6 @@ function suggestedNext(concepts, progress) {
 }
 
 const pad = (n) => String(n).padStart(2, "0");
-
-function statusText(row) {
-  if (row.passed) return row.firstTryPassed ? "Passed" : `Passed · ${row.triesToPass} tries`;
-  if (row.tries > 0) return "In progress";
-  return "Not started";
-}
 
 function Progress({ summary }) {
   const percent = Math.round((summary.passed / summary.total) * 100);
@@ -78,11 +73,13 @@ function ConceptMap({ lesson, progress, onOpen }) {
       {concepts.map((concept, index) => {
         const row = progress[concept.id];
         const isNext = next?.id === concept.id;
+        // Green once every scenario of the concept has been watched to the end.
+        const complete = allSeen(lesson.activityKey, concept.id, lesson.stories[concept.id]?.length ?? 0);
         return (
           <li key={concept.id}>
             <button
               type="button"
-              className={`go1-row ${row.passed ? "is-passed" : ""} ${isNext ? "is-next" : ""} ${focusId === concept.id ? "is-focus" : ""}`}
+              className={`go1-row ${row.passed ? "is-passed" : ""} ${isNext ? "is-next" : ""} ${complete ? "is-complete" : ""} ${focusId === concept.id ? "is-focus" : ""}`}
               onClick={() => onOpen(concept.id)}
               onMouseEnter={() => setFocusId(concept.id)}
               onMouseLeave={() => setFocusId(null)}
@@ -96,9 +93,7 @@ function ConceptMap({ lesson, progress, onOpen }) {
                 {concept.requires.length > 0 && (
                   <span className="go1-row-needs">Builds on {concept.requires.map(titleOf).join(", ")}</span>
                 )}
-              </span>
-              <span className="go1-row-status">
-                {isNext && !row.passed ? <span className="go1-row-next">Up next</span> : statusText(row)}
+                {complete && <span className="go1-row-done">✓ Every scenario finished</span>}
               </span>
               <span className="go1-row-arrow" aria-hidden="true">→</span>
             </button>
@@ -130,10 +125,6 @@ function ConceptView({ lesson, concept, progress, onOpen, onBack, onChecked }) {
           <h1 id="go1-concept-title">{concept.title}</h1>
           <p>{concept.summary}</p>
         </div>
-        <span className={`go1-status ${row.passed ? "is-passed" : ""}`}>
-          {statusText(row)}
-          {row.firstTryAccuracy !== null && <> · first try {row.firstTryAccuracy}%</>}
-        </span>
       </header>
 
       {missing.length > 0 && (
@@ -152,6 +143,7 @@ function ConceptView({ lesson, concept, progress, onOpen, onBack, onChecked }) {
       <ConceptStory
         key={concept.id}
         stories={lesson.stories[concept.id]}
+        onSeen={(which) => markSeen(lesson.activityKey, concept.id, which)}
         onDone={() => checkRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
       />
 

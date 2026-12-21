@@ -31,7 +31,7 @@ const FIRST = {
       },
       {
         say: "So you describe a student once. That description is a class.",
-        scene: { type: "stamp", name: "Student", attrs: ["- name : String", "- studentNo : String", "- yearLevel : int"], objects: [
+        scene: { type: "stamp", people: true, name: "Student", attrs: ["- name : String", "- studentNo : String", "- yearLevel : int"], objects: [
           { title: "maria : Student", values: ["\"Maria\"", "\"2024-001\"", "10"] },
           { title: "leo : Student", values: ["\"Leo\"", "\"2024-117\"", "9"] },
         ] },
@@ -62,10 +62,19 @@ const FIRST = {
         ] },
       },
       {
-        say: "Name the thing, not the action. And be specific.",
+        say: "A class name is never an action word. Ask: what does the app remember each time it happens? Name that.",
         scene: { type: "pairs", pairs: [
-          { from: "PlaceOrder", to: "Order", note: "a thing" },
+          { from: "Enroll", to: "Enrollment", note: "one sign-up, with its date" },
+          { from: "enrollStudent", to: "Enrollment", note: "the thing, not the doing" },
+          { from: "bookAppointment", to: "Appointment", note: "one visit, with its time" },
+          { from: "PlaceOrder", to: "Order", note: "one order, with its items" },
+        ] },
+      },
+      {
+        say: "And be specific: say which thing it is.",
+        scene: { type: "pairs", pairs: [
           { from: "Data", to: "LibraryMember", note: "specific" },
+          { from: "Info", to: "Prescription", note: "specific" },
         ] },
       },
       {
@@ -120,7 +129,7 @@ const FIRST = {
       {
         say: "Try it: press a method. Only that account changes.",
         try: true,
-        scene: { type: "call", objects: [
+        scene: { type: "call", people: true, objects: [
           { id: "maria", values: { owner: "Maria", balance: 3000 } },
           { id: "leo", values: { owner: "Leo", balance: 500 } },
         ], calls: [
@@ -152,7 +161,7 @@ const FIRST = {
       {
         say: "New students are enrolling. Press the button to create each one.",
         try: true,
-        scene: { type: "ctor", name: "Student", noun: "student", plural: "students",
+        scene: { type: "ctor", people: true, name: "Student", noun: "student", plural: "students",
           startsWith: "Every one starts with a name and a number.", fields: ["name", "studentNo"], queue: [
           ["Maria", "2024-001"], ["Leo", "2024-117"], ["Ana", "2024-342"],
         ] },
@@ -190,13 +199,21 @@ const FIRST = {
         scene: { type: "box", name: "BankAccount", attrs: ["- balance : double", "# owner : String", "~ branchCode : String"], methods: ["+ deposit(amount : double) : void", "+ getBalance() : double"], focus: "visibility" },
       },
       {
-        say: "There are four kinds.",
-        scene: { type: "pairs", pairs: [
-          { from: "- private", to: "only this class", note: "most attributes" },
-          { from: "+ public", to: "everyone", note: "methods others call" },
-          { from: "# protected", to: "this class + its subclasses", note: "" },
-          { from: "~ package", to: "classes in the same package", note: "" },
-        ], plain: true },
+        say: "There are four kinds. Click each line in the class and see who can use it. Come back here any time.",
+        scene: { type: "vismap", cls: "BankAccount", pkg: "BankTeller", pkgName: "bank", sub: "SavingsAccount", other: "ATMScreen", kinds: [
+          { sign: "-", who: "Only BankAccount itself. No other class can see it.",
+            use: "Most attributes: data that must only change in a controlled way.",
+            example: "- balance : double", why: "Nobody can type balance = 1000000. It changes only through deposit() and withdraw(), which check the amount first." },
+          { sign: "+", who: "Every class, anywhere in the system.",
+            use: "Methods other classes need to call: the account's front door.",
+            example: "+ deposit(amount : double) : void", why: "The ATM screen, the teller, anyone may call deposit(). The method itself guards the balance." },
+          { sign: "#", who: "BankAccount and its subclasses, like SavingsAccount. Outside classes can't.",
+            use: "Details a child class needs to build on, but outsiders shouldn't touch.",
+            example: "# owner : String", why: "SavingsAccount inherits owner and can use it. The ATM screen cannot." },
+          { sign: "~", who: "Classes in the same package (the same folder of code), like BankTeller.",
+            use: "Helpers shared inside one part of the system, hidden from the rest.",
+            example: "~ branchCode : String", why: "The bank's own classes share the branch code. An app in another package can't see it." },
+        ] },
       },
     ],
   },
@@ -210,6 +227,15 @@ const FIRST = {
           "A ", t("guest", "class", "class"), " ", t("reserves", "class!", "class"), " a ", t("room", "class", "class"),
           " in the ", t("hotel app", "left out", "not"), ", then ", t("walks", "left out", "not"), " to the desk.",
         ] },
+      },
+      {
+        say: "Watch the front desk. Each time a guest reserves, the app writes it down.",
+        scene: { type: "skit", desk: "Front desk", staff: "Ms. Reyes", record: "Reservation", fields: ["guest", "room", "date"],
+          visits: [
+            { who: "Carlo", say: "Room 204 for Friday, please!", values: ["\"Carlo\"", "204", "\"Fri\""] },
+            { who: "Liza", say: "Can I reserve a room for Sunday?", values: ["\"Liza\"", "310", "\"Sun\""] },
+          ],
+          note: "Many reservations, each with its own guest, room and date. That makes Reservation a class." },
       },
       {
         say: "A verb becomes a class when the app must remember each time it happens.",
@@ -232,16 +258,17 @@ const FIRST = {
     scenario: "Iron Gym",
     steps: [
       {
-        say: "One Member class. Many members, each an object with its own values.",
-        scene: { type: "stamp", name: "Member", attrs: ["- name : String", "- expires : String", "- visits : int"], objects: [
-          { title: "ana : Member", values: ["\"Ana\"", "\"2027-01\"", "4"] },
-          { title: "ben : Member", values: ["\"Ben\"", "\"2027-06\"", "20"] },
-        ] },
+        say: "Ana joins Iron Gym. The app now keeps her as an object: one real member, built from the Member class.",
+        scene: { type: "anatomy", cls: "Member", object: "ana",
+          attrs: [["name", "String"], ["expires", "String"], ["visits", "int"]],
+          values: ["\"Ana\"", "\"2027-01\"", "4"],
+          valuesText: "Ana's own data, written into the class's blanks. When Ben joins, his object gets the same blanks with his own values.",
+          real: { kind: "person", caption: "Ana, at the gym" } },
       },
       {
         say: "Try it: call a method on one member. The other one doesn't change.",
         try: true,
-        scene: { type: "call", objects: [
+        scene: { type: "call", people: true, objects: [
           { id: "ana", values: { name: "Ana", visits: 4 } },
           { id: "ben", values: { name: "Ben", visits: 20 } },
         ], calls: [
@@ -308,10 +335,19 @@ const SECOND = {
         ] },
       },
       {
-        say: "Name what is stored, not what happens. Avoid vague names.",
+        say: "Never an action word. Turn the action into the thing the app remembers each time it happens.",
         scene: { type: "pairs", pairs: [
-          { from: "DeliverFood", to: "Delivery", note: "a thing" },
+          { from: "deliver", to: "Delivery", note: "one trip, with its rider" },
+          { from: "DeliverFood", to: "Delivery", note: "the thing, not the doing" },
+          { from: "pay", to: "Payment", note: "one payment, with its amount" },
+          { from: "rateRider", to: "Rating", note: "one rating, with its stars" },
+        ] },
+      },
+      {
+        say: "And avoid vague names: say exactly who or what it is.",
+        scene: { type: "pairs", pairs: [
           { from: "Info", to: "Customer", note: "specific" },
+          { from: "Data", to: "MenuItem", note: "specific" },
         ] },
       },
       {
@@ -398,7 +434,7 @@ const SECOND = {
       {
         say: "Customers are opening accounts today. Press the button to create each one.",
         try: true,
-        scene: { type: "ctor", name: "BankAccount", noun: "bank account", plural: "accounts",
+        scene: { type: "ctor", people: true, name: "BankAccount", noun: "bank account", plural: "accounts",
           startsWith: "Every one starts with an owner and an account number.", fields: ["owner", "accountNo"], queue: [
             ["Maria", "0001"], ["Leo", "0002"], ["Ana", "0003"],
           ] },
@@ -436,13 +472,21 @@ const SECOND = {
         scene: { type: "box", name: "Student", attrs: ["- grade : int", "# name : String", "~ section : String"], methods: ["+ addBonus(points : int) : void", "+ getGrade() : int"], focus: "visibility" },
       },
       {
-        say: "Four symbols, from most closed to most open.",
-        scene: { type: "pairs", pairs: [
-          { from: "- private", to: "only this class", note: "grade" },
-          { from: "~ package", to: "classes in the same package", note: "section" },
-          { from: "# protected", to: "this class + its subclasses", note: "name" },
-          { from: "+ public", to: "everyone", note: "getGrade()" },
-        ], plain: true },
+        say: "Four symbols, from most closed to most open. Click each line in the class and see who can use it.",
+        scene: { type: "vismap", cls: "Student", pkg: "GradeBook", pkgName: "school", sub: "HonorStudent", other: "ParentApp", kinds: [
+          { sign: "-", who: "Only Student itself.",
+            use: "Data that must be protected, like a grade.",
+            example: "- grade : int", why: "No other class can type grade = 100. It changes only through addBonus(), which follows the rules." },
+          { sign: "~", who: "Classes in the same package, like GradeBook in the school package.",
+            use: "Details the school's own classes share, hidden from outside apps.",
+            example: "~ section : String", why: "GradeBook groups students by section. The parent app in another package can't see it." },
+          { sign: "#", who: "Student and its subclasses, like HonorStudent.",
+            use: "Details a subclass builds on.",
+            example: "# name : String", why: "HonorStudent inherits name and can use it. Outside classes can't." },
+          { sign: "+", who: "Every class.",
+            use: "Methods others need to call.",
+            example: "+ getGrade() : int", why: "The report card and the parent app can both ask for the grade, but only read it." },
+        ] },
       },
     ],
   },
@@ -456,6 +500,15 @@ const SECOND = {
           "A ", t("patient", "class", "class"), " ", t("books", "class!", "class"), " a ", t("doctor", "class", "class"),
           " in the ", t("clinic app", "left out", "not"), ", then ", t("waits", "left out", "not"), " in the lobby.",
         ] },
+      },
+      {
+        say: "At the clinic, every booking is remembered: who, which doctor, and when.",
+        scene: { type: "skit", desk: "Clinic desk", staff: "Nurse Joy", record: "Appointment", fields: ["patient", "doctor", "time"],
+          visits: [
+            { who: "Mang Tonyo", say: "I'd like to see Dr. Cruz tomorrow.", values: ["\"Tonyo\"", "\"Dr. Cruz\"", "\"9:00\""] },
+            { who: "Bea", say: "Book me with Dr. Lim, please!", values: ["\"Bea\"", "\"Dr. Lim\"", "\"2:30\""] },
+          ],
+          note: "An appointment stores data: the patient, the doctor, the time. Many of them. That is why Appointment is a class." },
       },
       {
         say: "If the app must remember each time the action happens, the verb becomes a class.",
@@ -478,11 +531,12 @@ const SECOND = {
     scenario: "The coffee shop",
     steps: [
       {
-        say: "One Order class. Every cup ordered is its own object.",
-        scene: { type: "stamp", name: "Order", attrs: ["- drink : String", "- size : String", "- shots : int"], objects: [
-          { title: "order1 : Order", values: ["\"Latte\"", "\"Large\"", "2"] },
-          { title: "order2 : Order", values: ["\"Mocha\"", "\"Small\"", "1"] },
-        ] },
+        say: "Someone orders a large latte. The app keeps that order as an object: one real order, built from the Order class.",
+        scene: { type: "anatomy", cls: "Order", object: "order1",
+          attrs: [["drink", "String"], ["size", "String"], ["shots", "int"]],
+          values: ["\"Latte\"", "\"Large\"", "2"],
+          valuesText: "This order's own data, written into the class's blanks. The next cup ordered gets its own object, with the same blanks and its own values.",
+          real: { kind: "cup", caption: "the latte on the counter" } },
       },
       {
         say: "Try it: add a shot to one order. The other cup stays the same.",
