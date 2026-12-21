@@ -186,6 +186,32 @@ function Stamp({ scene }) {
   );
 }
 
+/* ---------- signs: a plain key, one row per visibility sign ---------- */
+function Signs({ scene }) {
+  return (
+    <table className="sc-signs">
+      <thead>
+        <tr>
+          <th scope="col">Sign</th>
+          <th scope="col">Means</th>
+          <th scope="col">Who can use it</th>
+          <th scope="col">Example in {scene.cls}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {scene.rows.map((row, i) => (
+          <tr key={row.sign} className="sc-rise" style={delayStyle(0.15 + i * 0.35)}>
+            <td><span className={`sc-signs-sign is-${row.name}`}>{row.sign}</span></td>
+            <td className="sc-signs-name">{row.name}</td>
+            <td>{row.who}</td>
+            <td><code>{row.example}</code></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 /* ---------- pairs: before → after ---------- */
 function Pairs({ scene }) {
   return (
@@ -781,7 +807,7 @@ function Skit({ scene, still }) {
   );
 }
 
-const SCENES = { anatomy: Anatomy, vismap: VisMap, skit: Skit, dispatch: Dispatch, diagram: Diagram, lifecycle: Lifecycle, count: Count, crowd: Crowd, form: Form, box: Box, stamp: Stamp, pairs: Pairs, tag: Tag, call: Call, ctor: Ctor, access: Access };
+const SCENES = { anatomy: Anatomy, vismap: VisMap, skit: Skit, dispatch: Dispatch, diagram: Diagram, lifecycle: Lifecycle, count: Count, crowd: Crowd, form: Form, box: Box, stamp: Stamp, pairs: Pairs, signs: Signs, tag: Tag, call: Call, ctor: Ctor, access: Access };
 
 // still: no animation, the scene as it ends (used by the simple view).
 export default function Scene({ scene, still = false }) {
