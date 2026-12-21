@@ -5,11 +5,11 @@
  * thin rules, lime only for the main action and progress.
  */
 .go1-breakdown {
-  --go1-class: var(--cc-info);
+  --go1-class: #5b95ff; /* vivid blue */
   --go1-attribute: var(--cc-ok);
   --go1-method: var(--cc-warn);
   --go1-object: #7fd6c4;
-  --go1-not: var(--cc-faint);
+  --go1-not: #ff62ad; /* hot pink: far from the blue of Class, so the two never look alike */
 
   margin: 0 0 2.5rem;
   color: var(--cc-text);
@@ -211,7 +211,7 @@
 .go1-row {
   position: relative;
   display: grid;
-  grid-template-columns: 2.5rem 1fr auto 1rem;
+  grid-template-columns: 2.5rem 1fr 1rem; /* number, text, arrow */
   gap: 1rem;
   align-items: baseline;
   width: 100%;
@@ -1649,6 +1649,8 @@
 .go1-check > .go1-check-how,
 .go1-check > .go1-paragraph,
 .go1-check > .go1-lines,
+.go1-check > .go1-deck,
+.go1-check > .go1-pip,
 .go1-check > .go1-rename,
 .go1-check > .go1-explain-bar,
 .go1-check > .go1-nudge,
@@ -1732,10 +1734,11 @@
   margin-bottom: 0;
   color: var(--cc-text);
   font-size: 1rem;
-  line-height: 2.3;
+  line-height: 3;
 }
 
 .go1-word {
+  position: relative;
   padding: 0.1rem 0.35rem;
   border: 0;
   border-bottom: 2px dashed var(--cc-line-3);
@@ -1753,13 +1756,47 @@
 
 /* Marked: tinted in the label colour. The label buttons above act as the legend. */
 .go1-word.is-marked {
-  border-bottom: 2px solid var(--tone);
-  background: color-mix(in srgb, var(--tone) 14%, transparent);
+  border-bottom: 3px solid var(--tone);
+  background: color-mix(in srgb, var(--tone) 30%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--tone);
 }
 
 .go1-word.is-wrong {
   border-bottom-color: var(--cc-err);
   animation: sc-shake 0.35s ease-in-out;
+}
+
+/* The label a word was given, written above it so the answer is readable at a glance. */
+.go1-word-tag {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 0;
+  padding: 0 0.3rem;
+  border-radius: 3px;
+  border: 0;
+  background: var(--tone);
+  color: #0b1220;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.go1-word.is-wrong .go1-word-tag {
+  text-decoration: line-through;
+  text-decoration-color: #0b1220;
+  text-decoration-thickness: 2px;
+  opacity: 0.8;
+}
+
+.go1-word.is-selected {
+  animation: go1-focus-pulse 1.4s ease-in-out 2;
+}
+
+@keyframes go1-focus-pulse {
+  50% { box-shadow: inset 3px 0 0 var(--tone, transparent), 0 0 0 4px color-mix(in srgb, var(--cc-lime) 35%, transparent); }
 }
 
 .go1-word.is-selected,
@@ -1858,12 +1895,97 @@
 }
 
 .go1-rename-box {
+  position: relative;
   border: 1px solid var(--cc-wire);
+  border-radius: 8px;
   background: var(--cc-sunken);
+  overflow: hidden;
+  transition: box-shadow 0.15s, border-color 0.15s;
 }
 
-.go1-rename-box.is-right { border-color: var(--cc-ok-line); }
-.go1-rename-box.is-wrong { border-color: var(--cc-err-line); }
+.go1-rename-box.is-right {
+  border: 2px solid var(--cc-ok);
+  background: color-mix(in srgb, var(--cc-ok) 8%, var(--cc-sunken));
+}
+
+.go1-rename-box.is-wrong {
+  border: 2px solid var(--cc-err);
+  background: color-mix(in srgb, var(--cc-err) 7%, var(--cc-sunken));
+  animation: sc-shake 0.35s ease-in-out;
+  cursor: pointer;
+}
+
+.go1-rename-box.is-right { cursor: pointer; }
+
+.go1-rename-box.is-selected {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-lime) 45%, transparent);
+}
+
+/* A solid strip on top: green "Good name" or red "Breaks a rule". */
+.go1-rename-flag {
+  display: block;
+  padding: 0.25rem 0.6rem;
+  background: var(--cc-err);
+  color: #0b1220;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.go1-rename-box.is-right .go1-rename-flag { background: var(--cc-ok); }
+
+/* Rule lights: each naming rule, lit green or red for what is typed now. */
+.go1-rules {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0 0.75rem 0.65rem;
+  list-style: none;
+  font-size: 0.76rem;
+}
+
+.go1-rules li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: color 0.15s;
+}
+
+.go1-rules .go1-rule-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+}
+
+.go1-rule-icon svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.go1-rules li.is-ok { color: var(--cc-ok); }
+.go1-rules li.is-ok .go1-rule-icon { background: color-mix(in srgb, var(--cc-ok) 25%, transparent); }
+.go1-rules li.is-off { color: var(--cc-err); font-weight: 700; }
+.go1-rules li.is-off .go1-rule-icon { background: var(--cc-err); color: #0b1220; }
+
+.go1-pip-rule {
+  display: inline-block;
+  margin: 0 0.25rem 0.15rem 0;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  background: var(--cc-err);
+  color: #0b1220;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
 
 .go1-rename-name {
   position: relative;
@@ -2205,15 +2327,25 @@
 }
 
 .go1-dzone-sign {
-  display: inline-grid;
-  place-items: center;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
   width: 1.5rem;
   height: 1.5rem;
   border: 1px solid var(--tone, var(--cc-line-3));
+  border-radius: 3px;
   color: var(--tone, var(--cc-ink));
-  font-size: 0.95rem;
-  font-weight: 700;
-  text-transform: none;
+}
+
+.go1-dzone-sign svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .go1-dzone-count {
@@ -3297,3 +3429,1944 @@
 .go4-bp-pin.is-focus {
   transform: translate(-50%, calc(-50% - 1px));
 }
+
+/* ---------- Pip explains the graded answers ---------- */
+.go1-pip {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 0.9rem;
+  align-items: start;
+  margin-top: 1rem;
+  text-align: left;
+}
+
+.go1-pip-owl {
+  padding-top: 0.4rem;
+  animation: go1-pip-hop 0.5s ease-out;
+}
+
+.go1-pip.is-wrong .go1-pip-owl { animation: go1-pip-tilt 0.7s ease-in-out; }
+
+@keyframes go1-pip-hop {
+  0% { transform: translateY(6px) scale(0.92); }
+  55% { transform: translateY(-5px) scale(1.03); }
+  100% { transform: none; }
+}
+
+@keyframes go1-pip-tilt {
+  0%, 100% { transform: rotate(0); }
+  30% { transform: rotate(-9deg); }
+  65% { transform: rotate(6deg); }
+}
+
+/* The speech bubble, with its tail pointing at Pip. */
+.go1-pip-bubble {
+  position: relative;
+  padding: 0.8rem 1rem 0.85rem;
+  border: 1px solid var(--cc-line);
+  border-left: 3px solid var(--cc-info);
+  border-radius: var(--cc-radius);
+  background: var(--cc-panel, var(--cc-surface));
+  animation: go1-in 0.3s ease-out;
+}
+
+.go1-pip.is-wrong .go1-pip-bubble { border-left-color: var(--cc-err); }
+.go1-pip.is-right .go1-pip-bubble { border-left-color: var(--cc-ok); }
+
+.go1-pip-bubble::before {
+  content: "";
+  position: absolute;
+  top: 1.4rem;
+  left: -9px;
+  width: 12px;
+  height: 12px;
+  border-bottom: 1px solid var(--cc-line);
+  border-left: 1px solid var(--cc-line);
+  background: inherit;
+  transform: rotate(45deg);
+}
+
+.go1-pip-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.35rem;
+  color: var(--cc-lime);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.go1-pip-count {
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--cc-err) 22%, transparent);
+  color: var(--cc-err);
+  letter-spacing: 0.02em;
+}
+
+.go1-pip-bubble p {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+}
+
+.go1-pip-bubble p + p { margin-top: 0.35rem; }
+
+.go1-pip-line { color: var(--cc-text); }
+
+.go1-pip-score {
+  padding-bottom: 0.45rem;
+  border-bottom: 1px dashed var(--cc-line);
+  color: var(--cc-text);
+}
+
+.go1-pip-score strong { color: var(--cc-ink); }
+.go1-pip-score.is-ok strong { color: var(--cc-ok); }
+.go1-pip-score.is-warn strong { color: var(--cc-warn); }
+
+.go1-pip-bubble .go1-streak-note {
+  display: block;
+  margin-top: 0.4rem;
+}
+
+.go1-pip.is-done .go1-pip-owl { animation: go1-pip-cheer 0.9s ease-in-out; }
+
+@keyframes go1-pip-cheer {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-10px) rotate(-6deg); }
+  50% { transform: translateY(0) rotate(0); }
+  75% { transform: translateY(-6px) rotate(6deg); }
+}
+
+.go1-pip-line code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cc-ink);
+  font-weight: 700;
+}
+
+.go1-pip-teach { color: var(--cc-ink); }
+
+.go1-pip-label {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border-radius: 3px;
+  background: var(--tone);
+  color: #0b1220;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.go1-pip-label.is-struck {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+  opacity: 0.8;
+}
+
+.go1-pip-more {
+  color: var(--cc-faint);
+  font-size: 0.82rem !important;
+}
+
+.go1-pip-why {
+  padding: 0.45rem 0.65rem;
+  border-left: 2px solid var(--cc-warn-line);
+  background: var(--cc-sunken);
+  color: var(--cc-text);
+}
+
+.go1-pip-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+  padding-top: 0.6rem;
+  border-top: 1px dashed var(--cc-line);
+}
+
+.go1-pip-chip {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--cc-line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--cc-faint);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.go1-pip-chip:hover { color: var(--cc-ink); }
+
+.go1-pip-chip.is-on {
+  border-color: var(--cc-err);
+  color: var(--cc-ink);
+  background: color-mix(in srgb, var(--cc-err) 12%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go1-pip-owl, .go1-pip-bubble, .go1-word.is-selected { animation: none; }
+}
+
+/* ---------- Sorting deck (SortDeck.jsx) ---------- */
+.go1-word.is-current,
+.go1-line-item.is-current {
+  outline: 2px solid var(--cc-lime);
+  outline-offset: 2px;
+  animation: go1-current 1.6s ease-in-out infinite;
+}
+
+@keyframes go1-current {
+  50% { outline-color: color-mix(in srgb, var(--cc-lime) 35%, transparent); }
+}
+
+.go1-deck {
+  margin-top: 1.4rem;
+  margin-bottom: 0.5rem;
+  user-select: none;
+}
+
+.go1-deck-table {
+  display: grid;
+  justify-items: center;
+}
+
+.go1-deck.is-pair .go1-deck-table {
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 1.15fr) minmax(0, 1fr);
+  gap: 1rem;
+  align-items: stretch;
+  justify-items: stretch;
+}
+
+.go1-deck-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 380px;
+  min-height: 200px;
+  margin: 0 auto;
+}
+
+/* The cards still to come, peeking out under the top one. */
+.go1-deck-stack {
+  position: absolute;
+  inset: 22px 18px 4px;
+  border-radius: 12px;
+  background: var(--cc-surface-2, var(--cc-surface));
+  box-shadow: 0 6px 0 -1px color-mix(in srgb, var(--cc-line) 90%, transparent), 0 12px 0 -3px color-mix(in srgb, var(--cc-line) 60%, transparent);
+  opacity: calc(min(var(--left), 2) / 2);
+}
+
+.go1-card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+  max-width: 340px;
+  padding: 0.95rem 1.1rem 0.85rem;
+  border: 1px solid color-mix(in srgb, var(--cc-lime) 45%, var(--cc-line));
+  border-radius: 12px;
+  background: linear-gradient(160deg, #1d2846, #121a2e);
+  box-shadow: 0 16px 34px rgb(0 0 0 / 45%);
+  text-align: center;
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.2s;
+  animation: go1-deal 0.38s cubic-bezier(0.2, 1.2, 0.4, 1);
+}
+
+.go1-card:focus-visible {
+  outline: 2px solid var(--cc-lime);
+  outline-offset: 3px;
+}
+
+.go1-card.is-dragging {
+  cursor: grabbing;
+  transition: none;
+  box-shadow: 0 26px 48px rgb(0 0 0 / 55%);
+}
+
+.go1-card.is-wrong {
+  border-color: var(--cc-err);
+}
+
+@keyframes go1-deal {
+  from { opacity: 0; transform: translateY(-18px) rotate(-4deg) scale(0.94); }
+  to { opacity: 1; transform: none; }
+}
+
+.go1-card-count {
+  color: var(--cc-faint);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.go1-card-word {
+  margin: 0;
+  color: var(--cc-ink);
+  font-size: 1.65rem;
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.go1-card-word.is-code {
+  font-family: var(--cc-font-mono);
+  font-size: 1.02rem;
+  font-weight: 700;
+}
+
+.go1-card-context {
+  margin: 0;
+  color: var(--cc-faint);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.go1-card-context mark {
+  padding: 0 0.2rem;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--cc-lime) 28%, transparent);
+  color: var(--cc-ink);
+  font-weight: 700;
+}
+
+.go1-card-was {
+  margin: 0;
+  color: var(--cc-err);
+  font-size: 0.82rem;
+}
+
+.go1-card-was span {
+  padding: 0 0.3rem;
+  border-radius: 3px;
+  background: var(--tone);
+  color: #0b1220;
+  font-weight: 700;
+  text-decoration: line-through;
+}
+
+.go1-card-hint {
+  color: color-mix(in srgb, var(--cc-faint) 80%, transparent);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  white-space: pre;
+}
+
+.go1-card.is-done {
+  border-style: dashed;
+  border-color: var(--cc-line);
+  background: transparent;
+  box-shadow: none;
+  cursor: default;
+}
+
+.go1-card-done-mark {
+  color: var(--cc-lime);
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.go1-card-done {
+  margin: 0;
+  color: var(--cc-ink);
+  font-weight: 700;
+}
+
+.go1-card-sub {
+  margin: 0;
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+}
+
+/* Piles */
+.go1-deck-piles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.go1-pile {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 2px solid var(--tone);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--tone) 9%, transparent);
+  overflow: hidden;
+  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.go1-pile.is-open {
+  cursor: pointer;
+}
+
+.go1-pile.is-open:hover {
+  background: color-mix(in srgb, var(--tone) 17%, transparent);
+}
+
+.go1-pile.is-hot {
+  background: color-mix(in srgb, var(--tone) 26%, transparent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--tone) 30%, transparent);
+  transform: scale(1.03);
+}
+
+.go1-pile-drop {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 52px;
+  padding: 0.6rem 0.8rem;
+  border: 0;
+  background: var(--tone);
+  color: #0b1220;
+  font-size: 1.02rem;
+  font-weight: 800;
+  text-align: left;
+  cursor: pointer;
+}
+
+.go1-pile-drop:disabled {
+  cursor: default;
+}
+
+.go1-pile-drop:not(:disabled):hover {
+  filter: brightness(1.08);
+}
+
+.go1-pile-key {
+  display: grid;
+  place-items: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 5px;
+  background: rgb(0 0 0 / 18%);
+  font-size: 0.8rem;
+}
+
+.go1-pile-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.go1-pile-count {
+  min-width: 1.8rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #0b1220;
+  color: var(--tone);
+  font-size: 0.85rem;
+  text-align: center;
+  animation: go1-bump 0.35s ease-out;
+}
+
+@keyframes go1-bump {
+  40% { transform: scale(1.45); }
+}
+
+.go1-pile-list {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.35rem;
+  min-height: 84px;
+  margin: 0;
+  padding: 0.65rem;
+  list-style: none;
+}
+
+.go1-pile-chip {
+  padding: 0.15rem 0.6rem;
+  border: 1.5px solid var(--tone);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 20%, transparent);
+  color: var(--cc-ink);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  animation: go1-in 0.25s ease-out;
+}
+
+.go1-pile-chip.is-right {
+  border-color: var(--cc-ok);
+}
+
+.go1-pile-chip.is-right span { color: var(--cc-ok); }
+
+.go1-pile-chip.is-wrong {
+  border-style: dashed;
+  border-color: var(--cc-err);
+}
+
+.go1-pile-chip.is-wrong span { color: var(--cc-err); }
+
+.go1-pile-chip.is-current {
+  outline: 2px solid var(--cc-lime);
+  outline-offset: 1px;
+}
+
+.go1-pile-empty {
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+  font-style: italic;
+}
+
+/* The card on its way to a pile. */
+.go1-card-ghost {
+  position: fixed;
+  z-index: 60;
+  padding: 1.2rem 1rem;
+  border-radius: 12px;
+  background: var(--tone);
+  color: #0b1220;
+  font-size: 1.3rem;
+  font-weight: 800;
+  text-align: center;
+  pointer-events: none;
+  animation: go1-fly 0.32s cubic-bezier(0.5, 0, 0.7, 0.4) forwards;
+}
+
+@keyframes go1-fly {
+  to { opacity: 0.15; transform: translate(var(--dx), var(--dy)) scale(0.28) rotate(8deg); }
+}
+
+.go1-deck-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 1rem 0 0;
+  color: var(--cc-faint);
+  font-size: 0.8rem;
+}
+
+.go1-deck-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--cc-sunken);
+  overflow: hidden;
+}
+
+.go1-deck-bar span {
+  display: block;
+  height: 100%;
+  background: var(--cc-lime);
+  transition: width 0.3s ease-out;
+}
+
+@media (max-width: 680px) {
+  .go1-deck.is-pair .go1-deck-table {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: "slot slot" "left right";
+  }
+  .go1-deck.is-pair .go1-deck-slot { grid-area: slot; }
+  .go1-pile.is-left { grid-area: left; }
+  .go1-pile.is-right { grid-area: right; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go1-card, .go1-card-ghost, .go1-pile-count, .go1-pile-chip, .go1-word.is-current, .go1-line-item.is-current { animation: none; }
+}
+
+/* ---------- Cartoon people (Person.jsx) ---------- */
+.sc-person {
+  display: block;
+  overflow: visible;
+}
+
+.sc-person-body,
+.sc-person-leg,
+.sc-person-arm,
+.sc-person-hand {
+  transform-box: fill-box;
+}
+
+.sc-person-leg { transform-origin: 50% 0; }
+.sc-person-arm, .sc-person-hand { transform-origin: 50% 0; }
+
+/* idle: a slow breath */
+.sc-person.is-idle .sc-person-body {
+  transform-origin: 50% 100%;
+  animation: sc-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes sc-breathe {
+  50% { transform: scaleY(1.025); }
+}
+
+/* walk: legs and arms swing, the body bobs */
+.sc-person.is-walk .sc-person-body { animation: sc-bob 0.5s ease-in-out infinite; }
+.sc-person.is-walk .sc-person-leg.is-left,
+.sc-person.is-walk .sc-person-arm.is-right { animation: sc-swing 0.5s ease-in-out infinite; }
+.sc-person.is-walk .sc-person-leg.is-right,
+.sc-person.is-walk .sc-person-arm.is-left { animation: sc-swing 0.5s ease-in-out infinite reverse; }
+.sc-person.is-walk .sc-person-hand { opacity: 0; }
+
+@keyframes sc-bob {
+  50% { transform: translateY(-1.5px); }
+}
+
+@keyframes sc-swing {
+  0%, 100% { transform: rotate(18deg); }
+  50% { transform: rotate(-18deg); }
+}
+
+/* wave: the right arm goes up and waves a few times */
+.sc-person.is-wave .sc-person-arm.is-right,
+.sc-person.is-wave .sc-person-hand.is-right {
+  transform-box: view-box;
+  transform-origin: 37.5px 32px;
+  animation: sc-wave 1.6s ease-in-out 0.3s 2 both;
+}
+
+@keyframes sc-wave {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-150deg); }
+  35% { transform: rotate(-120deg); }
+  50% { transform: rotate(-155deg); }
+  65% { transform: rotate(-120deg); }
+  80% { transform: rotate(-150deg); }
+}
+
+/* jump: a happy hop, arms up */
+.sc-person.is-jump { animation: sc-hop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.sc-person.is-jump .sc-person-arm,
+.sc-person.is-jump .sc-person-hand {
+  transform-box: view-box;
+  animation: sc-cheer 0.6s ease-out;
+}
+.sc-person.is-jump .sc-person-arm.is-left, .sc-person.is-jump .sc-person-hand.is-left { transform-origin: 10.5px 32px; --cheer: 140deg; }
+.sc-person.is-jump .sc-person-arm.is-right, .sc-person.is-jump .sc-person-hand.is-right { transform-origin: 37.5px 32px; --cheer: -140deg; }
+
+@keyframes sc-hop {
+  35% { transform: translateY(-10px); }
+  60% { transform: translateY(0) scaleY(0.94); }
+}
+
+@keyframes sc-cheer {
+  30%, 70% { transform: rotate(var(--cheer)); }
+}
+
+/* In a crowd card, the person stands where the initials were. */
+.sc-card-person {
+  margin-bottom: -4px;
+}
+
+/* The parade: little people walking in under the cards while the count climbs. */
+.sc-parade {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px 6px;
+  margin: 0.8rem auto 0;
+  max-width: 460px;
+}
+
+.sc-parade-person {
+  opacity: 0;
+  animation: sc-walk-in 1s ease-out forwards;
+}
+
+.sc-parade.is-still .sc-parade-person { opacity: 1; animation: none; }
+
+@keyframes sc-walk-in {
+  from { opacity: 0; transform: translateX(-60px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Objects that are people: the person stands at the top-left of the object box. */
+.sc-object.has-person {
+  position: relative;
+  padding-top: 0;
+}
+
+.sc-object-person {
+  position: absolute;
+  top: -44px;
+  left: 8px;
+}
+
+.sc-objects:has(.has-person) {
+  padding-top: 46px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-person, .sc-person * { animation: none !important; }
+  .sc-parade-person { opacity: 1; }
+}
+
+/* ---------- access: point at the member a line uses ---------- */
+.sc-run.is-pressed.is-ok { border-color: var(--cc-ok); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cc-ok) 35%, transparent); }
+.sc-run.is-pressed.is-blocked { border-color: var(--cc-err); box-shadow: 0 0 0 2px color-mix(in srgb, var(--cc-err) 35%, transparent); }
+
+.sc-access-member {
+  position: relative;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.sc-access-member.is-target {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+  animation: sc-pop 0.35s ease-out;
+}
+
+.sc-access-member.is-target.is-ok { color: var(--cc-ok); background: color-mix(in srgb, var(--cc-ok) 14%, transparent); }
+.sc-access-member.is-target.is-blocked { color: var(--cc-err); background: color-mix(in srgb, var(--cc-err) 14%, transparent); }
+
+.sc-access-pin {
+  margin-left: 0.6rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 3px;
+  background: currentColor;
+  font-family: var(--cc-font-body);
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+/* The pin's text stays dark on the coloured pill. */
+.sc-access-member.is-ok .sc-access-pin { background: var(--cc-ok); color: #0b1220; }
+.sc-access-member.is-blocked .sc-access-pin { background: var(--cc-err); color: #0b1220; }
+
+/* ---------- anatomy: what an object is ---------- */
+.sc-anat {
+  display: grid;
+  gap: 1.1rem;
+  justify-items: center;
+  width: 100%;
+}
+
+/* class | link | object | the real thing. The class and object rows line up, so each blank
+   sits across from its value. */
+.sc-anat-grid {
+  display: grid;
+  grid-template-columns: auto 64px auto auto;
+  grid-template-rows: auto auto repeat(var(--rows), auto);
+  align-items: stretch;
+  column-gap: 0;
+}
+
+.sc-anat-cap {
+  padding-bottom: 0.4rem;
+  color: var(--cc-faint);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.sc-anat-cell {
+  display: flex;
+  align-items: center;
+  min-width: 180px;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--cc-wire);
+  border-top: 0;
+  background: var(--cc-surface);
+  color: var(--cc-text);
+  font-size: 0.84rem;
+  white-space: nowrap;
+  transition: background 0.25s, box-shadow 0.25s;
+}
+
+.sc-anat-cell.is-head {
+  justify-content: center;
+  padding: 0.55rem 0.85rem;
+  border-top: 1px solid var(--cc-wire);
+  color: var(--cc-ink);
+  font-weight: 700;
+}
+
+.sc-anat-cell.is-head + .sc-anat-new + .sc-anat-cell,
+.sc-anat-cell.is-object { border-color: color-mix(in srgb, var(--go1-object, #7fd6c4) 55%, var(--cc-wire)); }
+
+.sc-anat-cell.is-class.is-head { border-bottom: 1px solid var(--cc-wire); }
+.sc-anat-cell.is-object.is-head { border-bottom: 1px solid color-mix(in srgb, var(--go1-object, #7fd6c4) 55%, var(--cc-wire)); }
+
+.sc-anat-cell.is-class:not(.is-head) { color: var(--cc-muted); }
+
+.sc-anat-value {
+  margin-left: 0.35rem;
+  color: var(--cc-ink);
+  font-weight: 700;
+}
+
+/* The arrow from class to object, and a dashed line from each blank to its value. */
+.sc-anat-new {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+}
+
+.sc-anat-new::after { content: " →"; white-space: pre; }
+
+.sc-anat-link {
+  align-self: center;
+  height: 0;
+  margin: 0 6px;
+  border-top: 1.5px dashed color-mix(in srgb, var(--cc-faint) 70%, transparent);
+}
+
+/* The real thing the object stands for. */
+.sc-anat-real {
+  grid-column: 4;
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 0.3rem;
+  margin-left: 1.6rem;
+  padding-left: 1.6rem;
+  border-left: 1.5px dashed var(--cc-line);
+}
+
+.sc-anat-real-name {
+  max-width: 120px;
+  color: var(--cc-muted);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.sc-anat-real .sc-anat-cap { padding-bottom: 0.2rem; }
+
+/* The highlighted part. */
+.sc-anat-part { border-radius: 3px; transition: background 0.25s, color 0.25s; }
+.sc-anat-part.is-lit { background: var(--cc-lime); color: #0b1220; padding: 0 0.15rem; }
+.sc-anat-cell.is-head.is-lit u { text-decoration-color: var(--cc-lime); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+.sc-anat-cell.is-object.is-lit:not(.is-head) { background: color-mix(in srgb, var(--cc-lime) 14%, var(--cc-surface)); }
+.sc-anat-cell.is-object.is-lit .sc-anat-value { color: var(--cc-lime); }
+
+/* The four parts, and what the selected one means. */
+.sc-anat-parts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.sc-anat-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.75rem 0.35rem 0.4rem;
+  border: 1px solid var(--cc-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--cc-muted);
+  font-size: 0.84rem;
+  cursor: pointer;
+}
+
+.sc-anat-tab code { padding: 0; border: 0; background: none; color: inherit; }
+
+.sc-anat-tab[aria-selected="true"] {
+  border-color: var(--cc-lime);
+  color: var(--cc-ink);
+}
+
+.sc-anat-num {
+  display: inline-grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  background: var(--cc-sunken);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.sc-anat-tab[aria-selected="true"] .sc-anat-num { background: var(--cc-lime); color: #0b1220; }
+
+.sc-anat-text {
+  max-width: 560px;
+  min-height: 3em;
+  margin: 0;
+  color: var(--cc-text);
+  font-size: 0.95rem;
+  line-height: 1.55;
+  text-align: center;
+  animation: go1-in 0.3s ease-out;
+}
+
+@media (max-width: 720px) {
+  .sc-anat-grid { grid-template-columns: auto 40px auto; }
+  .sc-anat-real { display: none; }
+  .sc-anat-cell { min-width: 0; }
+}
+
+/* ---------- call: press a method, it lands on one object ---------- */
+.sc-call-objects {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.5rem 2.25rem;
+}
+
+.sc-call-obj {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  transition: opacity 0.3s;
+}
+
+.sc-call-obj.is-skipped { opacity: 0.6; }
+
+/* The slot above each object where a call arrives. */
+.sc-call-inbox {
+  display: grid;
+  place-items: center;
+  height: 2.4rem;
+}
+
+.sc-call-msg {
+  position: relative;
+  padding: 0.2rem 0.55rem 0.2rem 0.5rem;
+  border: 1px solid var(--cc-lime);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cc-lime) 14%, var(--cc-surface));
+  color: var(--cc-ink);
+  font-size: 0.78rem;
+  animation: sc-call-drop 0.45s cubic-bezier(0.25, 1.4, 0.5, 1) both;
+}
+
+/* A short arrow from the message down into the box. */
+.sc-call-msg::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border: 5px solid transparent;
+  border-top-color: var(--cc-lime);
+  transform: translateX(-50%);
+  content: "";
+}
+
+@keyframes sc-call-drop {
+  from { opacity: 0; transform: translateY(-22px); }
+  to { opacity: 1; transform: none; }
+}
+
+.sc-call-quiet {
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+  font-style: italic;
+  animation: sc-fade 0.4s 0.2s both;
+  opacity: 0;
+}
+
+.sc-call-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.sc-call-person { flex: none; }
+
+.sc-call-obj .sc-object.is-hit {
+  border-color: var(--cc-lime);
+  animation: sc-hit 0.5s ease-out 0.3s;
+}
+
+.sc-call-val {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.sc-call-obj .sc-changed { animation-delay: 0.3s; }
+
+/* The +500 / −200 that pops up next to the changed value, then floats away. */
+.sc-call-delta {
+  color: var(--cc-ok);
+  font-size: 0.72rem;
+  font-weight: 800;
+  animation: sc-call-delta 1.8s ease-out 0.3s both;
+}
+
+.sc-call-delta.is-down { color: #ffb35c; }
+
+@keyframes sc-call-delta {
+  0% { opacity: 0; transform: translateY(6px); }
+  15%, 70% { opacity: 1; transform: none; }
+  100% { opacity: 0.55; transform: none; }
+}
+
+.sc-call .sc-log code { color: var(--cc-ink); }
+.sc-call .sc-log strong { color: var(--cc-lime); }
+
+/* ---------- skit: a small hotel lobby ---------- */
+.sc-skit {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+}
+
+.sc-skit-stage {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  height: 190px;
+  margin: 0 auto;
+  border-bottom: 4px solid #4a3a2e;
+  border-radius: 8px 8px 0 0;
+  /* A back wall with a soft panel line, and a floor strip. */
+  background:
+    linear-gradient(to bottom, transparent 62%, rgb(255 255 255 / 3%) 62%, rgb(255 255 255 / 3%) 63%, transparent 63%),
+    linear-gradient(to bottom, #1a2234, #161d2c);
+}
+
+/* The entrance on the left, where guests walk in. */
+.sc-skit-door {
+  position: absolute;
+  bottom: 0;
+  left: 22px;
+  width: 52px;
+  height: 104px;
+  border: 3px solid #4a3a2e;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(to bottom, #2a3550, #222b40);
+}
+
+.sc-skit-door::after {
+  position: absolute;
+  top: 52%;
+  right: 7px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d8b56a;
+  content: "";
+}
+
+.sc-skit-desk {
+  position: absolute;
+  right: 34px;
+  bottom: 0;
+  display: grid;
+  justify-items: center;
+}
+
+.sc-skit-staff { margin-bottom: -46px; }
+
+.sc-skit-counter {
+  position: relative;
+  z-index: 1;
+  width: 130px;
+  padding: 0.55rem 0;
+  border-radius: 5px 5px 0 0;
+  background: linear-gradient(to bottom, #7a5539, #5f412c);
+  box-shadow: inset 0 3px 0 #8f6748;
+  color: #fbe7cf;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+/* The desk computer, on the counter's left end. */
+.sc-skit-screen {
+  position: absolute;
+  z-index: 2;
+  bottom: 30px;
+  left: -6px;
+  width: 58px;
+  height: 36px;
+  border: 3px solid #2a2f3d;
+  border-radius: 4px;
+  background: #0d1320;
+}
+
+.sc-skit-screen::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 10px;
+  height: 4px;
+  background: #2a2f3d;
+  transform: translateX(-50%);
+  content: "";
+}
+
+/* The record being saved: shows on the screen, then drops down toward the list below. */
+.sc-skit-saved {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--go1-object);
+  font-family: var(--cc-font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  animation: sc-skit-saved var(--skit-dur) linear both;
+}
+
+.sc-skit-saved.is-last { animation-name: sc-skit-saved-stay; }
+
+@keyframes sc-skit-saved {
+  0%, 44% { opacity: 0; }
+  50%, 80% { opacity: 1; }
+  90%, 100% { opacity: 0; }
+}
+
+@keyframes sc-skit-saved-stay {
+  0%, 44% { opacity: 0; }
+  50%, 100% { opacity: 1; }
+}
+
+.sc-skit-name {
+  position: absolute;
+  top: calc(100% + 6px);
+  color: var(--cc-faint);
+  font-size: 0.7rem;
+  white-space: nowrap;
+}
+
+/* Each visitor walks in from the door, talks at the desk, and leaves; the last one stays. */
+.sc-skit-visitor {
+  position: absolute;
+  bottom: 0;
+  right: 170px;
+  display: grid;
+  justify-items: center;
+  opacity: 0;
+  animation: sc-skit-visit var(--skit-dur) linear both;
+}
+
+.sc-skit-visitor.is-last { animation-name: sc-skit-arrive; }
+
+@keyframes sc-skit-visit {
+  0% { opacity: 0; transform: translateX(-230px); }
+  6% { opacity: 1; }
+  28%, 74% { opacity: 1; transform: translateX(0); }
+  94% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(-250px) scaleX(-1); }
+}
+
+@keyframes sc-skit-arrive {
+  0% { opacity: 0; transform: translateX(-230px); }
+  6% { opacity: 1; }
+  28%, 100% { opacity: 1; transform: translateX(0); }
+}
+
+.sc-skit-say {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  width: max-content;
+  max-width: 190px;
+  padding: 0.4rem 0.65rem;
+  border-radius: 10px;
+  background: #fff;
+  color: #1b1f2e;
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.3;
+  transform: translateX(-35%);
+  opacity: 0;
+  animation: sc-skit-say var(--skit-dur) linear both;
+}
+
+.sc-skit-say::after {
+  position: absolute;
+  bottom: -5px;
+  left: 35%;
+  width: 10px;
+  height: 10px;
+  background: #fff;
+  transform: rotate(45deg);
+  content: "";
+}
+
+.sc-skit-visitor.is-last .sc-skit-say { animation-name: sc-skit-say-stay; }
+
+@keyframes sc-skit-say {
+  0%, 28% { opacity: 0; }
+  33%, 70% { opacity: 1; }
+  76%, 100% { opacity: 0; }
+}
+
+@keyframes sc-skit-say-stay {
+  0%, 28% { opacity: 0; }
+  33%, 100% { opacity: 1; }
+}
+
+.sc-skit-records {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  margin-top: 0.6rem;
+}
+
+.sc-skit-records-title {
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* A saved record drops in, and its border flashes once. */
+.sc-skit-record {
+  opacity: 0;
+  animation: sc-skit-record 0.9s ease-out both;
+}
+
+@keyframes sc-skit-record {
+  0% { opacity: 0; transform: translateY(-14px); box-shadow: 0 0 0 0 transparent; }
+  40% { opacity: 1; transform: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--go1-object) 30%, transparent); }
+  100% { opacity: 1; transform: none; box-shadow: 0 0 0 0 transparent; }
+}
+
+.sc-skit .sc-count-note { text-align: center; }
+
+.sc-skit.is-still .sc-skit-visitor,
+.sc-skit.is-still .sc-skit-saved { animation: none; opacity: 0; }
+.sc-skit.is-still .sc-skit-visitor.is-last,
+.sc-skit.is-still .sc-skit-saved.is-last,
+.sc-skit.is-still .sc-skit-record { animation: none; opacity: 1; }
+.sc-skit.is-still .sc-skit-visitor.is-last .sc-skit-say { animation: none; opacity: 1; }
+.sc-skit.is-still .sc-person * { animation: none !important; }
+
+/* ---------- vismap: who can use each member ---------- */
+.sc-vismap {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: left;
+}
+
+.sc-vm-hint {
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 0.85rem;
+}
+
+.sc-vm-hint code { color: var(--cc-ink); }
+
+.sc-vm-map {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: start;
+  gap: 28px 1.25rem;
+}
+
+/* A UML package: a folder with a name tab on top. */
+.sc-vm-package {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-top: 18px;
+  padding: 14px 12px 12px;
+  border: 1px solid var(--cc-line-3);
+  border-radius: 0 6px 6px 6px;
+}
+
+.sc-vm-tab {
+  position: absolute;
+  bottom: 100%;
+  left: -1px;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--cc-line-3);
+  border-bottom: 0;
+  border-radius: 5px 5px 0 0;
+  background: var(--cc-surface-2);
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.68rem;
+}
+
+.sc-vm-package.is-away { align-self: start; }
+
+/* The class whose members we pick. */
+.sc-vm-box {
+  min-width: 220px;
+  border: 1px solid var(--go1-class);
+  border-radius: 4px;
+  background: var(--cc-surface);
+}
+
+.sc-vm-box-name {
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid var(--cc-line-3);
+  text-align: center;
+}
+
+.sc-vm-box-name code { color: var(--cc-ink); font-weight: 800; }
+
+.sc-vm-box-part {
+  display: grid;
+  padding: 0.25rem;
+}
+
+.sc-vm-box-part + .sc-vm-box-part { border-top: 1px solid var(--cc-line-3); }
+
+.sc-vm-row {
+  padding: 0.28rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  color: var(--cc-muted);
+  font-size: 0.8rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.sc-vm-row:hover { background: var(--cc-surface-2); color: var(--cc-ink); }
+
+.sc-vm-row.is-on {
+  border-color: var(--vm);
+  background: color-mix(in srgb, var(--vm) 14%, transparent);
+  color: var(--cc-ink);
+}
+
+:is(.sc-vm-row, .sc-vm-explain).is-private { --vm: #ff8f86; }
+:is(.sc-vm-row, .sc-vm-explain).is-public { --vm: #a8ea7f; }
+:is(.sc-vm-row, .sc-vm-explain).is-protected { --vm: #ffcf6b; }
+:is(.sc-vm-row, .sc-vm-explain).is-package { --vm: #8fb0ff; }
+
+/* A class that tries to use the picked member. */
+.sc-vm-caller {
+  position: relative;
+  display: grid;
+  gap: 0.2rem;
+  min-width: 150px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: 4px;
+  background: var(--cc-surface);
+}
+
+.sc-vm-name { color: var(--cc-ink); font-size: 0.82rem; font-weight: 800; }
+.sc-vm-note { color: var(--cc-faint); font-size: 0.7rem; }
+
+.sc-vm-try {
+  margin-top: 0.3rem;
+  color: var(--cc-text);
+  font-size: 0.76rem;
+}
+
+.sc-vm-verdict {
+  justify-self: start;
+  padding: 0.05rem 0.45rem;
+  border-radius: 3px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  animation: sc-vm-stamp 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation-delay: calc(0.15s + var(--vm-i) * 0.18s);
+}
+
+.sc-vm-caller.is-ok { border-color: color-mix(in srgb, var(--cc-ok) 70%, var(--cc-line)); }
+.sc-vm-caller.is-ok .sc-vm-verdict { background: var(--cc-ok); color: #0b1220; }
+.sc-vm-caller.is-blocked .sc-vm-verdict { background: color-mix(in srgb, var(--cc-err) 85%, #000); color: #fff; }
+.sc-vm-caller.is-blocked .sc-vm-try { color: var(--cc-faint); text-decoration: line-through; text-decoration-color: var(--cc-err); }
+
+@keyframes sc-vm-stamp {
+  from { opacity: 0; transform: scale(1.6); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The subclass sits under the class, with a UML inheritance arrow (hollow triangle) up to it. */
+.sc-vm-caller.is-sub {
+  grid-column: 1;
+  justify-self: start;
+  margin-left: 13px;
+}
+
+.sc-vm-inherit {
+  position: absolute;
+  bottom: 100%;
+  left: 60px;
+  width: 16px;
+  height: 42px;
+  overflow: visible;
+}
+
+.sc-vm-inherit path { fill: none; stroke: var(--cc-muted); stroke-width: 1.5; }
+.sc-vm-inherit path + path { fill: var(--cc-surface); }
+
+/* The explanation for the picked kind. */
+.sc-vm-explain {
+  display: grid;
+  gap: 0.45rem;
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border-left: 3px solid var(--vm);
+  background: color-mix(in srgb, var(--vm) 6%, var(--cc-surface));
+  animation: go1-in 0.3s ease-out;
+}
+
+.sc-vm-explain p { margin: 0; color: var(--cc-text); font-size: 0.88rem; line-height: 1.5; }
+
+.sc-vm-lead {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.sc-vm-lead strong { color: var(--vm); text-transform: capitalize; }
+
+.sc-vm-symbol {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 4px;
+  background: var(--vm);
+  color: #0b1220;
+  font-family: var(--cc-font-mono);
+  font-weight: 800;
+}
+
+.sc-vm-why code {
+  margin-right: 0.3rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 3px;
+  background: var(--cc-surface-2);
+  color: var(--cc-ink);
+  font-weight: 700;
+}
+
+.sc-vm-use span {
+  margin-right: 0.5rem;
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+  .sc-vm-map { grid-template-columns: 1fr; }
+  .sc-vm-package { flex-wrap: wrap; }
+  .sc-vm-caller.is-sub { grid-row: 2; margin-left: 0; }
+  .sc-vm-inherit { display: none; }
+  .sc-skit-door { display: none; }
+  .sc-skit-visitor { right: 150px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sc-call-msg, .sc-call-delta, .sc-vm-verdict, .sc-skit-record { animation: none; opacity: 1; }
+}
+
+/* Code inside these scenes is plain text: no chip behind it. */
+:is(.sc-vm-hint, .sc-vm-box, .sc-vm-caller, .sc-call-msg, .sc-call .sc-log) code {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.sc-vm-row code { white-space: nowrap; }
+
+/* The bank package fills the top row; the subclass and the far-away package share the row below. */
+.sc-vm-package.is-home { grid-column: 1 / -1; justify-self: start; }
+.sc-vm-package.is-away { grid-row: 2; grid-column: 2; justify-self: end; }
+@media (max-width: 640px) {
+  .sc-vm-package.is-away { grid-row: 3; grid-column: 1; justify-self: start; }
+}
+
+/* A concept whose every scenario was watched to the end: a green line on the left. */
+.go1-row.is-complete::before {
+  width: 3px;
+  background: var(--cc-ok);
+}
+
+.go1-row.is-complete .go1-row-num { color: var(--cc-ok); }
+
+.go1-row-done {
+  margin-top: 0.2rem;
+  color: var(--cc-ok);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* ---------- link check: the tray of line kinds above the diagram ---------- */
+.go3-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  align-items: center;
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid var(--cc-line-3);
+  background: var(--cc-surface-2);
+}
+
+.go3-tray-label {
+  margin-right: 0.2rem;
+  color: var(--cc-faint);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.go3-piece {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 0.7rem 0 0.45rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: 4px;
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font-size: 0.84rem;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.go3-piece:hover:not(:disabled) {
+  border-color: var(--cc-lime);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 30%);
+  transform: translateY(-1px);
+}
+
+.go3-piece.is-dragging { opacity: 0.45; }
+.go3-piece:disabled { cursor: default; opacity: 0.5; }
+.go3-piece .go3-glyph { width: 40px; height: 16px; }
+.go3-piece-name { font-weight: 700; }
+.go3-piece-help { color: var(--cc-faint); font-size: 0.74rem; }
+
+/* The panel: what the selected line is now. */
+.go3-kind-now {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.go3-legend {
+  color: var(--cc-faint);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.go3-kind-current {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--cc-line-3);
+  color: var(--cc-ink);
+  font-size: 0.86rem;
+}
+
+.go3-kind-current .go3-glyph { width: 44px; height: 16px; }
+.go3-kind-current span { color: var(--cc-faint); font-size: 0.78rem; }
+
+.go3-kind-empty {
+  padding: 0.5rem 0.6rem;
+  border: 1px dashed var(--cc-line-3);
+  color: var(--cc-muted);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
+/* ---------- link check: multiplicity chips and questions ---------- */
+.go3-mchips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.go3-mchip {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 0.55rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: 4px;
+  background: var(--cc-surface);
+  color: var(--cc-muted);
+  font-size: 0.76rem;
+  text-align: left;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.go3-mchip code {
+  min-width: 2.4em;
+  padding: 0;
+  background: none;
+  color: var(--cc-lime);
+  font-size: 0.92rem;
+  font-weight: 800;
+}
+
+.go3-mchip:hover:not(:disabled) { border-color: var(--cc-lime); color: var(--cc-ink); }
+.go3-mchip.is-dragging { opacity: 0.45; }
+.go3-mchip:disabled { cursor: default; opacity: 0.5; }
+
+.go3-mchips-tip {
+  margin: 0.4rem 0 0.6rem;
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.go3-fields:has(.go3-mq) { grid-template-columns: minmax(0, 1fr); }
+
+/* One end's question: "One Passport has how many Person?", the box, and how it reads. */
+.go3-mq {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: 0.3rem 0.6rem;
+  align-items: center;
+  padding: 0.55rem 0.6rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: 4px;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.go3-mq.is-active { border-color: color-mix(in srgb, var(--cc-lime) 55%, var(--cc-line-3)); }
+.go3-mq.is-target { border-color: var(--cc-lime); background: color-mix(in srgb, var(--cc-lime) 8%, transparent); }
+
+.go3-mq-question {
+  grid-column: 1 / -1;
+  color: var(--cc-text);
+  font-size: 0.84rem;
+}
+
+.go3-mq code {
+  padding: 0;
+  background: none;
+  color: var(--cc-ink);
+  font-weight: 700;
+}
+
+.go3-mq input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.4rem 0.45rem;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface);
+  color: var(--cc-lime);
+  font-family: var(--cc-font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.go3-mq input::placeholder { color: var(--cc-faint); font-weight: 400; }
+.go3-mq input:focus { outline: 2px solid var(--cc-lime); outline-offset: -2px; }
+.go3-panel.is-right .go3-mq input { border-color: var(--cc-ok-line); color: var(--cc-ok); }
+
+.go3-mq-read {
+  margin: 0;
+  color: var(--cc-faint);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+
+.go3-mq-read strong { color: var(--cc-lime); }
+.go3-mq-read.is-bad { color: #ffb35c; }
+
+.go3-mult-float code {
+  padding: 0;
+  background: none;
+  color: var(--cc-lime);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+/* Compact pieces, so the tray stays one row in a narrow diagram. */
+.go3-tray { gap: 0.35rem; padding: 0.45rem 0.6rem; }
+.go3-piece { gap: 0.4rem; min-height: 32px; padding: 0 0.55rem 0 0.35rem; font-size: 0.8rem; }
+.go3-piece .go3-glyph { width: 32px; }
+.go3-piece-help { font-size: 0.7rem; }
+.go3-kind-current { flex-wrap: wrap; }
+.go3-kind-current span { white-space: nowrap; }
+.go3-mq-read code { font-size: 0.92em; }
+
+/* ---------- GO4 encapsulation: a class box whose signs flip ---------- */
+.go4-seal,
+.go4-poly-parent {
+  width: 100%;
+  max-width: 680px;
+  margin: 0.25rem auto 0;
+  border: 1px solid var(--go1-class);
+  border-radius: 4px;
+  background: var(--cc-surface);
+}
+
+.go4-seal-name {
+  padding: 0.55rem;
+  border-bottom: 1px solid var(--cc-line-3);
+  text-align: center;
+}
+
+.go4-seal-name code { padding: 0; background: none; color: var(--cc-ink); font-size: 0.95rem; font-weight: 800; }
+
+.go4-seal-part {
+  display: grid;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+}
+
+.go4-seal-part + .go4-seal-part { border-top: 1px solid var(--cc-line-3); }
+
+.go4-seal-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 6.2rem minmax(0, 1fr) 1.2rem;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.45rem 0.5rem;
+  border-radius: 4px;
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.go4-seal-row + .go4-seal-row { border-top: 1px dashed var(--cc-line-3); }
+.go4-seal-row.is-right { background: color-mix(in srgb, var(--cc-ok) 7%, transparent); }
+.go4-seal-row.is-wrong { background: color-mix(in srgb, var(--cc-err) 9%, transparent); cursor: pointer; }
+.go4-seal-row.is-selected { box-shadow: 0 0 0 2px color-mix(in srgb, var(--cc-lime) 55%, transparent); }
+
+/* The sign switch: the sign itself, and what it means. */
+.go4-seal-sign {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  height: 32px;
+  padding: 0 0.6rem 0 0.3rem;
+  border: 1px solid var(--vis);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--vis) 12%, transparent);
+  color: var(--vis);
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+
+.go4-seal-sign.is-private { --vis: #ff8f86; }
+.go4-seal-sign.is-public { --vis: #a8ea7f; }
+.go4-seal-sign:hover:not(:disabled) { background: color-mix(in srgb, var(--vis) 22%, transparent); }
+.go4-seal-sign:active:not(:disabled) { transform: scale(0.95); }
+.go4-seal-sign:disabled { cursor: default; }
+
+.go4-seal-glyph {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--vis);
+  color: #0b1220;
+  font-family: var(--cc-font-mono);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.go4-seal-text {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.go4-seal-line { padding: 0; background: none; color: var(--cc-ink); font-size: 0.9rem; overflow-wrap: anywhere; }
+.go4-seal-who { color: var(--cc-faint); font-size: 0.76rem; line-height: 1.35; }
+.go4-seal-row .go1-mark { margin: 0; }
+
+/* ---------- GO4 polymorphism: parent box over its subclasses ---------- */
+.go4-poly {
+  display: grid;
+  gap: 1.4rem;
+}
+
+.go4-poly-parent { position: relative; max-width: 380px; }
+
+/* A stem from the parent down to the subclasses. */
+.go4-poly-parent::after {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: 1.4rem;
+  background: var(--cc-line-3);
+  content: "";
+}
+
+.go4-poly-pline { padding: 0.35rem 0.5rem; text-align: center; }
+.go4-poly-pline code { padding: 0; background: none; color: var(--cc-ink); font-size: 0.88rem; }
+
+.go4-poly-kids {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--cc-line-3);
+}
+
+.go4-poly-kid {
+  border: 1px solid var(--cc-wire);
+  border-radius: 6px;
+  background: var(--cc-sunken);
+  overflow: hidden;
+  transition: box-shadow 0.15s, border-color 0.15s;
+}
+
+.go4-poly-kid.is-right { border-color: var(--cc-ok-line, var(--cc-ok)); }
+.go4-poly-kid.is-wrong { border-color: var(--cc-err); cursor: pointer; }
+.go4-poly-kid.is-selected { box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-lime) 45%, transparent); }
+
+.go4-poly-head {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.45rem 0.7rem;
+  border-bottom: 1px solid var(--cc-wire);
+}
+
+.go4-poly-head > code { padding: 0; background: none; color: var(--cc-ink); font-weight: 800; }
+
+.go4-poly-extends {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  color: var(--cc-faint);
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+}
+
+.go4-poly-extends svg { width: 28px; height: 10px; }
+.go4-poly-extends path { fill: none; stroke: var(--cc-muted); stroke-width: 1.4; }
+.go4-poly-extends path + path { fill: var(--cc-sunken); }
+
+.go4-poly-target {
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  color: var(--cc-faint);
+  font-size: 0.76rem;
+}
+
+.go4-poly-target code { padding: 0; background: none; color: var(--go1-class); font-weight: 700; }
+.go4-poly-target.is-own { font-style: italic; }
+.go4-poly-kid .go1-rename-name { border-top: 1px solid var(--cc-wire); border-bottom: 0; }
+.go4-poly-kid .go1-rules { padding: 0.45rem 0.7rem; border-top: 1px solid var(--cc-wire); }
+
+/* ---------- GO4 inheritance: drop members into a parent / subclass diagram ---------- */
+.go1-fam {
+  display: grid;
+}
+
+.go1-fam-box {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--go1-class);
+  border-radius: 4px;
+  background: var(--cc-surface);
+  transition: background 0.15s, box-shadow 0.15s;
+}
+
+.go1-fam > .go1-fam-box { width: 72%; justify-self: center; }
+.go1-fam-box.is-over { background: color-mix(in srgb, var(--cc-lime) 8%, var(--cc-surface)); box-shadow: 0 0 0 2px var(--cc-lime); }
+.go1-fam-box.is-target { cursor: pointer; }
+
+.go1-fam-name {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: center;
+  padding: 0.45rem;
+  border-bottom: 1px solid var(--cc-line-3);
+}
+
+.go1-fam-name code { padding: 0; background: none; color: var(--cc-ink); font-weight: 800; }
+.go1-fam-role { color: var(--cc-faint); font-size: 0.68rem; font-style: italic; }
+
+.go1-fam-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-height: 4.2rem;
+  padding: 0.45rem;
+}
+
+.go1-fam-body .go1-dchip { min-height: 32px; font-size: 0.82rem; }
+
+/* The inheritance arrow: both subclasses join one line up to a hollow triangle at the parent. */
+.go1-fam-links {
+  position: relative;
+  height: 44px;
+}
+
+.go1-fam-lines { position: absolute; inset: 0; overflow: visible; }
+.go1-fam-lines line { stroke: var(--cc-muted); stroke-width: 1.5; }
+
+.go1-fam-tri {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 16px;
+  height: 13px;
+  transform: translateX(-50%);
+}
+
+.go1-fam-tri path { fill: var(--cc-surface); stroke: var(--cc-muted); stroke-width: 1.5; }
+
+.go1-fam-kids {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.go1-board.is-family .go1-board-side > .go1-dzone { margin-top: 0.75rem; }
+
+/* A bin's short definition under its label (Spot the pillars). */
+.go1-dzone-help {
+  margin-top: -0.15rem;
+  color: var(--cc-faint);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+  .go4-seal-row { grid-template-columns: auto minmax(0, 1fr) 1rem; }
+  .go4-seal-word { display: none; }
+  .go1-fam > .go1-fam-box { width: 100%; }
+}
+
+/* The family board: the tray on the left, the diagram (wider) on the right. */
+.go1-board.is-family .go1-board-grid { grid-template-columns: minmax(0, 0.85fr) minmax(340px, 1.15fr); }
+.go1-board.is-family .go1-board-side { display: flex; flex-direction: column; gap: 0.5rem; }
+@media (max-width: 760px) {
+  .go1-board.is-family .go1-board-grid { grid-template-columns: 1fr; }
+}
+
+/* The GO4 editors sit inside the check's padding like its other parts. */
+.go1-check > .go4-poly { margin: 0.75rem 1.25rem 1.25rem; }
+.go1-check > .go4-seal { width: auto; max-width: 680px; margin: 0.75rem auto 1.25rem; }
+@media (max-width: 760px) {
+  .go1-check > .go4-seal { margin-right: 1.25rem; margin-left: 1.25rem; }
+}
+.go4-poly-kid .go1-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem; }

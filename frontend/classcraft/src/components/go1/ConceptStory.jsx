@@ -8,7 +8,7 @@
  *   - Simple view: every step of the scenario at once, scenes shown still, nothing to press
  *     through. The choice is remembered on this device (localStorage).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Scene from "./ConceptScenes";
 
 const SIMPLE_KEY = "go1-simple-view";
@@ -21,7 +21,8 @@ function readSimple() {
   }
 }
 
-export default function ConceptStory({ stories, onDone }) {
+// onSeen(index): a scenario was watched to its last step (or shown whole in the simple view).
+export default function ConceptStory({ stories, onDone, onSeen }) {
   const [which, setWhich] = useState(0);
   const [step, setStep] = useState(0);
   const [run, setRun] = useState(0);
@@ -29,6 +30,10 @@ export default function ConceptStory({ stories, onDone }) {
   const story = stories[which];
   const current = story.steps[step];
   const last = step === story.steps.length - 1;
+
+  useEffect(() => {
+    if (simple || last) onSeen?.(which);
+  }, [simple, last, which, onSeen]);
 
   function go(index) {
     setStep(index);

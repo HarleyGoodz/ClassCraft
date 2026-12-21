@@ -26,10 +26,10 @@ const re = (source) => new RegExp(`^${source}$`);
 
 /* ---------------- Build the class ---------------- */
 const BUILD_BINS = [
-  { id: "name", label: "Class name", tone: "class" },
-  { id: "attr", label: "Attribute", tone: "attribute" },
-  { id: "method", label: "Method", tone: "method" },
-  { id: "out", label: "Doesn't belong", tone: "not" },
+  { id: "name", label: "Class name", tone: "class", miss: "The top box holds the class name: one singular noun, in PascalCase. Is “{item}” that?" },
+  { id: "attr", label: "Attribute", tone: "attribute", miss: "The middle box holds details: a name and a type, no parentheses. Does “{item}” look like that?" },
+  { id: "method", label: "Method", tone: "method", miss: "The bottom box holds actions: they have parentheses. Does “{item}”?" },
+  { id: "out", label: "Doesn't belong", tone: "not", miss: "“Doesn't belong” is for lines of another class, or things the app never needs. Is “{item}” about this class?" },
 ];
 // The candidate lines are written in answer order (name, attributes, methods, then the ones
 // that don't belong); mix() shows them in a fixed mixed order so the order gives nothing away.

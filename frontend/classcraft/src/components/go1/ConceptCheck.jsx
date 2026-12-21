@@ -11,10 +11,10 @@
  *             dragged into a class box's compartments or onto "Doesn't belong" (BuildBoard.jsx).
  *   - board "bins" (sort): drag and drop too, onto one bin per label beside the tray (Visibility).
  *   - link:   draw.io style. The set's classes are UML boxes on a canvas with a numbered,
- *             dashed line for each pair. Select one; a format panel sets its kind, which end
+ *             dashed line for each pair. Drag a kind from the tray onto it, or select it; the panel sets which end
  *             gets the diamond or triangle, and the multiplicity at both ends (check.mult). The
  *             canvas draws the answers live (Relationships and Multiplicity, see linkCheck.js).
- *             A kind can also be dragged from the panel onto any line; dropped near one class,
+ *             A kind is dragged from the tray above the diagram onto any line; dropped near one class,
  *             its diamond or triangle goes at that class.
  * "Check" grades everything at once and saves it as one attempt (onChecked). Right answers
  * lock. Wrong ones show a short hint, not the answer, and stay changeable, so the learner fixes
@@ -25,9 +25,11 @@
  */
 import { useRef, useState } from "react";
 import LessonFeedback from "../LessonFeedback";
+import PipOwlIcon from "../pip/PipOwlIcon";
 import { HARD_UNLOCK_STREAK, checkItems, setBins } from "../../questionBank/go1Concepts";
 import UmlDiagram from "./UmlDiagram";
 import BuildBoard from "./BuildBoard";
+import SortDeck from "./SortDeck";
 import { dropAt, swallowNextClick, trackDrag } from "./dragDrop";
 import {
   DIRECTIONAL, LINK_LABEL, asksMult, defaultEnd, encodeLink, linkAnswered, linkResult, pairLink, parseLink, readLink,
@@ -57,7 +59,7 @@ const readSplit = () => {
   return saved >= SPLIT_MIN && saved <= SPLIT_MAX ? saved : 64;
 };
 
-// What each kind of line means, in a few words (under its name in the panel).
+// What each kind of line means, in a few words (on the tray pieces and in the panel).
 const KIND_HELP = {
   association: "works with",
   aggregation: "part of, lives on",
@@ -96,6 +98,99 @@ function LineGlyph({ type, end, len = 120 }) {
   );
 }
 
+// The common multiplicities, offered as chips to click or drag (any other range is typed).
+const MULT_CHIPS = [["1", "exactly one"], ["0..1", "zero or one"], ["*", "any number"], ["1..*", "at least one"]];
+
+// A multiplicity in words ("exactly one", "2 to 4"), or null when it isn't one.
+function multWords(raw) {
+  const v = String(raw ?? "").trim().replace(/\s+/g, "");
+  if (v === "1") return "exactly one";
+  if (v === "0..1") return "zero or one";
+  if (v === "*" || v === "0..*") return "any number of";
+  if (v === "1..*") return "at least one";
+  if (/^\d+$/.test(v)) return `exactly ${v}`;
+  let m = v.match(/^(\d+)\.\.\*$/);
+  if (m) return `${m[1]} or more`;
+  m = v.match(/^(\d+)\.\.(\d+)$/);
+  if (m && Number(m[1]) < Number(m[2])) return `${m[1]} to ${m[2]}`;
+  return null;
+}
+
+// Polymorphism (rename, editor "override"): the subclass a box belongs to and the parent's line
+// it overrides, read from its context ("Circle overrides Shape's + area() : double", or
+// "A new method only Circle has." for a method of the subclass's own).
+function overrideInfo(box) {
+  const own = box.context.match(/only (\w+) has/);
+  const child = own ? own[1] : box.context.match(/^(\w+)/)?.[1] ?? "";
+  const parentLine = own ? null : box.context.match(/overrides (?:\w+'s )?([+\-#~] .+)$/)?.[1] ?? null;
+  return { child, parentLine };
+}
+
+// One method line in parts: sign, name, input types, return type (null when it can't be read).
+function methodParts(line) {
+  const m = String(line ?? "").trim().match(/^([+\-#~])?\s*(\w+)\s*\(([^)]*)\)\s*(?::\s*(\w+))?\s*$/);
+  if (!m) return null;
+  const types = m[3].split(",").map((p) => p.split(":")[1]?.trim() ?? p.trim()).filter(Boolean).join(",");
+  return { sign: m[1] ?? "", name: m[2], types, ret: m[4] ?? "" };
+}
+
+// How a subclass's line compares with the parent's, part by part.
+function overrideRules(line, parentLine) {
+  const mine = methodParts(line);
+  const theirs = methodParts(parentLine);
+  const same = (key) => Boolean(mine && theirs && mine[key] === theirs[key]);
+  return [
+    { id: "sign", label: "Same sign", ok: same("sign") },
+    { id: "name", label: "Same name", ok: same("name") },
+    { id: "types", label: "Same input types", ok: same("types") },
+    { id: "ret", label: "Same return type", ok: same("ret") },
+  ];
+}
+
+// The rule lights under a box (class-name rules, override parts).
+const RuleList = ({ rules, label }) => (
+  <ul className="go1-rules" aria-label={label}>
+    {rules.map((r) => (
+      <li key={r.id} className={r.ok ? "is-ok" : "is-off"}>
+        <span className="go1-rule-icon" aria-hidden="true">
+          <svg viewBox="0 0 12 12" width="8" height="8">
+            {r.ok ? <path d="M2.2 6.3 L4.9 8.8 L9.8 3.4" /> : <path d="M3 3 L9 9 M9 3 L3 9" />}
+          </svg>
+        </span>
+        <span className="go1-sr-only">{r.ok ? "Passes:" : "Breaks:"}</span> {r.label}
+      </li>
+    ))}
+  </ul>
+);
+
+// A label without its "(…)" note, short enough to sit above a word.
+const shortLabel = (label) => label.replace(/\s*\(.*\)$/, "");
+
+// Class-name rules, checked live as the learner types (rename checks with rules: "class-name").
+// They point at the rule a name breaks; whether the name fits the box is still up to the answer list.
+const ACTION_WORDS = ["enroll", "book", "get", "set", "make", "add", "create", "place", "buy", "pay", "register",
+  "check", "borrow", "send", "update", "delete", "save", "process", "handle", "manage", "submit", "order", "reserve", "rent", "sign", "log"];
+const VAGUE_NAMES = ["data", "info", "information", "thing", "things", "stuff", "object", "details", "item", "record", "misc", "temp", "entity"];
+function nameRules(raw) {
+  const v = String(raw ?? "").trim();
+  const firstWord = (v.split(/[\s_]+|(?=[A-Z])/).find(Boolean) ?? "").toLowerCase();
+  return [
+    { id: "one", label: "Singular", ok: v !== "" && !(/s$/i.test(v) && !/(ss|us|is)$/i.test(v)) },
+    { id: "case", label: "PascalCase", ok: /^[A-Z][A-Za-z0-9]*$/.test(v) },
+    { id: "thing", label: "A thing, not an action", ok: v !== "" && !ACTION_WORDS.includes(firstWord) },
+    { id: "specific", label: "Specific", ok: v !== "" && !VAGUE_NAMES.includes(v.toLowerCase()) },
+  ];
+}
+
+// What each kind of line means, for Pip's reminder when the learner picked the wrong one.
+const LINK_MEANS = {
+  association: "A plain line (association) means the two work together, and neither is part of the other.",
+  aggregation: "A hollow diamond (aggregation) means a whole has parts that survive on their own if it is deleted.",
+  composition: "A filled diamond (composition) means the parts belong to the whole and are deleted with it.",
+  inheritance: "A triangle (inheritance) means one is a kind of the other: \"a Car is a Vehicle\".",
+  none: "No line means the story never connects them at all.",
+};
+
 // For a paragraph: the item number of each segment (null for plain text).
 const itemNumbers = (segments) => {
   let count = 0;
@@ -115,16 +210,20 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
 
   const [answers, setAnswers] = useState(() => startAnswers(check, set)); // index -> bin id or name
   const [graded, setGraded] = useState(null); // the answers as they were at the last check
-  const [brush, setBrush] = useState(null); // sort: the label being applied
+  const [focusCard, setFocusCard] = useState(null); // sort: the item the learner asked to sort again
   const [nudge, setNudge] = useState("");
   const [saving, setSaving] = useState(false);
   const [why, setWhy] = useState(null); // the graded item whose reason is shown
+  const [misses, setMisses] = useState({}); // sort: index -> how many checks it was wrong on
   const [selected, setSelected] = useState(0); // link: the line being edited
   const [moved, setMoved] = useState({}); // link: class boxes the learner dragged, by name
   const [split, setSplit] = useState(readSplit); // link: canvas width, in %
   const editorRef = useRef(null);
   const [kindDrag, setKindDrag] = useState(null); // link: { type, x, y, over } while a kind is dragged
   const kindDragged = useRef(false);
+  const [multSide, setMultSide] = useState("a"); // link: the multiplicity box a clicked chip fills
+  const [multDrag, setMultDrag] = useState(null); // link: { value, x, y, over, side } while a chip is dragged
+  const multDragged = useRef(false);
 
   const bins = check.type === "sort" ? setBins(check, set) : [];
   const binById = Object.fromEntries(bins.map((bin) => [bin.id, bin]));
@@ -158,14 +257,11 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     setAnswers((current) => ({ ...current, [i]: value }));
   }
 
+  // sort: selecting a word deals its card again (unless it's already right), and Pip talks about it.
   function selectItem(i) {
     if (gradedState(i)) setWhy(i);
-    if (locked(i)) return;
-    if (!brush) {
-      setNudge("Choose a label first.");
-      return;
-    }
-    answer(i, brush);
+    if (locked(i) || saving) return;
+    setFocusCard(i);
   }
 
   async function runCheck() {
@@ -174,6 +270,13 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     setFirstTryWin(firstCheck && correct === items.length);
     setGraded({ ...answers });
     setWhy(null);
+    setFocusCard(null);
+    // How many checks each item has been wrong on (Pip shows more help after two).
+    setMisses((current) => {
+      const next = { ...current };
+      items.forEach((_, i) => { if (!isRightAnswer(i, answers[i])) next[i] = (next[i] ?? 0) + 1; });
+      return next;
+    });
     if (check.type === "link") {
       const firstWrong = items.findIndex((_, i) => !isRightAnswer(i, answers[i]));
       if (firstWrong >= 0) setSelected(firstWrong);
@@ -195,20 +298,212 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     setAnswers(startAnswers(check, list[index]));
     setFirstTryWin(false);
     setGraded(null);
-    setBrush(null);
+    setFocusCard(null);
     setNudge("");
     setWhy(null);
+    setMisses({});
     setSelected(0);
     setMoved({});
   }
 
   const nextSet = () => openSet(level, (setIndex + 1) % sets.length);
 
-  // The reason shown for the selected graded sort item.
-  function reasonFor(i) {
+  // sort: the card on the deck: the one the learner picked, else the first one still to sort
+  // (not answered yet, or wrong at the last check).
+  const isOpen = (i) => !isAnswered(i) || gradedState(i) === "wrong";
+  const firstOpen = items.findIndex((_, i) => isOpen(i));
+  const deckCurrent = focusCard !== null && !locked(focusCard) ? focusCard : firstOpen >= 0 ? firstOpen : null;
+
+  function placeCard(i, bin) {
+    answer(i, bin);
+    setFocusCard(null);
+  }
+
+  // sort: the sentence around a word, for its card.
+  function contextFor(i) {
+    if (check.layout === "list") return items[i].note ? { before: "", word: "", after: items[i].note } : null;
+    const segs = set.segments;
+    const s = segs.findIndex((seg, k) => typeof seg !== "string" && numbers[k] === i);
+    if (s < 0) return null;
+    const text = (seg) => (typeof seg === "string" ? seg : seg.text);
+    let before = "";
+    for (let k = s - 1; k >= 0; k--) {
+      const t = text(segs[k]);
+      const stop = t.lastIndexOf(". ");
+      if (stop >= 0) { before = t.slice(stop + 2) + before; break; }
+      before = t + before;
+    }
+    let after = "";
+    for (let k = s + 1; k < segs.length; k++) {
+      const t = text(segs[k]);
+      const stop = t.indexOf(".");
+      if (stop >= 0) { after += t.slice(0, stop + 1); break; }
+      after += t;
+    }
+    const clip = 70;
+    if (before.length > clip) before = "…" + before.slice(-clip).replace(/^\S*\s/, "");
+    if (after.length > clip) after = after.slice(0, clip).replace(/\s\S*$/, "") + "…";
+    return { before, word: items[i].text, after };
+  }
+
+  // sort: what is off with a wrong answer. It says what the chosen label means and asks
+  // the question that sorts it out, without naming the right label.
+  function missFor(i) {
     const item = items[i];
-    if (gradedState(i) === "right") return <><strong>{binById[item.bin].label}.</strong> {item.why}</>;
-    return item.hint;
+    const chosen = binById[answers[i]];
+    const text = chosen?.miss ? chosen.miss.replaceAll("{item}", item.text) : item.hint;
+    return text;
+  }
+
+  // sort: after an item is wrong twice, the full reason is shown so the learner isn't stuck.
+  const STUCK_AFTER = 2;
+  const coached = ["sort", "rename", "link"].includes(check.type); // Pip explains these checks
+  const itemText = (i) => (check.type === "link" ? `${items[i].a} – ${items[i].b}` : items[i].text ?? (clean(answers[i]) || items[i].given));
+  const wrongItems = graded && coached ? items.map((_, i) => i).filter((i) => gradedState(i) === "wrong") : [];
+  // Pip talks about the item the learner selected, or else the first one to fix.
+  // On a diagram check, Pip follows the line selected on the canvas.
+  const pipFocus = check.type === "link"
+    ? (graded && gradedState(selected) ? selected : (wrongItems[0] ?? null))
+    : why !== null && gradedState(why)
+      ? why
+      : deckCurrent !== null && gradedState(deckCurrent) === "wrong" ? deckCurrent : (wrongItems[0] ?? null);
+
+  const labelChip = (bin, struck) =>
+    bin && <span className={`go1-pip-label tone-${bin.tone} ${struck ? "is-struck" : ""}`}>{bin.label}</span>;
+
+  // The score, said by Pip: the first line of the bubble after every check.
+  function pipScore() {
+    if (changedSinceCheck) {
+      return <p className="go1-pip-score">You changed some answers. Press <strong>Check again</strong> when you're ready.</p>;
+    }
+    if (allRight) {
+      return <p className="go1-pip-score is-ok"><strong>All {items.length} correct!</strong> {concept.summary}{streakNote}</p>;
+    }
+    return (
+      <p className="go1-pip-score is-warn">
+        <strong>{rightCount} of {items.length} correct.</strong>{" "}
+        {wrongCount === 1 ? "One to fix. Let's look at it together." : `${wrongCount} to fix. Let's go through them one at a time.`}
+      </p>
+    );
+  }
+
+  function pipSays(i) {
+    if (i === null) {
+      const what = check.type === "rename" ? "box" : check.type === "link" ? "line" : "word";
+      return <p className="go1-pip-line">{allRight ? `Everything is right. Select any ${what} and I'll tell you why it works.` : `Select any ${what} and I'll tell you about it.`}</p>;
+    }
+    if (check.type === "rename") return pipSaysRename(i);
+    if (check.type === "link") return pipSaysLink(i);
+    const item = items[i];
+    if (gradedState(i) === "right") {
+      return (
+        <>
+          <p className="go1-pip-line"><strong>Yes!</strong> <code>{item.text}</code> is {labelChip(binById[item.bin])}</p>
+          <p className="go1-pip-line">{item.why}</p>
+        </>
+      );
+    }
+    // The reason that belongs to this item, right away, then the rule behind the label it was given.
+    const chosen = binById[answers[i]];
+    return (
+      <>
+        <p className="go1-pip-line">
+          <code>{item.text}</code> is not {labelChip(chosen, true)}.
+        </p>
+        <p className="go1-pip-why"><strong>Why:</strong> {item.why}</p>
+        {chosen?.miss && (
+          <p className="go1-pip-more"><strong>Remember:</strong> {missFor(i)}</p>
+        )}
+        <p className="go1-pip-more">Move it to where it belongs and check again.</p>
+      </>
+    );
+  }
+
+  // link: Pip on one line. It reads the learner's line back in words, next to what the story
+  // says, and names the part that is off (the kind, the end, or the numbers). After two misses
+  // it reads the correct line.
+  function pipSaysLink(i) {
+    const pair = items[i];
+    const fill = (text) => String(text ?? "").replaceAll("{A}", pair.a).replaceAll("{B}", pair.b);
+    const correct = readLink(pairLink(pair));
+    if (gradedState(i) === "right") {
+      return (
+        <>
+          <p className="go1-pip-line"><strong>Yes!</strong> {correct}</p>
+          {pair.why && <p className="go1-pip-line">{pair.why}</p>}
+        </>
+      );
+    }
+    const v = parseLink(answers[i]);
+    const r = linkResult(check, pair, answers[i]);
+    const drawn = readLink({ a: pair.a, b: pair.b, type: v.type, end: v.end, ma: v.a, mb: v.b });
+    let problem;
+    if (!r.typeOk) {
+      problem = (
+        <>
+          <p className="go1-pip-line go1-pip-teach">The kind of line is off. {fill(pair.hint ?? check.hint)}</p>
+          <p className="go1-pip-more"><strong>Remember:</strong> {LINK_MEANS[v.type]}</p>
+        </>
+      );
+    } else if (!r.endOk) {
+      problem = <p className="go1-pip-line go1-pip-teach">{fill(check.endHint)}</p>;
+    } else {
+      const off = [!r.aOk && pair.a, !r.bOk && pair.b].filter(Boolean);
+      problem = (
+        <p className="go1-pip-line go1-pip-teach">
+          The kind of line is right, but the number next to {off.join(" and ")} is off. {fill(check.multHint)}
+        </p>
+      );
+    }
+    const stuck = (misses[i] ?? 0) >= STUCK_AFTER;
+    return (
+      <>
+        <p className="go1-pip-line"><strong>Your line says:</strong> {drawn}</p>
+        {pair.note && <p className="go1-pip-line"><strong>The story says:</strong> {pair.note}</p>}
+        {problem}
+        {stuck
+          ? <p className="go1-pip-why"><strong>Here's how it should read:</strong> {correct}{pair.why ? ` ${pair.why}` : ""}</p>
+          : <p className="go1-pip-more">Fix it and check again. If it's still wrong, I'll read you the right line.</p>}
+      </>
+    );
+  }
+
+  // rename: Pip on one box. It names what the learner wrote, the rule it breaks, and a nudge;
+  // after two misses it shows one answer that works.
+  function pipSaysRename(i) {
+    const box = items[i];
+    const typed = clean(answers[i]);
+    if (gradedState(i) === "right") {
+      return (
+        <>
+          <p className="go1-pip-line"><strong>Yes!</strong> <code>{typed}</code> works.</p>
+          <p className="go1-pip-line">{box.okWhy}</p>
+        </>
+      );
+    }
+    const wasGood = box.accept.some((a) => normal(a) === normal(box.given));
+    const opener = normal(typed) === normal(box.given) && !wasGood
+      ? <>You left <code>{box.given}</code> as it was, but it breaks a rule.</>
+      : wasGood
+        ? <>You changed <code>{box.given}</code> to <code>{typed}</code>.</>
+        : <>You wrote <code>{typed}</code> for <em>{box.context.toLowerCase()}</em>.</>;
+    const broken = check.rules === "class-name" ? nameRules(typed).filter((r) => !r.ok) : [];
+    const stuck = (misses[i] ?? 0) >= STUCK_AFTER;
+    return (
+      <>
+        <p className="go1-pip-line">{opener}</p>
+        {broken.length > 0 && (
+          <p className="go1-pip-line">
+            It breaks {broken.length === 1 ? "this rule" : "these rules"}:{" "}
+            {broken.map((r) => <span key={r.id} className="go1-pip-rule">{r.label}</span>)}
+          </p>
+        )}
+        <p className="go1-pip-line go1-pip-teach">{box.why}</p>
+        {stuck && box.accept?.[0]
+          ? <p className="go1-pip-why"><strong>Here's one that works:</strong> <code>{box.accept[0]}</code>. {box.okWhy}</p>
+          : <p className="go1-pip-more">Change it and check again. If it's still wrong, I'll show you one that works.</p>}
+      </>
+    );
   }
 
   // One selectable sort item: a word in the paragraph, or a row in the list.
@@ -220,7 +515,8 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
       asRow ? "go1-line-item" : "go1-word",
       chosen ? `tone-${chosen.tone} is-marked` : "",
       state ? `is-${state}` : "",
-      why === i ? "is-selected" : "",
+      pipFocus === i ? "is-selected" : "",
+      deckCurrent === i ? "is-current" : "",
     ].join(" ");
     const mark = state === "right" ? "✓" : state === "wrong" ? "✗" : "";
     if (asRow) {
@@ -228,13 +524,14 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
         <button key={key} type="button" className={className} onClick={() => selectItem(i)} aria-label={label}>
           <code className="go1-line-code">{item.text}</code>
           {item.note && <span className="go1-line-note">{item.note}</span>}
-          <span className="go1-line-tag">{chosen ? chosen.label : "—"}</span>
+          <span className="go1-line-tag">{chosen ? chosen.label : "Not sorted"}</span>
           <span className="go1-mark" aria-hidden="true">{mark}</span>
         </button>
       );
     }
     return (
-      <button key={key} type="button" className={className} onClick={() => selectItem(i)} aria-label={label} title={chosen?.label}>
+      <button key={key} type="button" className={className} onClick={() => selectItem(i)} aria-label={label}>
+        {chosen && <span className="go1-word-tag" aria-hidden="true">{shortLabel(chosen.label)}</span>}
         {item.text}
         {mark && <span className="go1-mark" aria-hidden="true">{mark}</span>}
       </button>
@@ -252,22 +549,111 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     }
   }
 
+  // Encapsulation (rename, editor "sign"): the class box; each line's sign is a switch.
+  function renderSignClass() {
+    const row = (box, i) => {
+      const value = String(answers[i] ?? box.given).trim();
+      const sign = value[0];
+      const rest = value.slice(1).trim();
+      const isPublic = sign === "+";
+      const state = gradedState(i);
+      return (
+        <li
+          key={`${setIndex}-${i}`}
+          className={`go4-seal-row ${state ? `is-${state}` : ""} ${graded && pipFocus === i ? "is-selected" : ""}`}
+          onClick={() => state && setWhy(i)}
+        >
+          <button
+            type="button"
+            className={`go4-seal-sign ${isPublic ? "is-public" : "is-private"}`}
+            onClick={() => answer(i, `${isPublic ? "-" : "+"} ${rest}`)}
+            disabled={locked(i) || saving}
+            aria-label={`${rest} is ${isPublic ? "public" : "private"}. Select to make it ${isPublic ? "private" : "public"}.`}
+          >
+            <span className="go4-seal-glyph" aria-hidden="true">{sign}</span>
+            <span className="go4-seal-word">{isPublic ? "public" : "private"}</span>
+          </button>
+          <span className="go4-seal-text">
+            <code className="go4-seal-line">{rest}</code>
+            <span className="go4-seal-who">{box.context}</span>
+          </span>
+          {state && <span className="go1-mark" aria-hidden="true">{state === "right" ? "✓" : "✗"}</span>}
+        </li>
+      );
+    };
+    const rows = items.map((box, i) => ({ box, i }));
+    const part = (list) => <ul className="go4-seal-part">{list.map(({ box, i }) => row(box, i))}</ul>;
+    return (
+      <div className="go4-seal">
+        <div className="go4-seal-name"><code>{set.cls ?? set.title}</code></div>
+        {part(rows.filter(({ box }) => !box.given.includes("(")))}
+        {part(rows.filter(({ box }) => box.given.includes("(")))}
+      </div>
+    );
+  }
+
+  // Polymorphism (rename, editor "override"): the parent's box on top, a box per subclass under
+  // it, each showing the parent's line to match. After a check, each part lights up.
+  function renderOverrides() {
+    const info = items.map(overrideInfo);
+    const parent = items.map((box) => box.context.match(/(\w+)'s /)?.[1]).find(Boolean) ?? "Parent";
+    const parentLines = [...new Set(info.map((x) => x.parentLine).filter(Boolean))];
+    return (
+      <div className="go4-poly">
+        <div className="go4-poly-parent">
+          <div className="go4-seal-name"><code>{parent}</code></div>
+          <ul className="go4-seal-part">
+            {parentLines.map((line) => <li key={line} className="go4-poly-pline"><code>{line}</code></li>)}
+          </ul>
+        </div>
+        <div className="go4-poly-kids">
+          {items.map((box, i) => {
+            const { child, parentLine } = info[i];
+            const state = gradedState(i);
+            return (
+              <div
+                key={`${setIndex}-${i}`}
+                className={`go4-poly-kid ${state ? `is-${state}` : ""} ${graded && pipFocus === i ? "is-selected" : ""}`}
+                onClick={() => state && setWhy(i)}
+              >
+                <div className="go4-poly-head">
+                  <code>{child}</code>
+                  <span className="go4-poly-extends" aria-label={`inherits from ${parent}`}>
+                    <svg viewBox="0 0 40 12" aria-hidden="true"><path d="M1 6 H28" /><path d="M28 1 L38 6 L28 11 Z" /></svg>
+                    {parent}
+                  </span>
+                </div>
+                {parentLine
+                  ? <p className="go4-poly-target">Overrides <code>{parentLine}</code></p>
+                  : <p className="go4-poly-target is-own">{child}'s own method. It overrides nothing.</p>}
+                <label className="go1-rename-name">
+                  <span className="go1-sr-only">{child}'s method line</span>
+                  <input
+                    type="text"
+                    value={answers[i] ?? ""}
+                    onChange={(event) => answer(i, event.target.value)}
+                    onFocus={() => state && setWhy(i)}
+                    readOnly={locked(i)}
+                    spellCheck={false}
+                    autoComplete="off"
+                  />
+                  {state && <span className="go1-mark" aria-hidden="true">{state === "right" ? "✓" : "✗"}</span>}
+                </label>
+                {graded && parentLine && <RuleList rules={overrideRules(answers[i], parentLine)} label="Compared with the parent's line" />}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   // link: change one part of a pair's answer (type, end, a, b).
   function setLink(i, change) {
     const current = parseLink(answers[i]);
     const next = { ...current, ...change };
     if (change.type && change.type !== current.type) next.end = defaultEnd(change.type);
     answer(i, encodeLink(next));
-  }
-
-  // link: the hint for a wrong pair (what is off: the line, its end, or which number).
-  function linkHint(pair, value) {
-    const r = linkResult(check, pair, value);
-    const fill = (text) => String(text ?? "").replaceAll("{A}", pair.a).replaceAll("{B}", pair.b);
-    if (!r.typeOk) return fill(pair.hint ?? check.hint ?? "Reread what the story says about {A} and {B}.");
-    if (!r.endOk) return fill(check.endHint);
-    const off = [!r.aOk && pair.a, !r.bOk && pair.b].filter(Boolean).join(" and ");
-    return `${fill(check.multHint)} Check the number next to ${off}.`;
   }
 
   // link, draw.io style: select a line on the canvas (or its number), edit it in the panel.
@@ -278,22 +664,49 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     const v = parseLink(answers[i]);
     const showMult = asksMult(check, v.type);
     const symbol = v.type === "inheritance" ? "Triangle" : "Diamond";
-    const multField = (side, cls, other) => (
-      <label className="go3-field">
-        <span className="go3-field-label">Next to <code>{cls}</code></span>
-        <input
-          type="text"
-          value={v[side]}
-          onChange={(event) => setLink(i, { [side]: event.target.value })}
-          readOnly={locked(i)}
-          placeholder="?"
-          spellCheck={false}
-          autoComplete="off"
-          aria-describedby={`go3-help-${side}`}
-        />
-        <span className="go3-field-help" id={`go3-help-${side}`}>how many {cls} for one {other}</span>
-      </label>
-    );
+    const multField = (side, cls, other) => {
+      const value = v[side].trim();
+      const words = multWords(value);
+      return (
+        <div
+          className={`go3-mq ${multSide === side ? "is-active" : ""} ${multDrag?.side === side && multDrag.over === i ? "is-target" : ""}`}
+          data-mult-side={side}
+        >
+          <label className="go3-mq-question" htmlFor={`go3-m-${side}`}>
+            One <code>{other}</code> has how many <code>{cls}</code>?
+          </label>
+          <input
+            id={`go3-m-${side}`}
+            type="text"
+            value={v[side]}
+            onChange={(event) => setLink(i, { [side]: event.target.value })}
+            onFocus={() => setMultSide(side)}
+            readOnly={locked(i)}
+            placeholder="?"
+            spellCheck={false}
+            autoComplete="off"
+          />
+          <p className={`go3-mq-read ${value && !words ? "is-bad" : ""}`} aria-live="polite">
+            {!value
+              ? <>Goes next to <code>{cls}</code> on the line.</>
+              : words
+                ? <>Reads: each <code>{other}</code> has <strong>{words}</strong> <code>{cls}</code>.</>
+                : <>Not a multiplicity yet. Use 1, 0..1, *, 1..* or a range like 2..4.</>}
+          </p>
+        </div>
+      );
+    };
+    // A chip clicked: fill the highlighted box, then move on to the other box if it is still empty.
+    const fillMult = (value) => {
+      if (multDragged.current) {
+        multDragged.current = false;
+        return;
+      }
+      if (locked(i)) return;
+      setLink(i, { [multSide]: value });
+      const other = multSide === "a" ? "b" : "a";
+      if (!v[other].trim()) setMultSide(other);
+    };
     return (
       <aside className={`go3-panel ${state ? `is-${state}` : ""}`} aria-label="Format the selected line">
         <div className="go3-panel-top">
@@ -326,36 +739,20 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
 
         {pair.note && <p className="go3-panel-note">{pair.note}</p>}
 
-        <div className={`go3-panel-body ${linkFixedType(check, set) ? "is-single" : ""}`}>
+        <div className="go3-panel-body is-single">
         {!linkFixedType(check, set) && (
-          <fieldset className="go3-section">
-            <legend>Line <span className="go3-legend-tip">select, or drag onto a line</span></legend>
-            <div className="go3-kinds">
-              {linkTypes(check, set).map((type) => (
-                <button
-                  key={type}
-                  type="button"
-                  className={`go3-kind ${locked(i) ? "is-off" : ""} ${kindDrag?.type === type ? "is-dragging" : ""}`}
-                  aria-pressed={v.type === type}
-                  onPointerDown={(event) => startKindDrag(event, type)}
-                  onClick={() => {
-                    if (kindDragged.current) {
-                      kindDragged.current = false;
-                      return;
-                    }
-                    setLink(i, { type });
-                  }}
-                  disabled={saving}
-                  title="Select to use it on this line, or drag it onto any line"
-                >
-                  <span className="go3-kind-grip" aria-hidden="true">⋮⋮</span>
-                  <LineGlyph type={type} end={defaultEnd(type)} len={44} />
-                  <span className="go3-kind-name">{LINK_LABEL[type]}</span>
-                  <span className="go3-kind-help">{KIND_HELP[type]}</span>
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <div className="go3-section go3-kind-now">
+            <span className="go3-legend">Line</span>
+            {v.type ? (
+              <span className="go3-kind-current">
+                <LineGlyph type={v.type} end={v.end ?? defaultEnd(v.type)} len={44} />
+                <strong>{LINK_LABEL[v.type]}</strong>
+                <span>{KIND_HELP[v.type]}</span>
+              </span>
+            ) : (
+              <span className="go3-kind-empty">Not drawn yet. Drag a line from the tray above the diagram onto line {i + 1}.</span>
+            )}
+          </div>
         )}
 
         <div className="go3-panel-side">
@@ -382,6 +779,23 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
         {showMult && (
           <fieldset className="go3-section">
             <legend>Multiplicity</legend>
+            <div className="go3-mchips" role="group" aria-label="Common multiplicities">
+              {MULT_CHIPS.map(([value, words]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`go3-mchip ${multDrag?.value === value ? "is-dragging" : ""}`}
+                  onPointerDown={(event) => startMultDrag(event, value)}
+                  onClick={() => fillMult(value)}
+                  disabled={locked(i) || saving}
+                  title="Click to fill the highlighted box, or drag it onto a box or an end of a line"
+                >
+                  <code>{value}</code>
+                  <span>{words}</span>
+                </button>
+              ))}
+            </div>
+            <p className="go3-mchips-tip">Click a value to fill the highlighted box, or drag it onto an end of the line. Ranges like 2..4 you type.</p>
             <div className="go3-fields">
               {multField("a", pair.a, pair.b)}
               {multField("b", pair.b, pair.a)}
@@ -389,7 +803,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
           </fieldset>
         )}
 
-        {state === "wrong" && <p className="go3-panel-msg is-wrong">{linkHint(pair, answers[i])}</p>}
+        {state === "wrong" && <p className="go3-panel-msg is-wrong">✗ Not right yet. Pip explains it below the diagram.</p>}
         {state === "right" && <p className="go3-panel-msg is-right">{pair.why || readLink(pairLink(pair))}</p>}
 
         <div className="go3-panel-nav">
@@ -409,7 +823,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     window.localStorage?.setItem(SPLIT_KEY, String(next));
   }
 
-  // link: drag a kind from the panel onto a line. Dropped along the line nearer one class, a
+  // link: drag a kind from the tray onto a line. Dropped along the line nearer one class, a
   // diamond or triangle goes at that class (on the number: the default end).
   function nearerEnd(pair, x, y) {
     const centre = (name) => {
@@ -422,15 +836,44 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     return Math.hypot(x - a.x, y - a.y) <= Math.hypot(x - b.x, y - b.y) ? "a" : "b";
   }
 
+  // The line under the pointer. A numbered badge wins over a line drawn across it.
+  const badgeAt = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.closest(".uml-badge"));
+  const lineAt = (e) => {
+    const badge = badgeAt(e);
+    const hit = badge ? badge.closest("[data-link]")?.getAttribute("data-link") : dropAt(e.clientX, e.clientY, "data-link");
+    return hit == null ? null : Number(hit);
+  };
+
+  // Drag a multiplicity chip: onto a box in the panel, or onto a line, next to the nearer class.
+  function startMultDrag(event, value) {
+    if (event.button > 0 || saving) return;
+    const i = Math.min(selected, items.length - 1);
+    const target = (e) => {
+      const box = dropAt(e.clientX, e.clientY, "data-mult-side");
+      if (box) return { over: i, side: box };
+      const k = lineAt(e);
+      if (k === null) return { over: null, side: null };
+      return { over: k, side: nearerEnd(items[k], e.clientX, e.clientY) };
+    };
+    trackDrag(event, {
+      onMove: (e) => setMultDrag({ value, x: e.clientX, y: e.clientY, ...target(e) }),
+      onEnd: (e, dragged, dropped) => {
+        if (!dragged) return;
+        swallowNextClick(multDragged);
+        setMultDrag(null);
+        if (!dropped) return;
+        const { over, side } = target(e);
+        if (over === null || !side || locked(over)) return;
+        setSelected(over);
+        const current = parseLink(answers[over]);
+        answer(over, encodeLink({ ...current, [side]: value }));
+        setMultSide(side === "a" ? "b" : "a");
+      },
+    });
+  }
+
   function startKindDrag(event, type) {
     if (event.button > 0 || saving) return;
-    // The line under the pointer. A numbered badge wins over a line drawn across it.
-    const badgeAt = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.closest(".uml-badge"));
-    const lineAt = (e) => {
-      const badge = badgeAt(e);
-      const hit = badge ? badge.closest("[data-link]")?.getAttribute("data-link") : dropAt(e.clientX, e.clientY, "data-link");
-      return hit == null ? null : Number(hit);
-    };
     trackDrag(event, {
       onMove: (e) => setKindDrag({ type, x: e.clientX, y: e.clientY, over: lineAt(e) }),
       onEnd: (e, dragged, dropped) => {
@@ -498,7 +941,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     if (!v.type || v.type === "none") return { ...base, type: "association", state: "ghost" };
     const mult = asksMult(check, v.type);
     return { ...base, type: v.type, end: v.end, ma: mult ? v.a.trim() : "", mb: mult ? v.b.trim() : "", state: st ?? undefined };
-  }).map((link, i) => (kindDrag?.over === i ? { ...link, focus: true } : link)) : [];
+  }).map((link, i) => (kindDrag?.over === i || multDrag?.over === i ? { ...link, focus: true } : link)) : [];
   const canDragKinds = check.type === "link" && !linkFixedType(check, set);
 
   const numbers = check.type === "sort" && check.layout !== "list" ? itemNumbers(set.segments) : [];
@@ -549,7 +992,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
       {check.type === "sort" && (check.preview || check.board === "bins") && (
         <BuildBoard
           key={`${level}-${setIndex}`}
-          layout={check.preview ? "box" : "bins"}
+          layout={check.preview ? "box" : check.boardLayout ?? "bins"}
           noun={check.noun}
           items={items}
           answers={answers}
@@ -559,32 +1002,16 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
           disabled={saving}
           onPlace={(i, bin) => answer(i, bin)}
           onInspect={setWhy}
-          inspected={why}
+          inspected={pipFocus}
         />
       )}
 
       {check.type === "sort" && !check.preview && check.board !== "bins" && (
         <>
-          <div className="go1-check-tools">
-            <div className="go1-bins" role="group" aria-label="Label to apply">
-              {bins.map((bin) => (
-                <button
-                  key={bin.id}
-                  type="button"
-                  className={`go1-bin tone-${bin.tone}`}
-                  aria-pressed={brush === bin.id}
-                  onClick={() => { setBrush(bin.id); setNudge(""); }}
-                >
-                  {bin.label}
-                </button>
-              ))}
-            </div>
-            <span className="go1-check-how">
-              {brush
-                ? `Select every ${check.layout === "list" ? "line" : "word"} that is “${binById[brush].label}”.`
-                : "Choose a label to start."}
-            </span>
-          </div>
+          <p className="go1-check-how go1-check-how--block">
+            Each {check.layout === "list" ? "line" : "word"} is dealt as a card. Drag it into the right pile{bins.length === 2 ? ", flick it left or right," : ""} or use the keys.
+            Select a {check.layout === "list" ? "line" : "word"} to sort it again.
+          </p>
 
           {check.layout === "list" ? (
             <ul className="go1-lines">
@@ -601,23 +1028,63 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
               )}
             </p>
           )}
+
+          <SortDeck
+            key={`${level}-${setIndex}`}
+            items={items}
+            bins={bins}
+            answers={answers}
+            gradedState={gradedState}
+            locked={locked}
+            current={deckCurrent}
+            onPlace={placeCard}
+            onFocus={selectItem}
+            contextFor={contextFor}
+            disabled={saving}
+            noun={check.layout === "list" ? "line" : "word"}
+          />
         </>
       )}
 
-      {check.type === "rename" && (
+      {check.type === "rename" && check.editor === "sign" && (
+        <>
+          <p className="go1-check-how go1-check-how--block">{check.how}</p>
+          {renderSignClass()}
+        </>
+      )}
+
+      {check.type === "rename" && check.editor === "override" && (
+        <>
+          <p className="go1-check-how go1-check-how--block">{check.how}</p>
+          {renderOverrides()}
+        </>
+      )}
+
+      {check.type === "rename" && !check.editor && (
         <>
           <p className="go1-check-how go1-check-how--block">{check.how}</p>
           <ul className={`go1-rename ${check.layout === "wide" ? "is-wide" : ""}`}>
             {items.map((box, i) => {
               const state = gradedState(i);
+              const rules = check.rules === "class-name" && graded ? nameRules(answers[i]) : null;
               return (
-                <li key={`${setIndex}-${i}`} className={`go1-rename-box ${state ? `is-${state}` : ""}`}>
+                <li
+                  key={`${setIndex}-${i}`}
+                  className={`go1-rename-box ${state ? `is-${state}` : ""} ${graded && pipFocus === i ? "is-selected" : ""}`}
+                  onClick={() => gradedState(i) && setWhy(i)}
+                >
+                  {state && (
+                    <span className="go1-rename-flag">
+                      {state === "right" ? (check.rules === "class-name" ? "✓ Good name" : "✓ Correct") : (check.rules === "class-name" ? "✗ Breaks a rule" : "✗ Not yet")}
+                    </span>
+                  )}
                   <label className="go1-rename-name">
                     <span className="go1-sr-only">{check.fieldLabel ?? "Class name"} for: {box.context}</span>
                     <input
                       type="text"
                       value={answers[i] ?? ""}
                       onChange={(event) => answer(i, event.target.value)}
+                      onFocus={() => gradedState(i) && setWhy(i)}
                       readOnly={locked(i)}
                       spellCheck={false}
                       autoComplete="off"
@@ -625,8 +1092,22 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
                     {state && <span className="go1-mark" aria-hidden="true">{state === "right" ? "✓" : "✗"}</span>}
                   </label>
                   <p className="go1-rename-context">{box.context}</p>
-                  {state === "wrong" && <p className="go1-rename-hint">{box.why}</p>}
-                  {state === "right" && <p className="go1-rename-ok">{box.okWhy}</p>}
+                  {rules && (
+                    <ul className="go1-rules" aria-label="Naming rules">
+                      {rules.map((r) => (
+                        <li key={r.id} className={r.ok ? "is-ok" : "is-off"}>
+                          <span className="go1-rule-icon" aria-hidden="true">
+                            <svg viewBox="0 0 12 12" width="8" height="8">
+                              {r.ok
+                                ? <path d="M2.2 6.3 L4.9 8.8 L9.8 3.4" />
+                                : <path d="M3 3 L9 9 M9 3 L3 9" />}
+                            </svg>
+                          </span>
+                          <span className="go1-sr-only">{r.ok ? "Passes:" : "Breaks:"}</span> {r.label}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               );
             })}
@@ -637,25 +1118,57 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
       {check.type === "link" && (
         <>
           <p className="go1-check-how go1-check-how--block">{check.how}</p>
-          <div className={`go3-editor ${kindDrag ? "is-dragging" : ""}`} ref={editorRef} style={{ "--go3-split": `${split}%` }}>
+          <div className={`go3-editor ${kindDrag || multDrag ? "is-dragging" : ""}`} ref={editorRef} style={{ "--go3-split": `${split}%` }}>
             <figure className="go3-canvas">
               <figcaption className="go3-canvas-bar">
                 <span className="go1-eyebrow">Diagram</span>
                 <span className="go3-canvas-tip">
-                  {kindDrag
+                  {multDrag
+                    ? multDrag.over === null
+                      ? `Drop ${multDrag.value} on an end of a line, or on a box in the panel.`
+                      : `It goes next to ${items[multDrag.over][multDrag.side] ?? "…"}.`
+                    : kindDrag
                     ? kindDrag.over === null
                       ? `Drop ${LINK_LABEL[kindDrag.type].toLowerCase()} on a line.`
                       : DIRECTIONAL.includes(kindDrag.type)
                         ? `Drop it nearer the ${kindDrag.type === "inheritance" ? "parent" : "whole"}: the ${kindDrag.type === "inheritance" ? "triangle" : "diamond"} goes there.`
                         : `Drop it on line ${kindDrag.over + 1}.`
                     : canDragKinds
-                      ? "Select a line, or drag a kind from the panel onto it. Drag a box to move it."
+                      ? "Drag a line onto a numbered connection. Drag a box to move it."
                       : "Select a line or its number to edit it. Drag a box to move it."}
                 </span>
                 {anyMoved && (
                   <button type="button" className="go3-canvas-reset" onClick={() => setMoved({})}>Reset layout</button>
                 )}
               </figcaption>
+              {canDragKinds && (
+                <div className="go3-tray" role="group" aria-label="Line kinds: drag one onto a connection">
+
+                  {linkTypes(check, set).map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      className={`go3-piece ${kindDrag?.type === type ? "is-dragging" : ""}`}
+                      onPointerDown={(event) => startKindDrag(event, type)}
+                      onClick={() => {
+                        if (kindDragged.current) {
+                          kindDragged.current = false;
+                          return;
+                        }
+                        const k = Math.min(selected, items.length - 1);
+                        if (!locked(k)) setLink(k, { type });
+                      }}
+                      disabled={saving}
+                      title={`Drag onto a connection (or click to use it on line ${Math.min(selected, items.length - 1) + 1})`}
+                    >
+                      <span className="go3-kind-grip" aria-hidden="true">⋮⋮</span>
+                      <LineGlyph type={type} end={defaultEnd(type)} len={40} />
+                      <span className="go3-piece-name">{LINK_LABEL[type]}</span>
+                      <span className="go3-piece-help">{KIND_HELP[type]}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <UmlDiagram
                 w={set.w}
                 h={set.h}
@@ -687,6 +1200,11 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
             </div>
             {renderLinkPanel()}
           </div>
+          {multDrag && (
+            <div className="go3-kind-float go3-mult-float" style={{ left: multDrag.x + 14, top: multDrag.y + 10 }} aria-hidden="true">
+              <code>{multDrag.value}</code>
+            </div>
+          )}
           {kindDrag && (
             <div className="go3-kind-float" style={{ left: kindDrag.x + 14, top: kindDrag.y + 10 }} aria-hidden="true">
               <LineGlyph type={kindDrag.type} end={defaultEnd(kindDrag.type)} len={44} />
@@ -698,23 +1216,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
 
             {nudge && <p className="go1-nudge" role="status">{nudge}</p>}
 
-      {check.type === "sort" && graded && (
-        <div className="go1-explain-bar" aria-live="polite">
-          {why !== null && gradedState(why) ? (
-            <p className={`go1-why is-${gradedState(why)}`}>
-              <code>{items[why].text}</code> {reasonFor(why)}
-            </p>
-          ) : (
-            <p className="go1-why-tip">
-              {wrongCount > 0
-                ? "Select an item marked ✗ for a hint, or one marked ✓ to see why it's correct."
-                : "Select any item to see why."}
-            </p>
-          )}
-        </div>
-      )}
-
-      {graded && !changedSinceCheck && (
+      {graded && !changedSinceCheck && !coached && (
         allRight ? (
           <LessonFeedback tone="ok">
             <strong>All {items.length} correct.</strong> {concept.summary}
@@ -725,6 +1227,36 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
             <strong>{rightCount} of {items.length} correct.</strong> Change the {wrongCount} marked ✗ and check again.
           </LessonFeedback>
         )
+      )}
+
+      {coached && graded && (
+        <section className={`go1-pip ${pipFocus !== null ? `is-${gradedState(pipFocus)}` : allRight ? "is-right is-done" : ""}`} aria-live="polite" aria-label="Pip explains">
+          <div className="go1-pip-owl" key={`owl-${pipFocus}`}>
+            <PipOwlIcon className="go1-pip-icon" size={60} />
+          </div>
+          <div className="go1-pip-bubble" key={`say-${pipFocus}`}>
+            <p className="go1-pip-name">
+              Pip
+            </p>
+            {pipScore()}
+            {pipSays(pipFocus)}
+            {wrongItems.length > 1 && (
+              <div className="go1-pip-nav" role="group" aria-label="Answers to fix">
+                {wrongItems.map((i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    className={`go1-pip-chip ${i === pipFocus ? "is-on" : ""}`}
+                    aria-pressed={i === pipFocus}
+                    onClick={() => (check.type === "link" ? setSelected(i) : setWhy(i))}
+                  >
+                    ✗ {itemText(i)}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
       )}
 
       <div className="go1-check-actions">

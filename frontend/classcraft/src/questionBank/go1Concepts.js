@@ -35,60 +35,60 @@ const HINT_METHOD = "Is it something the system does with the object?";
 
 /* ---------------- What is a class? ---------------- */
 const CLASS_BINS = [
-  { id: "class", label: "Class", tone: "class" },
-  { id: "not", label: "Not a class", tone: "not" },
+  { id: "class", label: "Class", tone: "class", miss: "A class is a kind of thing the system keeps many of, each with its own details. Does the app keep many “{item}” records? Or is “{item}” one detail, one specific thing, or the system itself?" },
+  { id: "not", label: "Not a class", tone: "not", miss: "“Not a class” is for a detail of something, one specific thing, or the whole system. Ask: would the app need to remember many “{item}” records, each with its own details, like a date or a name?" },
 ];
 
 /* ---------------- Objects ---------------- */
 const OBJECT_BINS = [
-  { id: "class", label: "Class (a kind)", tone: "class" },
-  { id: "object", label: "Object (one real thing)", tone: "object" },
+  { id: "class", label: "Class (a kind)", tone: "class", miss: "A class is a general kind, with no real values yet. Is “{item}” a kind, or can you point at exactly one, with a real name or number?" },
+  { id: "object", label: "Object (one real thing)", tone: "object", miss: "An object is one specific thing with real values. Is “{item}” just one, or could there be many of it?" },
 ];
 const HINT_KIND = "Could there be many of these? Then it's a kind. Can you point at exactly one, with real values? Then it's one thing.";
 // Harder sets: some items are neither: a detail (attribute) or an action (method), not a thing.
-const OBJECT_BINS_HARD = [...OBJECT_BINS, { id: "neither", label: "Neither", tone: "not" }];
+const OBJECT_BINS_HARD = [...OBJECT_BINS, { id: "neither", label: "Neither", tone: "not", miss: "“Neither” is only for something that isn't a thing at all: a detail or an action. Is “{item}” a thing you could keep a record of?" }];
 const HINT_NEITHER = "Is it a thing at all? Or is it a detail of a thing, or something a thing does?";
 
 /* ---------------- Attributes and methods ---------------- */
 const attrBins = (cls) => [
-  { id: "attr", label: `Attribute of ${cls}`, tone: "attribute" },
-  { id: "not", label: "Not an attribute", tone: "not" },
+  { id: "attr", label: `Attribute of ${cls}`, tone: "attribute", miss: `An attribute is one detail that every ${cls} has, like a blank on a form. Is “{item}” a blank every ${cls} fills in? Or is it a value, an action, or a thing with details of its own?` },
+  { id: "not", label: "Not an attribute", tone: "not", miss: `Picture the form for one ${cls}. Would “{item}” be one of its blanks?` },
 ];
 const methodBins = (cls) => [
-  { id: "method", label: `Method of ${cls}`, tone: "method" },
-  { id: "not", label: "Not a method", tone: "not" },
+  { id: "method", label: `Method of ${cls}`, tone: "method", miss: `A method is something the app does with a ${cls}. Does the app do “{item}”, or does it only happen in real life, or is it a stored detail?` },
+  { id: "not", label: "Not a method", tone: "not", miss: `Does the app itself carry out “{item}” for a ${cls}, like a button it runs?` },
 ];
 
 /* ---------------- Noun or verb ---------------- */
 const FOUR_BINS = [
-  { id: "class", label: "Class", tone: "class" },
-  { id: "attr", label: "Attribute", tone: "attribute" },
-  { id: "method", label: "Method", tone: "method" },
-  { id: "out", label: "Leave out", tone: "not" },
+  { id: "class", label: "Class", tone: "class", miss: "A class is something the app keeps many of, each with its own details. Does “{item}” have details of its own?" },
+  { id: "attr", label: "Attribute", tone: "attribute", miss: "An attribute is one detail stored inside something else. Is “{item}” a single detail, or is it a whole thing, or an action?" },
+  { id: "method", label: "Method", tone: "method", miss: "A method is an action the app performs. Is “{item}” something the app does?" },
+  { id: "out", label: "Leave out", tone: "not", miss: "Leave out is for what the app never stores or does. Does the app need “{item}” at all?" },
 ];
 const HINT_FOUR = "Ask what the system does with it: keeps many of them (class), stores one detail (attribute), does it (method), or never deals with it (leave out).";
 
 /* ---------------- Constructors ---------------- */
 const LINE_BINS = [
-  { id: "attr", label: "Attribute", tone: "attribute" },
-  { id: "ctor", label: "Constructor", tone: "class" },
-  { id: "method", label: "Method", tone: "method" },
+  { id: "attr", label: "Attribute", tone: "attribute", miss: "An attribute has a name and a type, and no parentheses. Look at “{item}” again: does it have parentheses?" },
+  { id: "ctor", label: "Constructor", tone: "class", miss: "A constructor is named exactly like the class and has no return type. Does “{item}” match both?" },
+  { id: "method", label: "Method", tone: "method", miss: "A regular method has parentheses and a return type after the colon. Does “{item}” have both?" },
 ];
 const HINT_LINE = "Parentheses mean an action. Then: is the name exactly the class name, with no return type?";
 // Harder sets add a distractor label: things that look like lines of this class but aren't.
-const LINE_BINS_HARD = [...LINE_BINS, { id: "out", label: "Not in this class", tone: "not" }];
+const LINE_BINS_HARD = [...LINE_BINS, { id: "out", label: "Not in this class", tone: "not", miss: "“Not in this class” is for a line that carries another class's name, or a value instead of a declaration. Is “{item}” one of those?" }];
 const HINT_OUT_LINE = "Is this really a line of this class? Check whose name it carries, and whether it's a value instead of a declaration.";
 
 /* ---------------- Visibility ---------------- */
 const VIS_BINS = [
-  { id: "-", label: "- private", tone: "private" },
-  { id: "+", label: "+ public", tone: "public" },
-  { id: "#", label: "# protected", tone: "protected" },
-  { id: "~", label: "~ package", tone: "package" },
+  { id: "-", label: "- private", tone: "private", miss: "Private means only this class touches it. Do other classes need to use “{item}”?" },
+  { id: "+", label: "+ public", tone: "public", miss: "Public means any class can use it. Should every class really reach “{item}”?" },
+  { id: "#", label: "# protected", tone: "protected", miss: "Protected means this class and its subclasses only. Is “{item}” meant for subclasses?" },
+  { id: "~", label: "~ package", tone: "package", miss: "Package means classes in the same package only. Does the story say “{item}” is shared that way?" },
 ];
 const HINT_VIS = "Who uses it? Only this class (-), every class (+), subclasses too (#), or classes in the same package (~)?";
 // Harder sets: some items aren't members at all, so they get no sign.
-const VIS_BINS_HARD = [...VIS_BINS, { id: "none", label: "No sign", tone: "not" }];
+const VIS_BINS_HARD = [...VIS_BINS, { id: "none", label: "No sign", tone: "not", miss: "“No sign” is for things that aren't attributes or methods, like a class name. Is “{item}” a member of the class?" }];
 const HINT_NO_SIGN = "Only attributes and methods get a visibility sign. Is this one of them?";
 
 // The concepts with their first sets. More sets, and the harder ones, are added from MORE_SETS below.
@@ -160,6 +160,7 @@ const BASE_CONCEPTS = [
     requires: ["class"],
     check: {
       type: "rename",
+      rules: "class-name",
       prompt: "Fix the class names.",
       how: "Rename every class that breaks a rule. Leave the good ones as they are.",
       sets: [
@@ -170,7 +171,7 @@ const BASE_CONCEPTS = [
             { given: "Course", context: "One course, like CS 101", accept: ["Course"], okWhy: "This one was already right: singular, PascalCase and specific.", why: "This name was already right. Put it back." },
             { given: "teacher_record", context: "One teacher, with a name and a subject", accept: ["Teacher", "TeacherRecord"], okWhy: "PascalCase, no underscore.", why: "No underscores, and start with a capital. Who is it about?" },
             { given: "Data", context: "A library member's name and card number", accept: ["LibraryMember", "Member", "Borrower"], okWhy: "Now it says exactly what it is.", why: "Too vague. Whose data is it? Name that kind of person." },
-            { given: "enrollStudent", context: "One sign-up of a student for a course, with its date", accept: ["Enrollment"], okWhy: "The app remembers each sign-up, so the sign-up itself is the class.", why: "That's an action. What thing does the app remember each time a student signs up?" },
+            { given: "enrollStudent", context: "One sign-up of a student for a course, with its date", accept: ["Enrollment", "StudentEnrollment", "CourseEnrollment"], okWhy: "The app remembers each sign-up, so the sign-up itself is the class: Enrollment, not enroll.", why: "“Enroll” is still an action. A class names the thing the action leaves behind, the way pay → Payment and reserve → Reservation. What is one sign-up called?" },
           ],
         },
         {
@@ -180,7 +181,7 @@ const BASE_CONCEPTS = [
             { given: "medical record", context: "One patient's medical record", accept: ["MedicalRecord"], okWhy: "The words are joined and each one starts with a capital.", why: "No spaces in a class name. Join the words." },
             { given: "Doctor", context: "One doctor, with a name and a specialty", accept: ["Doctor"], okWhy: "This one was already right.", why: "This name was already right. Put it back." },
             { given: "Info", context: "A nurse's name and shift", accept: ["Nurse"], okWhy: "Now it says exactly who it describes.", why: "Too vague. Whose info is it?" },
-            { given: "bookAppointment", context: "One visit, with its date and time", accept: ["Appointment"], okWhy: "The app remembers each visit, so the visit itself is the class.", why: "That's an action. What thing is remembered each time someone books?" },
+            { given: "bookAppointment", context: "One visit, with its date and time", accept: ["Appointment", "Booking"], okWhy: "The app remembers each visit, so the visit itself is the class: Appointment, not bookAppointment.", why: "“book” is an action. Drop the action and keep the thing that gets booked and remembered, with its date and time. What is it?" },
           ],
         },
       ],
@@ -487,7 +488,7 @@ const MORE_SETS = {
           { given: "OrderItem", context: "One line of an order: a product and a quantity", accept: ["OrderItem"], okWhy: "This one was already right: two words, each capitalised.", why: "This name was already right. Put it back." },
           { given: "customer info", context: "One customer's name and phone number", accept: ["Customer"], okWhy: "Now it names the person, not the paperwork.", why: "No spaces, and \"info\" adds nothing. Who is it about?" },
           { given: "delivery_rider", context: "One rider who delivers the orders", accept: ["DeliveryRider", "Rider"], okWhy: "PascalCase, no underscore.", why: "No underscores, and start each word with a capital." },
-          { given: "makeOrder", context: "One order: what was bought, when, by whom", accept: ["Order"], okWhy: "The app remembers each order, so the order itself is the class.", why: "That's an action. What thing does the app remember each time?" },
+          { given: "makeOrder", context: "One order: what was bought, when, by whom", accept: ["Order", "Purchase"], okWhy: "The app remembers each order, so the order itself is the class: Order, not makeOrder.", why: "“make” is an action. Drop it and keep the thing the app remembers each time: what is made?" },
         ],
       },
     ],
