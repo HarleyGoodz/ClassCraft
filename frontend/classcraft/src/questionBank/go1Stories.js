@@ -184,6 +184,15 @@ const FIRST = {
     scenario: "The ATM screen",
     steps: [
       {
+        say: "Every attribute and method starts with a sign. The sign says who is allowed to use it.",
+        scene: { type: "signs", cls: "BankAccount", rows: [
+          { sign: "-", name: "private", who: "Only BankAccount itself.", example: "- balance : double" },
+          { sign: "+", name: "public", who: "Any class.", example: "+ deposit(amount : double) : void" },
+          { sign: "#", name: "protected", who: "BankAccount and its child classes.", example: "# owner : String" },
+          { sign: "~", name: "package", who: "Classes in the same package.", example: "~ branchCode : String" },
+        ] },
+      },
+      {
         say: "The ATM screen wants to use an account. Try each line. What is it allowed to do?",
         try: true,
         scene: { type: "access", caller: "ATMScreen", callerLabel: "the ATM screen", object: "account", cls: "BankAccount", start: { balance: 3000 },
@@ -456,6 +465,15 @@ const SECOND = {
   visibility: {
     scenario: "The report card",
     steps: [
+      {
+        say: "Every attribute and method starts with a sign. The sign says who is allowed to use it.",
+        scene: { type: "signs", cls: "Student", rows: [
+          { sign: "-", name: "private", who: "Only Student itself.", example: "- grade : int" },
+          { sign: "+", name: "public", who: "Any class.", example: "+ getGrade() : int" },
+          { sign: "#", name: "protected", who: "Student and its child classes.", example: "# name : String" },
+          { sign: "~", name: "package", who: "Classes in the same package.", example: "~ section : String" },
+        ] },
+      },
       {
         say: "The report card reads a student's grade. Try each line. What is it allowed to do?",
         try: true,

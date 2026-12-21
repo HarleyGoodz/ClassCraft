@@ -4,7 +4,7 @@
  * check), in a suggested order they don't have to follow.
  * What it does:
  *   - The map: every concept as a card with its status, what it builds on, and the suggested
- *     next one. Above it: concepts passed, tries (repetition) and first-try success rate.
+ *     next one. Above it: scenarios completed (watched to the end), checks, first-try success.
  *   - A concept: its scenario, played step by step (ConceptStory, scenes in go1Stories.js),
  *     then "Check yourself" (ConceptCheck).
  *     If the concepts it builds on aren't passed yet, it suggests them, but never blocks.
@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import LessonFeedback from "../LessonFeedback";
 import ConceptStory from "./ConceptStory";
 import ConceptCheck from "./ConceptCheck";
-import { allSeen, markSeen } from "./scenarioSeen";
+import { allSeen, markSeen, readSeen } from "./scenarioSeen";
 import { getConceptProgress, getConceptSummary } from "../../questionBank/conceptProgress";
 import "../../css/concept_breakdown.css";
 
@@ -33,12 +33,29 @@ function suggestedNext(concepts, progress) {
 
 const pad = (n) => String(n).padStart(2, "0");
 
-function Progress({ summary }) {
-  const percent = Math.round((summary.passed / summary.total) * 100);
+// Scenarios watched to the end, across every concept of the lesson.
+function scenarioCount(lesson) {
+  let done = 0;
+  let total = 0;
+  for (const concept of lesson.concepts) {
+    const count = lesson.stories[concept.id]?.length ?? 0;
+    total += count;
+    done += Math.min(readSeen(lesson.activityKey, concept.id).size, count);
+  }
+  return { done, total };
+}
+
+function Progress({ summary, scenarios }) {
+  const percent = scenarios.total ? Math.round((scenarios.done / scenarios.total) * 100) : 0;
+  const allDone = scenarios.total > 0 && scenarios.done === scenarios.total;
   return (
     <div className="go1-progress">
       <div className="go1-progress-text">
-        <span><strong>{summary.passed}</strong> of {summary.total} concepts passed</span>
+        <span>
+          {allDone
+            ? <>Completed all <strong>{scenarios.total}</strong> scenarios</>
+            : <><strong>{scenarios.done}</strong> of {scenarios.total} scenarios completed</>}
+        </span>
         <span className="go1-progress-meta">
           {summary.tries} {summary.tries === 1 ? "check" : "checks"}
           <span aria-hidden="true"> · </span>
@@ -50,7 +67,7 @@ function Progress({ summary }) {
       <div
         className="go1-progress-bar"
         role="progressbar"
-        aria-label="Concepts passed"
+        aria-label="Scenarios completed"
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={percent}
@@ -227,7 +244,7 @@ export default function ConceptBreakdown({ lesson, attempts, recordAttempt, load
           <h1 id="go1-title">{lesson.title}</h1>
           <p>{lesson.intro}</p>
         </div>
-        <Progress summary={summary} />
+        <Progress summary={summary} scenarios={scenarioCount(lesson)} />
       </div>
       )}
 

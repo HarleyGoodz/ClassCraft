@@ -5370,3 +5370,68 @@
   .go1-check > .go4-seal { margin-right: 1.25rem; margin-left: 1.25rem; }
 }
 .go4-poly-kid .go1-rules { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.6rem; }
+
+/* ---------- signs: the visibility key ---------- */
+.sc-signs {
+  width: min(100%, 680px);
+  border-collapse: collapse;
+  border: 1px solid var(--cc-line-2);
+  background: var(--cc-surface);
+  font-size: 0.92rem;
+}
+
+.sc-signs th {
+  padding: 0.5rem 0.8rem;
+  border-bottom: 1px solid var(--cc-line-2);
+  color: var(--cc-text);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.sc-signs td {
+  padding: 0.6rem 0.8rem;
+  border-top: 1px solid var(--cc-line);
+  color: var(--cc-text);
+  vertical-align: middle;
+}
+
+.sc-signs code {
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono, monospace);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.sc-signs-sign {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid currentColor;
+  border-radius: var(--cc-radius);
+  font-family: var(--cc-font-mono, monospace);
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.sc-signs-sign.is-private { color: var(--cc-err); }
+.sc-signs-sign.is-public { color: var(--cc-lime); }
+.sc-signs-sign.is-protected { color: var(--cc-warn, #f2b84b); }
+.sc-signs-sign.is-package { color: var(--cc-info); }
+
+.sc-signs-name {
+  color: var(--cc-ink) !important;
+  font-weight: 700;
+}
+
+@media (max-width: 560px) {
+  .sc-signs th:nth-child(4),
+  .sc-signs td:nth-child(4) {
+    display: none;
+  }
+}
