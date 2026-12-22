@@ -170,6 +170,7 @@ function ConceptView({ lesson, concept, progress, onOpen, onBack, onChecked }) {
         concept={concept}
         onChecked={onChecked}
         streak={row.streak}
+        triedSets={row.triedSets}
         hardUnlocked={row.hardUnlocked}
       />
 

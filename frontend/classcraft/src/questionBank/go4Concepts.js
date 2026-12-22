@@ -9,7 +9,7 @@
  *   polymorphism:  each subclass overrides the parent's method with the very same line;
  *   spot the pillars: name the pillar at work in parts of real diagrams.
  * What it does: exports GO4_CONCEPTS in a suggested order, in the same shape as GO1-GO3
- * (requires, summary, check with three standard sets and two harder ones). The checks:
+ * (requires, summary, check with five standard sets and two harder ones). The checks:
  *   rename (match "code", layout "wide"): fix the UML lines; lines already right stay.
  *   sort (preview): drag lines into a class box, or onto "Not needed here" (BuildBoard.jsx).
  *   sort (board "bins"): drag each member or fact onto its bin, side by side (BuildBoard.jsx).
@@ -51,8 +51,8 @@ const HINT_ABS = "Does this system use it? A detail can be true in real life and
 // Each set names its parent and its two subclasses.
 const family = (parent, a, b, neither = false) => [
   { id: "parent", cls: parent, label: `${parent} (parent)`, tone: "class", miss: `Only what both ${a} and ${b} have goes up to ${parent}. Do both of them have “{item}”?` },
-  { id: "a", cls: a, label: `${a} only`, tone: "attribute", miss: `“${a} only” means ${b} doesn't have it. Does ${b} have “{item}” too?` },
-  { id: "b", cls: b, label: `${b} only`, tone: "method", miss: `“${b} only” means ${a} doesn't have it. Does ${a} have “{item}” too?` },
+  { id: "a", cls: a, label: `${a} only`, tone: "attribute", miss: `“${a} only” means ${a} has it and ${b} doesn't. Is that what the story says about “{item}”?` },
+  { id: "b", cls: b, label: `${b} only`, tone: "method", miss: `“${b} only” means ${b} has it and ${a} doesn't. Is that what the story says about “{item}”?` },
   ...(neither ? [{ id: "none", label: "Neither", tone: "not", miss: "“Neither” is for a line that is a member of none of these classes. Does “{item}” belong to one of them?" }] : []),
 ];
 const HINT_UP = "Do both subclasses have it? Then it goes up to the parent, once. Only one has it? It stays in that one.";
@@ -69,7 +69,7 @@ const PILLAR_BINS_HARD = [...PILLAR_BINS, { id: "none", label: "Not a pillar", h
 const HINT_PILLAR = "Hiding data behind methods? Keeping only what's needed? Sharing from a parent? One call answered differently by each subclass?";
 const HINT_NOT_PILLAR = "Is it really one of the four? Some things are just a relationship line or a naming rule.";
 
-export const GO4_CONCEPTS = [
+const BASE_CONCEPTS = [
   /* ======================================================================= */
   {
     id: "encapsulation",
@@ -469,3 +469,144 @@ export const GO4_CONCEPTS = [
   },
 ];
 
+/*
+ * EXTRA_SETS[conceptId]: two more standard sets per concept. Each set gets one check, and the
+ * harder sets unlock after three different sets are right on the first try, so every concept
+ * needs a few spare sets. Added after the others, so saved set numbers keep pointing at the
+ * same sets.
+ */
+const EXTRA_SETS = {
+  encapsulation: [
+    {
+      title: "Library card",
+      cls: "LibraryCard",
+      boxes: [
+        fix("+ fines : double", "Unpaid fines. Changed only by addFine() and payFine().", ["- fines : double"], "Private: only the card's own methods change it.", HIDE),
+        fix("+ payFine(amount : double) : void", "The cashier's screen calls it; it refuses more than what is owed.", ["+ payFine(amount : double) : void"], "Already right: the guarded way to pay.", KEEP, re(`\\+payFine\\(${P}:double\\):void`)),
+        fix("- getFines() : double", "The member app shows the fines.", ["+ getFines() : double"], "Public: others read the fines through this method.", OFFER),
+        fix("+ cardNumber : String", "Set once when the card is made, never changed by other classes.", ["- cardNumber : String"], "Private: no other class can change the number.", HIDE),
+      ],
+    },
+    {
+      title: "Game character",
+      cls: "GameCharacter",
+      boxes: [
+        fix("+ health : int", "Must stay between 0 and 100, so nobody sets it directly.", ["- health : int"], "Private: only takeDamage() and heal() change it, within the range.", HIDE),
+        fix("+ takeDamage(amount : int) : void", "The Enemy class calls it when it hits.", ["+ takeDamage(amount : int) : void"], "Already right: the guard others go through.", KEEP, re(`\\+takeDamage\\(${P}:int\\):void`)),
+        fix("- getHealth() : int", "The health bar on screen shows it.", ["+ getHealth() : int"], "Public: the health bar reads it through this method.", OFFER),
+        fix("+ level : int", "Goes up only through levelUp().", ["- level : int"], "Private: only levelUp() changes it.", HIDE),
+      ],
+    },
+  ],
+
+  abstraction: [
+    {
+      title: "Phone: repair shop",
+      story: "A phone repair shop records each phone's model, its serial number and the problem the customer reported. A technician marks the phone as fixed, and the system says whether it is ready for pickup. The shop doesn't care about the phone's wallpaper or which apps are installed.",
+      segments: mix([
+        w("Phone", "name", "The shop keeps many phones.", HINT_ABS),
+        w("- model : String", "attr", "Repairs record the model.", HINT_ABS),
+        w("- serialNumber : String", "attr", "Repairs record the serial number.", HINT_ABS),
+        w("- problem : String", "attr", "The reported problem is what gets fixed.", HINT_ABS),
+        w("+ markFixed() : void", "method", "The technician marks it fixed.", HINT_ABS),
+        w("+ isReadyForPickup() : boolean", "method", "The system says yes or no.", HINT_ABS),
+        w("- wallpaper : String", "out", "The story says the shop doesn't care.", HINT_ABS),
+        w("- installedApps : String", "out", "The story says the shop doesn't care.", HINT_ABS),
+      ]),
+    },
+    {
+      title: "Employee: payroll",
+      story: "A payroll system records each employee's ID, monthly salary and number of absences. At the end of the month it computes the net pay. It doesn't need the employee's hobbies or favorite lunch.",
+      segments: mix([
+        w("Employee", "name", "Payroll keeps many employees.", HINT_ABS),
+        w("- employeeId : String", "attr", "Payroll records the ID.", HINT_ABS),
+        w("- monthlySalary : double", "attr", "Payroll needs the salary: money, a double.", HINT_ABS),
+        w("- absences : int", "attr", "Absences change the pay: a count.", HINT_ABS),
+        w("+ computeNetPay() : double", "method", "The system computes it at month end.", HINT_ABS),
+        w("- hobbies : String", "out", "True, but payroll never uses it.", HINT_ABS),
+        w("- favoriteLunch : String", "out", "True, but payroll never uses it.", HINT_ABS),
+        w("+ eatLunch() : void", "out", "Real life only.", HINT_ABS),
+      ]),
+    },
+  ],
+
+  "inheritance-pillar": [
+    {
+      title: "Devices",
+      bins: family("Device", "Phone", "Laptop"),
+      segments: [
+        w("- serialNumber : String", "parent", "Both have one, so Device holds it once.", HINT_UP, "Phones and laptops both have one"),
+        w("+ makeCall(number : String) : void", "a", "Only phones make calls.", HINT_UP, "Only phones make calls"),
+        w("- batteryLevel : int", "parent", "Both run on a battery.", HINT_UP, "Both have a battery level"),
+        w("- keyboardLayout : String", "b", "Only laptops have a built-in keyboard.", HINT_UP, "Only laptops have a keyboard"),
+        w("+ turnOn() : void", "parent", "Both turn on, so Device has it once.", HINT_UP, "Both can be turned on"),
+        w("- simNumber : String", "a", "Only phones hold a SIM.", HINT_UP, "Only phones hold a SIM"),
+        w("+ openLid() : void", "b", "Only laptops have a lid.", HINT_UP, "Only laptops have a lid"),
+      ],
+    },
+    {
+      title: "Hospital staff",
+      bins: family("Staff", "Doctor", "Nurse"),
+      segments: [
+        w("- staffId : String", "parent", "Everyone on staff has one.", HINT_UP, "Doctors and nurses both have one"),
+        w("- specialty : String", "a", "Only doctors have a specialty here.", HINT_UP, "Only doctors have a specialty"),
+        w("- name : String", "parent", "Everyone has a name.", HINT_UP, "Both have one"),
+        w("+ checkVitals() : void", "b", "Only nurses take the vital signs here.", HINT_UP, "Only nurses take vital signs"),
+        w("+ clockIn() : void", "parent", "Everyone clocks in the same way.", HINT_UP, "Both clock in"),
+        w("+ prescribe(medicine : String) : void", "a", "Only doctors prescribe.", HINT_UP, "Only doctors prescribe"),
+        w("- ward : String", "b", "Only nurses are assigned to a ward.", HINT_UP, "Only nurses are assigned a ward"),
+      ],
+    },
+  ],
+
+  polymorphism: [
+    {
+      title: "Pay",
+      boxes: [
+        fix("+ computeSalary() : double", "Manager overrides Employee's + computePay() : double", ["+ computePay() : double"], "Same name as the parent's, so payroll's call to computePay() reaches Manager's version.", "A new name makes a new method. Which name does the parent use?"),
+        fix("+ computePay() : double", "Intern overrides + computePay() : double", ["+ computePay() : double"], "Already right: the same line as the parent's.", KEEP),
+        fix("+ computePay() : int", "Contractor overrides + computePay() : double", ["+ computePay() : double"], "An override gives back the same type as the parent's.", "Compare the return type with the parent's."),
+        fix("+ computePay(hours : int) : double", "PartTimer overrides + computePay() : double", ["+ computePay() : double"], "The parent's computePay() takes no inputs, so the override takes none. PartTimer keeps its hours as an attribute.", "Compare the inputs with the parent's."),
+      ],
+    },
+    {
+      title: "Rides",
+      boxes: [
+        fix("+ getMotorFare(km : double) : double", "MotorRide overrides Ride's + getFare(km : double) : double", ["+ getFare(km : double) : double"], "getFare(), like the parent: the app calls getFare() on any ride.", "A new name makes a new method. Which name does the parent use?", re(`\\+getFare\\(${P}:double\\):double`)),
+        fix("- getFare(km : double) : double", "CarRide overrides + getFare(km : double) : double", ["+ getFare(km : double) : double"], "An override keeps the parent's +: the app can still call it.", "Compare the sign with the parent's.", re(`\\+getFare\\(${P}:double\\):double`)),
+        fix("+ getFare(distance : double) : double", "JeepneyRide overrides + getFare(km : double) : double", ["+ getFare(distance : double) : double"], "Already right: the input's name may differ; its type matches.", "This one was right: only the input's type has to match. Put it back.", re(`\\+getFare\\(${P}:double\\):double`)),
+        fix("+ getFare(km : int) : double", "TricycleRide overrides + getFare(km : double) : double", ["+ getFare(km : double) : double"], "The input's type must match the parent's: double.", "Compare the input's type with the parent's.", re(`\\+getFare\\(${P}:double\\):double`)),
+      ],
+    },
+  ],
+
+  "spot-pillars": [
+    {
+      title: "Library",
+      segments: [
+        w("- fines : double / + payFine(amount : double)", "enc", "Hidden data, changed through a method.", HINT_PILLAR, "Fines change only through payFine()"),
+        w("Book has no coverColor", "abs", "Loans don't need it.", HINT_PILLAR, "The cover color is left out"),
+        w("Ebook ——▷ Book", "inh", "Ebook gets Book's title and author.", HINT_PILLAR, "Title and author are written once, in Book"),
+        w("getLoanDays() in Book and Magazine", "poly", "One call, a different answer from each.", HINT_PILLAR, "A book is lent for 14 days, a magazine for 3"),
+        w("+ borrow() refuses a fourth book", "enc", "The method guards the hidden loan count.", HINT_PILLAR, "Members can't go over the limit"),
+        w("Member keeps name and card number only", "abs", "Height and hobbies are left out.", HINT_PILLAR, "Only what loans need"),
+      ],
+    },
+    {
+      title: "Ride app",
+      segments: [
+        w("- rating : double / + rate(stars : int)", "enc", "The rating changes only through rate().", HINT_PILLAR, "No class sets the rating directly"),
+        w("Driver has no favoriteSong", "abs", "The app doesn't need it.", HINT_PILLAR, "The driver's favorite song is left out"),
+        w("MotorRide ——▷ Ride", "inh", "MotorRide gets the pickup and drop-off from Ride.", HINT_PILLAR, "Pickup and drop-off are written once"),
+        w("getFare() in MotorRide and CarRide", "poly", "Each overrides it with its own rate.", HINT_PILLAR, "Each computes its own fare"),
+        w("+ rate(stars : int) refuses 6 stars", "enc", "The method guards the hidden rating.", HINT_PILLAR, "Only 1 to 5 stars are accepted"),
+        w("describe() in Rider and Driver", "poly", "One call, a different answer from each.", HINT_PILLAR, "Each answers describe() its own way"),
+      ],
+    },
+  ],
+};
+
+export const GO4_CONCEPTS = BASE_CONCEPTS.map((concept) => ({
+  ...concept,
+  check: { ...concept.check, sets: [...concept.check.sets, ...(EXTRA_SETS[concept.id] ?? [])] },
+}));

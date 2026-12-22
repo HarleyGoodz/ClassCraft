@@ -12,9 +12,14 @@
  *            at badgeAt (0..1 along it, default the middle); badgeOnly: draw just the badge.
  *   members: fill each box's attributes from CLASS_ATTRS when a class gives none.
  *   sx:      spreads the boxes sideways (x and the width are multiplied), for wider boxes.
+ *   sy:      spreads them up and down (y and the height), for longer lines.
  *   animate: lines draw themselves one after another. onPick(i): lines become buttons
  *            (data-link={i}: a drop place for dragged line kinds);
  *   onHover(i | null): told when one is hovered or focused.
+ *   renderSlot(i, side, box): with link.slots, draws a box at each end of line i (side "a" or "b"),
+ *            box = { x, y, width, height } in canvas units, on top of everything else.
+ *   onRemove(i): with link.removable, a small × bubble on the badge's corner clears line i.
+ *   onFlip(i): with link.flippable, a ⇄ bubble on the badge's other corner moves its symbol to the other end.
  *   onMoveClass(name, x, y): boxes can be dragged (or moved with the arrow keys when focused);
  *            x and y are the new centre, in the same units as the classes' own x and y.
  */
@@ -25,12 +30,12 @@ const NAME_H = 24;
 const LINE_H = 15;
 const EMPTY_H = 8;
 
-function boxOf(c, members, sx) {
+function boxOf(c, members, sx, sy) {
   const attrs = c.attrs ?? (members ? CLASS_ATTRS[c.name] ?? [] : []);
   const width = Math.round(Math.max(76, c.name.length * 7.6 + 24, ...attrs.map((a) => a.length * 6.6 + 18)));
   const attrH = attrs.length ? attrs.length * LINE_H + 8 : EMPTY_H;
   const height = NAME_H + attrH + EMPTY_H;
-  return { ...c, x: c.x * sx, attrs, width, height, attrH, hw: width / 2, hh: height / 2 };
+  return { ...c, x: c.x * sx, y: c.y * sy, attrs, width, height, attrH, hw: width / 2, hh: height / 2 };
 }
 
 // Where the segment from the centre of box c towards point t leaves the box.
@@ -78,6 +83,13 @@ function geometry(link, boxes) {
   // Numbers beside a steep line start (or end) at the offset, so they don't sit on the line.
   const anchor = n.x > 0.5 ? "start" : n.x < -0.5 ? "end" : "middle";
   const middle = { x: (pA.x + pB.x) / 2, y: (pA.y + pB.y) / 2 };
+  // A slot beside each end: pushed in along the line and off to one side by half its own size.
+  // Both sides are offered; placeSlots keeps the one clear of the other lines.
+  const half = (v) => Math.abs(v.x) * SLOT_W / 2 + Math.abs(v.y) * SLOT_H / 2;
+  const slotAt = (p, dir, end) => [1, -1].map((side) => {
+    const c = add(add(p, dir, along(end) - 6 + half(u)), n, side * (10 + half(n)));
+    return { x: c.x - SLOT_W / 2, y: c.y - SLOT_H / 2, width: SLOT_W, height: SLOT_H };
+  });
   const t = link.badgeAt ?? 0.5;
   const badgePoint = { x: pA.x + (pB.x - pA.x) * t, y: pA.y + (pB.y - pA.y) * t };
   return {
@@ -89,18 +101,88 @@ function geometry(link, boxes) {
     ma: add(add(pA, u, along("a")), n, anchor === "middle" ? 11 : 7),
     mb: add(add(pB, u, -along("b")), n, anchor === "middle" ? 11 : 7),
     label: add(middle, n, -9),
+    slots: { a: slotAt(pA, u, "a"), b: slotAt(pB, { x: -u.x, y: -u.y }, "b") },
   };
+}
+
+const SLOT_W = 63; // a 50-wide box plus room for its × bubble on the right
+const SLOT_H = 24;
+
+// Distance from point p to the segment a–b.
+function toSegment(p, a, b) {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const t = clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1), 0, 1);
+  return Math.hypot(p.x - (a.x + dx * t), p.y - (a.y + dy * t));
+}
+
+// How far a slot is from trouble: the other lines, their numbered badges, the class boxes and the
+// slots already placed (bigger is better).
+function clearance(r, i, drawn, boxes, placed) {
+  const c = { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  const reach = Math.hypot(r.width, r.height) / 2;
+  let best = Infinity;
+  for (const { g, i: k } of drawn) {
+    if (!g || k === i) continue;
+    best = Math.min(best, toSegment(c, g.line[0], g.line[1]) - reach);
+  }
+  // The numbered badges, its own line's too: kept a few units clear of the slot's edges.
+  for (const { g } of drawn) {
+    if (!g) continue;
+    const ox = Math.abs(c.x - g.badgePoint.x) - (11 + r.width / 2);
+    const oy = Math.abs(c.y - g.badgePoint.y) - (10 + r.height / 2);
+    best = Math.min(best, Math.max(ox, oy) - 2);
+  }
+  for (const b of Object.values(boxes)) {
+    const ox = Math.abs(c.x - b.x) - (b.hw + r.width / 2);
+    const oy = Math.abs(c.y - b.y) - (b.hh + r.height / 2);
+    best = Math.min(best, Math.max(ox, oy) + 4);
+  }
+  for (const p of placed) {
+    const ox = Math.abs(c.x - (p.x + p.width / 2)) - r.width;
+    const oy = Math.abs(c.y - (p.y + p.height / 2)) - r.height;
+    best = Math.min(best, Math.max(ox, oy));
+  }
+  return best;
+}
+
+// For every line with slots, the side of each end that stays clear (the first side wins a tie).
+function placeSlots(drawn, boxes) {
+  const placed = [];
+  const out = {};
+  for (const { link, g, i } of drawn) {
+    if (!g || !link.slots || link.state === "ghost") continue;
+    out[i] = {};
+    for (const end of ["a", "b"]) {
+      const [first, second] = g.slots[end];
+      // The first side unless it is cramped and the other side is clearly roomier.
+      const c1 = clearance(first, i, drawn, boxes, placed);
+      const c2 = clearance(second, i, drawn, boxes, placed);
+      const pick = c1 < 6 && c2 > c1 + 2 ? second : first;
+      placed.push(pick);
+      out[i][end] = pick;
+    }
+  }
+  return out;
 }
 
 // Keeps a dragged box's centre inside the canvas.
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-export default function UmlDiagram({ w, h, classes, links, animate = false, onPick, onHover, onMoveClass, picked = null, title, members = false, sx = 1 }) {
-  const boxes = Object.fromEntries(classes.map((c) => [c.id ?? c.name, boxOf(c, members, sx)]));
+export default function UmlDiagram({ w, h, classes, links, animate = false, onPick, onHover, onMoveClass, renderSlot, onRemove, onFlip, picked = null, title, members = false, sx = 1, sy = 1 }) {
+  const boxes = Object.fromEntries(classes.map((c) => [c.id ?? c.name, boxOf(c, members, sx, sy)]));
   const drawn = links.map((link, i) => ({ link, i, g: link && link.type !== "none" ? geometry(link, boxes) : null }));
+  const slots = renderSlot ? placeSlots(drawn, boxes) : {};
+  // The × and ⇄ bubbles sit on the badge's top corners, or the bottom ones when this line's
+  // number boxes are above it.
+  const bubbleY = (i, g) => {
+    const at = slots[i];
+    const above = at && [at.a, at.b].some((b) => b.y + b.height / 2 < g.badgePoint.y && Math.abs(b.x + b.width / 2 - g.badgePoint.x) < b.width / 2 + 30);
+    return above ? g.badgePoint.y + 2 : g.badgePoint.y - 26;
+  };
 
   return (
-    <svg className={`uml-diagram ${animate ? "is-anim" : ""}`} viewBox={`0 0 ${w * sx} ${h}`} role="img" aria-label={title ?? "Class diagram"}>
+    <svg className={`uml-diagram ${animate ? "is-anim" : ""}`} viewBox={`0 0 ${w * sx} ${h * sy}`} role="img" aria-label={title ?? "Class diagram"}>
       {drawn.map(({ link, i, g }) => {
         if (!g) return null;
         const ghost = link.state === "ghost";
@@ -116,8 +198,8 @@ export default function UmlDiagram({ w, h, classes, links, animate = false, onPi
           <>
             <line className="uml-line" x1={g.line[0].x} y1={g.line[0].y} x2={g.line[1].x} y2={g.line[1].y} pathLength={animate && !ghost ? 1 : undefined} />
             {g.symbol && <polygon className={`uml-symbol ${g.symbol.kind.includes("filled") ? "is-filled" : ""}`} points={g.symbol.points} />}
-            {!ghost && link.ma && <text className="uml-mult" x={g.ma.x} y={g.ma.y} textAnchor={g.anchor}>{link.ma}</text>}
-            {!ghost && link.mb && <text className="uml-mult" x={g.mb.x} y={g.mb.y} textAnchor={g.anchor}>{link.mb}</text>}
+            {!ghost && link.ma && !link.slots && <text className="uml-mult" x={g.ma.x} y={g.ma.y} textAnchor={g.anchor}>{link.ma}</text>}
+            {!ghost && link.mb && !link.slots && <text className="uml-mult" x={g.mb.x} y={g.mb.y} textAnchor={g.anchor}>{link.mb}</text>}
             {link.label && !ghost && <text className="uml-label" x={g.label.x} y={g.label.y}>{link.label}</text>}
             {badge}
           </>
@@ -156,8 +238,8 @@ export default function UmlDiagram({ w, h, classes, links, animate = false, onPi
       {Object.values(boxes).map((c, k) => {
         const top = c.y - c.hh;
         const left = c.x - c.hw;
-        // Move to a centre given in canvas units (x already spread by sx).
-        const place = (x, y) => onMoveClass(c.name, clamp(x, c.hw + 2, w * sx - c.hw - 2) / sx, clamp(y, c.hh + 2, h - c.hh - 2));
+        // Move to a centre given in canvas units (x and y already spread by sx and sy).
+        const place = (x, y) => onMoveClass(c.name, clamp(x, c.hw + 2, w * sx - c.hw - 2) / sx, clamp(y, c.hh + 2, h * sy - c.hh - 2) / sy);
         const drag = onMoveClass && {
           tabIndex: 0,
           role: "button",
@@ -209,6 +291,41 @@ export default function UmlDiagram({ w, h, classes, links, animate = false, onPi
           </g>
         );
       })}
+
+      {Object.entries(slots).map(([i, at]) => (
+        <g key={`slot-${i}`} className="uml-slots">
+          {renderSlot(Number(i), "a", at.a)}
+          {renderSlot(Number(i), "b", at.b)}
+        </g>
+      ))}
+
+      {onRemove && drawn.map(({ link, i, g }) => (g && link.removable && link.badge && link.state !== "ghost" ? (
+        <foreignObject key={`x-${i}`} x={g.badgePoint.x + 4} y={bubbleY(i, g)} width={24} height={24}>
+          <button
+            type="button"
+            className="go3-line-x"
+            onClick={() => onRemove(i)}
+            aria-label={`Remove line ${link.badge}`}
+            title="Remove this line"
+          >
+            ×
+          </button>
+        </foreignObject>
+      ) : null))}
+
+      {onFlip && drawn.map(({ link, i, g }) => (g && link.flippable && link.badge && link.state !== "ghost" ? (
+        <foreignObject key={`f-${i}`} x={g.badgePoint.x - 28} y={bubbleY(i, g)} width={24} height={24}>
+          <button
+            type="button"
+            className="go3-line-x is-flip"
+            onClick={() => onFlip(i)}
+            aria-label={`Flip line ${link.badge}: move the ${link.type === "inheritance" ? "triangle" : "diamond"} to the other class`}
+            title={`Flip: move the ${link.type === "inheritance" ? "triangle" : "diamond"} to the other class`}
+          >
+            ⇄
+          </button>
+        </foreignObject>
+      ) : null))}
     </svg>
   );
 }

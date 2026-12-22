@@ -5,6 +5,10 @@
  * the animation. call, ctor and access are interactive: the learner presses buttons and
  * watches the objects change. diagram, lifecycle and count are the GO3 (relationships) scenes;
  * dispatch is GO4 (polymorphism): one call, answered differently by each subclass.
+ * access can show the real thing the caller drives (scene.item: an ATM, a report card, a wall
+ * thermostat). It shows the object's value and reacts to each line: blocked, changed or read.
+ * box, call and ctor can show the real thing a class is about (scene.thing, see Thing below):
+ * a card, a paper slip, a phone app or a device, which reacts to what the learner selects or runs.
  * Scenes about people draw cartoon characters (Person.jsx): set people: true on stamp, call and
  * ctor. skit is a short cartoon: visitors come to a desk, and each visit becomes a record.
  */
@@ -30,6 +34,80 @@ function describeLine(line, className) {
 }
 
 const delayStyle = (seconds) => ({ animationDelay: `${seconds}s` });
+
+/* ---------- thing: the real thing a class is about ---------- */
+// thing: { look: "card" | "paper" | "phone" | "panel", title, tone (card colour), values (box
+// only), units: { field: "peso" | "°C" | " kg" | … }, labels: { field: "Shown as" }, actions (box
+// only): { method: { by } | { to } | { read: field } | { say: text or (values) => text } } }.
+const fieldLabel = (thing, field) => thing.labels?.[field]
+  ?? field.replace(/No$/, " no.").replace(/([A-Z])/g, " $1").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+function thingValue(thing, field, v) {
+  if (typeof v === "boolean") return v ? "Yes" : "No";
+  const unit = thing.units?.[field];
+  if (unit === "peso") return `${v < 0 ? "-" : ""}₱${Math.abs(v).toLocaleString()}`;
+  // " songs" → " song" for one.
+  const word = unit && v === 1 && / \w+s$/.test(unit) ? unit.slice(0, -1) : unit;
+  return `${typeof v === "number" ? v.toLocaleString() : v}${word ?? ""}`;
+}
+// A change, for a toast: "Balance +₱500", "Songs +1" (a word unit like " songs" is left out).
+function changeText(thing, field, by) {
+  const wordUnit = / \w+$/.test(thing.units?.[field] ?? "");
+  const amount = wordUnit ? Math.abs(by).toLocaleString() : thingValue(thing, field, Math.abs(by));
+  return `${fieldLabel(thing, field)} ${by > 0 ? "+" : "-"}${amount}`;
+}
+// Who may use a member, by its sign, for the visibility scenes.
+const WHO = { "-": (c) => `🔒 Only ${c}`, "#": (c) => `👪 ${c} and its subclasses`, "~": () => "🏢 Classes in its package", "+": () => "🌐 Any class" };
+// "+ deposit(amount : double) : void" → { kind: "method", name: "deposit", sign: "+" }.
+function readLine(line, className) {
+  if (line === className) return { kind: "name" };
+  const method = line.match(/^([-+#~]) (\w+)\(/);
+  if (method) return { kind: method[2] === className ? "ctor" : "method", name: method[2], sign: method[1] };
+  const attr = line.match(/^([-+#~]) (\w+) :/);
+  return attr ? { kind: "attr", name: attr[2], sign: attr[1] } : { kind: "other" };
+}
+// A method name as a button on the thing: "addSong" → "Add song".
+const buttonText = (name) => name.replace(/([A-Z])/g, " $1").toLowerCase().replace(/^./, (c) => c.toUpperCase());
+
+// The real thing. values: what it shows. pick: the field to light up (and who: its visibility
+// note). event: { kind: "change" | "read" | "say" | "made" | "name", field, text, key } replays its
+// animation. buttons: [{ name, onPress, active }] drawn as the thing's own buttons.
+function Thing({ thing, values, title, pick, who, event, buttons = [], compact = false }) {
+  const changed = event?.kind === "change" || event?.kind === "read" ? event.field : null;
+  return (
+    <div
+      key={event?.kind === "made" || event?.kind === "name" ? event.key : "thing"}
+      className={`sc-thing is-${thing.look ?? "card"} tone-${thing.tone ?? "blue"} ${compact ? "is-compact" : ""} ${event ? `is-${event.kind}` : ""}`}
+      aria-label={`${title ?? thing.title}: ${Object.entries(values).map(([k, v]) => `${fieldLabel(thing, k)} ${thingValue(thing, k, v)}`).join(", ")}`}
+    >
+      <div className="sc-thing-top">
+        {thing.look === "card" && <span className="sc-thing-chip" aria-hidden="true" />}
+        <span className="sc-thing-title">{title ?? thing.title}</span>
+      </div>
+      <div className="sc-thing-rows">
+        {Object.entries(values).map(([field, v]) => (
+          <div
+            key={field}
+            className={`sc-thing-row ${pick === field ? "is-picked" : ""} ${changed === field ? `is-${event.kind}` : ""}`}
+          >
+            <span className="sc-thing-label">{fieldLabel(thing, field)}</span>
+            <b key={changed === field ? event.key : "v"} className="sc-thing-value">{thingValue(thing, field, v)}</b>
+            {pick === field && who && <span className="sc-thing-who">{who}</span>}
+          </div>
+        ))}
+      </div>
+      {buttons.length > 0 && (
+        <div className="sc-thing-buttons">
+          {buttons.map((b) => (
+            <button key={b.name} type="button" className={`sc-thing-btn ${b.active ? "is-active" : ""}`} onClick={b.onPress}>
+              {buttonText(b.name)}
+            </button>
+          ))}
+        </div>
+      )}
+      {event?.text && <span key={event.key} className="sc-thing-toast">{event.text}</span>}
+    </div>
+  );
+}
 
 /* ---------- crowd: many of one kind ---------- */
 // A few named ones, then a field of many more, while the counter climbs to the total.
@@ -126,7 +204,36 @@ function Form({ scene }) {
 /* ---------- box: one class, a part highlighted, every line tappable ---------- */
 function Box({ scene }) {
   const [picked, setPicked] = useState("");
-  const { name, attrs = [], methods = [], focus } = scene;
+  const { name, attrs = [], methods = [], focus, thing } = scene;
+  const [values, setValues] = useState(() => ({ ...(thing?.values ?? {}) }));
+  const [event, setEvent] = useState(null); // what the thing does for the line just selected
+
+  // Selecting a line: the thing lights up that part, or does the method.
+  function pick(text) {
+    setPicked(text);
+    if (!thing) return;
+    const part = readLine(text, name);
+    const key = (event?.key ?? 0) + 1;
+    if (part.kind === "name") { setEvent({ kind: "name", key, text: `One ${name}, like this one` }); return; }
+    if (part.kind === "ctor") { setValues({ ...thing.values }); setEvent({ kind: "made", key, text: `new ${name}(…) made this` }); return; }
+    if (part.kind === "attr") { setEvent({ kind: "pick", key, field: part.name }); return; }
+    const act = thing.actions?.[part.name];
+    if (!act) { setEvent({ kind: "say", key, text: `${buttonText(part.name)} ✓` }); return; }
+    if (act.by !== undefined || act.to !== undefined) {
+      const field = act.field;
+      const next = act.to !== undefined ? act.to : values[field] + act.by;
+      setValues((v) => ({ ...v, [field]: next }));
+      const text = act.say ? (typeof act.say === "function" ? act.say({ ...values, [field]: next }) : act.say)
+        : act.by !== undefined ? changeText(thing, field, act.by)
+          : `${fieldLabel(thing, field)} → ${thingValue(thing, field, next)}`;
+      setEvent({ kind: "change", key, field, text });
+      return;
+    }
+    if (act.read) { setEvent({ kind: "read", key, field: act.read, text: `Gives back ${thingValue(thing, act.read, values[act.read])}` }); return; }
+    setEvent({ kind: "say", key, text: typeof act.say === "function" ? act.say(values) : act.say });
+  }
+  const pickedPart = picked ? readLine(picked, name) : null;
+  const methodLines = methods.filter((m) => readLine(m, name).kind === "method");
   const isFocus = (part, line) => {
     if (focus === "ctor") return part === "methods" && line.startsWith(`+ ${name}(`);
     return focus === part || focus === "visibility";
@@ -137,7 +244,7 @@ function Box({ scene }) {
       type="button"
       className={`sc-line sc-rise ${isFocus(part, text) ? "is-focus" : ""} ${picked === text ? "is-picked" : ""}`}
       style={delayStyle(0.2 + order * 0.2)}
-      onClick={() => setPicked(text)}
+      onClick={() => pick(text)}
     >
       <code>
         {focus === "visibility" && /^[-+#~] /.test(text)
@@ -153,6 +260,16 @@ function Box({ scene }) {
         <div className={`sc-uml-part ${focus === "attrs" ? "is-focus" : ""}`}>{attrs.map((a, i) => line(a, "attrs", 1 + i))}</div>
         <div className={`sc-uml-part ${focus === "methods" ? "is-focus" : ""}`}>{methods.map((m, i) => line(m, "methods", 1 + attrs.length + i))}</div>
       </div>
+      {thing && (
+        <Thing
+          thing={thing}
+          values={values}
+          pick={pickedPart?.kind === "attr" ? pickedPart.name : null}
+          who={focus === "visibility" && pickedPart?.sign ? WHO[pickedPart.sign](name) : null}
+          event={event?.kind === "pick" ? null : event}
+          buttons={methodLines.map((m) => ({ name: readLine(m, name).name, active: picked === m, onPress: () => pick(m) }))}
+        />
+      )}
       <p className="sc-box-tip" aria-live="polite">
         {picked ? describeLine(picked, name) : "Select a line to identify it."}
       </p>
@@ -187,28 +304,37 @@ function Stamp({ scene }) {
 }
 
 /* ---------- signs: a plain key, one row per visibility sign ---------- */
+// Each row: the sign and its name, a member of the class that uses it, which classes may use
+// it, and what it is for in this story. A note under the table can head off a misreading.
 function Signs({ scene }) {
   return (
-    <table className="sc-signs">
-      <thead>
-        <tr>
-          <th scope="col">Sign</th>
-          <th scope="col">Means</th>
-          <th scope="col">Who can use it</th>
-          <th scope="col">Example in {scene.cls}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {scene.rows.map((row, i) => (
-          <tr key={row.sign} className="sc-rise" style={delayStyle(0.15 + i * 0.35)}>
-            <td><span className={`sc-signs-sign is-${row.name}`}>{row.sign}</span></td>
-            <td className="sc-signs-name">{row.name}</td>
-            <td>{row.who}</td>
-            <td><code>{row.example}</code></td>
+    <div className="sc-signs-wrap">
+      <table className="sc-signs">
+        <thead>
+          <tr>
+            <th scope="col">Sign</th>
+            <th scope="col">Who can use it</th>
+            <th scope="col">What it's for in {scene.cls}</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {scene.rows.map((row, i) => (
+            <tr key={row.sign} className="sc-rise" style={delayStyle(0.15 + i * 0.35)}>
+              <td>
+                <span className="sc-signs-head">
+                  <span className={`sc-signs-sign is-${row.name}`}>{row.sign}</span>
+                  <span className="sc-signs-name">{row.name}</span>
+                </span>
+                <code className="sc-signs-example">{row.example}</code>
+              </td>
+              <td data-label="Who can use it">{row.who}</td>
+              <td data-label="What it's for">{row.use}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {scene.note && <p className="sc-signs-note">{scene.note}</p>}
+    </div>
   );
 }
 
@@ -297,6 +423,14 @@ function Call({ scene }) {
                 {scene.people && (
                   <Person key={`p-${runKey}`} name={o.id} size={44} pose={isHit ? "jump" : "idle"} className="sc-call-person" />
                 )}
+                {scene.thing && (
+                  <Thing
+                    thing={scene.thing}
+                    values={o.values}
+                    compact
+                    event={isHit ? { kind: "change", field: hit.field, key: hit.n, text: changeText(scene.thing, hit.field, hit.by) } : null}
+                  />
+                )}
                 <div key={`box-${runKey}`} className={`sc-object ${isHit ? "is-hit" : ""}`}>
                   <div className="sc-uml-part sc-uml-name"><code><u>{o.id}</u></code></div>
                   <div className="sc-uml-part">
@@ -348,12 +482,22 @@ function Ctor({ scene }) {
       </div>
       <div className="sc-objects">
         {scene.queue.slice(0, made).map((values) => (
-          <div key={values[0]} className={`sc-object sc-stamp-in ${scene.people ? "has-person" : ""}`}>
+          <div key={values[0]} className={scene.thing ? "sc-ctor-made" : undefined}>
+          <div className={`sc-object sc-stamp-in ${scene.people ? "has-person" : ""}`}>
             {scene.people && <Person name={values[0].toLowerCase()} size={34} pose="wave" className="sc-object-person" />}
             <div className="sc-uml-part sc-uml-name"><code><u>{values[0].toLowerCase()} : {scene.name}</u></code></div>
             <div className="sc-uml-part">
               {scene.fields.map((field, i) => <code key={field} className="sc-plain">{field} = "{values[i]}"</code>)}
             </div>
+          </div>
+          {scene.thing && (
+            <Thing
+              thing={scene.thing}
+              values={Object.fromEntries(scene.fields.map((field, i) => [field, values[i]]))}
+              compact
+              event={{ kind: "made", key: values[0] }}
+            />
+          )}
           </div>
         ))}
         {made === 0 && <p className="sc-empty">No {scene.plural ?? "objects"} yet</p>}
@@ -383,6 +527,81 @@ const usedName = (code) => code.split(".")[1]?.match(/^\w+/)?.[0];
 const memberName = (member) => member.slice(2).split(/[ (]/)[0];
 const SIGN_NAME = { "-": "private", "+": "public", "#": "protected", "~": "package" };
 
+// The value as the real thing shows it: pesos, °C, or a plain number.
+function itemValue(item, v) {
+  const n = typeof v === "number" ? v.toLocaleString() : v;
+  if (item.unit === "peso") return `${v < 0 ? "-" : ""}₱${typeof v === "number" ? Math.abs(v).toLocaleString() : v}`;
+  return `${n}${item.unit ?? ""}`;
+}
+// What a line tried to write: "account.balance = 1000000" → 1000000.
+const triedValue = (code) => {
+  const m = code.match(/=\s*(-?[\d.]+)/);
+  return m ? Number(m[1]) : null;
+};
+
+// The real thing the caller drives (scene.item: { kind: "atm" | "card" | "panel", field, label,
+// unit, owner }). result.effect: "blocked" (the line never got through), "change" (the value
+// moved by delta) or "read" (the value was given back and shown).
+function AccessItem({ item, value, result }) {
+  const effect = result?.effect;
+  const bad = typeof value === "number" && value < 0;
+  const shown = itemValue(item, value);
+  const delta = result?.delta;
+  const deltaText = delta ? `${delta > 0 ? "+" : "-"}${itemValue(item, Math.abs(delta))}` : "";
+  const tried = result?.tried !== null && result?.tried !== undefined ? itemValue(item, result.tried) : "";
+  const msg = effect === "blocked" ? `Denied: ${tried || "that"} never got in`
+    : effect === "change" ? (bad ? "⚠ Wrong value got in!" : item.kind === "panel" ? `Set to ${shown}` : `Updated: ${deltaText}`)
+      : effect === "read" ? `Showing ${shown}` : "Waiting…";
+  const cls = `sc-item is-${item.kind} ${effect ? `is-${effect}` : ""} ${bad ? "is-bad" : ""}`;
+
+  if (item.kind === "card") {
+    return (
+      <div className={cls} key={result?.key} aria-label={`Report card: ${item.label} ${shown}. ${msg}`}>
+        <div className="sc-item-top">Report card</div>
+        <div className="sc-item-row"><span>Student</span><b>{item.owner}</b></div>
+        <div className="sc-item-row is-main">
+          <span>{item.label}</span>
+          <b className="sc-item-value">{shown}</b>
+        </div>
+        {effect === "change" && <span className="sc-item-sticker">{deltaText}</span>}
+        {effect === "blocked" && <span className="sc-item-stamp">Denied</span>}
+        {effect === "blocked" && tried && <span className="sc-item-tried"><s>{tried}</s></span>}
+        <p className="sc-item-msg">{msg}</p>
+      </div>
+    );
+  }
+
+  if (item.kind === "panel") {
+    return (
+      <div className={cls} key={result?.key} aria-label={`Wall panel: ${item.label} ${shown}. ${msg}`}>
+        <div className="sc-item-top">Wall panel</div>
+        <div className="sc-item-dial">
+          <span className="sc-item-value">{effect === "blocked" && tried ? <s>{tried}</s> : shown}</span>
+          <span className="sc-item-label">{effect === "blocked" ? "Locked" : item.label}</span>
+        </div>
+        <p className="sc-item-msg">{msg}</p>
+      </div>
+    );
+  }
+
+  // The ATM: a screen over a keypad and a cash slot.
+  return (
+    <div className={cls} key={result?.key} aria-label={`ATM: ${item.label} ${shown}. ${msg}`}>
+      <div className="sc-item-top">ATM</div>
+      <div className="sc-item-screen">
+        {effect === "blocked"
+          ? <><span className="sc-item-label">Access denied</span><span className="sc-item-value"><s>{tried}</s></span></>
+          : <><span className="sc-item-label">{item.label}</span><span className="sc-item-value">{shown}</span></>}
+      </div>
+      <div className="sc-item-keys" aria-hidden="true">{Array.from({ length: 9 }, (_, k) => <i key={k} />)}</div>
+      <div className="sc-item-slot" aria-hidden="true">
+        {effect === "change" && delta > 0 && <span className="sc-item-bill">{deltaText.slice(1)}</span>}
+      </div>
+      <p className="sc-item-msg">{msg}</p>
+    </div>
+  );
+}
+
 function Access({ scene }) {
   const [values, setValues] = useState(scene.start);
   const [result, setResult] = useState(null); // { ok, text, key, code, member }; key replays the animation
@@ -391,16 +610,19 @@ function Access({ scene }) {
     const member = scene.members.findIndex((m) => memberName(m) === usedName(tryItem.code));
     const base = { code: tryItem.code, member };
     if (!tryItem.allowed) {
-      setResult((last) => ({ ...base, ok: false, text: tryItem.why, key: (last?.key ?? 0) + 1 }));
+      setResult((last) => ({ ...base, ok: false, text: tryItem.why, key: (last?.key ?? 0) + 1, effect: "blocked", tried: triedValue(tryItem.code) }));
       return;
     }
     if (tryItem.field) setValues((v) => ({ ...v, [tryItem.field]: v[tryItem.field] + tryItem.by }));
     const read = tryItem.read ? ` → ${values[tryItem.read].toLocaleString()}` : "";
-    setResult((last) => ({ ...base, ok: true, text: `${tryItem.why}${read}`, key: (last?.key ?? 0) + 1 }));
+    setResult((last) => ({
+      ...base, ok: true, text: `${tryItem.why}${read}`, key: (last?.key ?? 0) + 1,
+      effect: tryItem.field ? "change" : "read", delta: tryItem.by,
+    }));
   }
 
   return (
-    <div className="sc-access">
+    <div className={`sc-access ${scene.item ? "has-item" : ""}`}>
       <div className="sc-access-caller">
         <span className="sc-access-who">Called from <code>{scene.caller}</code></span>
         {scene.tries.map((tryItem) => (
@@ -433,6 +655,7 @@ function Access({ scene }) {
           })}
         </div>
       </div>
+      {scene.item && <AccessItem item={scene.item} value={values[scene.item.field]} result={result} />}
       <p className={`sc-log ${result ? (result.ok ? "is-ok" : "is-blocked") : ""}`} aria-live="polite">
         {result ? <><strong>{result.ok ? "Allowed." : "Blocked."}</strong> {result.text}</> : `Run each line from ${scene.callerLabel ?? scene.caller}.`}
       </p>

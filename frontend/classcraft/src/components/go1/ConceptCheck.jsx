@@ -9,6 +9,8 @@
  *             layout "wide" each box is a full-width row (for whole lines of code).
  *   - preview (sort): drag and drop instead of labels. The lines start in a tray and are
  *             dragged into a class box's compartments or onto "Doesn't belong" (BuildBoard.jsx).
+ *             Each attribute and method is shown without its sign: in the box the learner gives it
+ *             one (+ - #), and it's right only in the right place with the right sign.
  *   - board "bins" (sort): drag and drop too, onto one bin per label beside the tray (Visibility).
  *   - link:   draw.io style. The set's classes are UML boxes on a canvas with a numbered,
  *             dashed line for each pair. Drag a kind from the tray onto it, or select it; the panel sets which end
@@ -16,28 +18,32 @@
  *             canvas draws the answers live (Relationships and Multiplicity, see linkCheck.js).
  *             A kind is dragged from the tray above the diagram onto any line; dropped near one class,
  *             its diamond or triangle goes at that class.
- * "Check" grades everything at once and saves it as one attempt (onChecked). Right answers
- * lock. Wrong ones show a short hint, not the answer, and stay changeable, so the learner fixes
- * them and checks again. Selecting a graded item shows why. "Try a different set" brings new
- * items for the same concept, so passing comes from understanding, not memory.
- * Harder sets: three standard sets in a row right on their first check (streak, from the saved
- * attempts) unlock the concept's hardSets. A Standard / Harder switch then picks the level.
+ * "Check" grades everything at once and saves it as one attempt (onChecked). Each set gets one
+ * check: after it the whole set locks. Wrong answers explain why the answer given is wrong, never
+ * what the right answer is, and selecting a graded item shows why. To practise again the learner
+ * takes "Try a different set" (one not tried yet, when there is one), so passing comes from
+ * understanding, not from retrying the same items.
+ * Harder sets: three standard sets in a row all right when checked (streak; a miss resets it,
+ * from the saved attempts) unlock the concept's hardSets. A Standard / Harder switch then picks the level.
  */
 import { useRef, useState } from "react";
 import LessonFeedback from "../LessonFeedback";
 import PipOwlIcon from "../pip/PipOwlIcon";
-import { HARD_UNLOCK_STREAK, checkItems, setBins } from "../../questionBank/go1Concepts";
+import { HARD_UNLOCK_SETS, checkItems, setBins } from "../../questionBank/go1Concepts";
 import UmlDiagram from "./UmlDiagram";
 import BuildBoard from "./BuildBoard";
 import SortDeck from "./SortDeck";
+import { linkFeedback } from "./linkFeedback";
+import DragDemo from "./DragDemo";
 import { dropAt, swallowNextClick, trackDrag } from "./dragDrop";
+import { fitProblems, fitsLoosely, lineProblems, nameProblems, nameRules, nearlySpelled } from "./pipFeedback";
 import {
   DIRECTIONAL, LINK_LABEL, asksMult, defaultEnd, encodeLink, linkAnswered, linkResult, pairLink, parseLink, readLink,
 } from "../../questionBank/linkCheck";
 
-// Rename starts from the names as given; link from the given line (if any); sort starts empty.
+// Rename starts from the names as given (a blank set starts every box empty); link from the given line (if any); sort starts empty.
 function startAnswers(check, set) {
-  if (check.type === "rename") return Object.fromEntries(set.boxes.map((box, i) => [i, box.given]));
+  if (check.type === "rename") return Object.fromEntries(set.boxes.map((box, i) => [i, set.blank ? "" : box.given]));
   const fixedType = check.type === "link" ? linkFixedType(check, set) : null;
   if (fixedType) {
     return Object.fromEntries(set.pairs.map((_, i) => [i, encodeLink({ type: fixedType })]));
@@ -50,14 +56,7 @@ function startAnswers(check, set) {
 const linkTypes = (check, set) => set.types ?? check.types;
 const linkFixedType = (check, set) => (set.fixedType !== undefined ? set.fixedType : check.fixedType);
 
-// The canvas / panel split (side by side), in % of the editor's width, kept between visits.
-const SPLIT_KEY = "go3-split";
-const SPLIT_MIN = 35;
-const SPLIT_MAX = 75;
-const readSplit = () => {
-  const saved = Number(typeof window !== "undefined" ? window.localStorage?.getItem(SPLIT_KEY) : NaN);
-  return saved >= SPLIT_MIN && saved <= SPLIT_MAX ? saved : 64;
-};
+
 
 // What each kind of line means, in a few words (on the tray pieces and in the panel).
 const KIND_HELP = {
@@ -166,30 +165,9 @@ const RuleList = ({ rules, label }) => (
 // A label without its "(…)" note, short enough to sit above a word.
 const shortLabel = (label) => label.replace(/\s*\(.*\)$/, "");
 
-// Class-name rules, checked live as the learner types (rename checks with rules: "class-name").
-// They point at the rule a name breaks; whether the name fits the box is still up to the answer list.
-const ACTION_WORDS = ["enroll", "book", "get", "set", "make", "add", "create", "place", "buy", "pay", "register",
-  "check", "borrow", "send", "update", "delete", "save", "process", "handle", "manage", "submit", "order", "reserve", "rent", "sign", "log"];
-const VAGUE_NAMES = ["data", "info", "information", "thing", "things", "stuff", "object", "details", "item", "record", "misc", "temp", "entity"];
-function nameRules(raw) {
-  const v = String(raw ?? "").trim();
-  const firstWord = (v.split(/[\s_]+|(?=[A-Z])/).find(Boolean) ?? "").toLowerCase();
-  return [
-    { id: "one", label: "Singular", ok: v !== "" && !(/s$/i.test(v) && !/(ss|us|is)$/i.test(v)) },
-    { id: "case", label: "PascalCase", ok: /^[A-Z][A-Za-z0-9]*$/.test(v) },
-    { id: "thing", label: "A thing, not an action", ok: v !== "" && !ACTION_WORDS.includes(firstWord) },
-    { id: "specific", label: "Specific", ok: v !== "" && !VAGUE_NAMES.includes(v.toLowerCase()) },
-  ];
-}
-
-// What each kind of line means, for Pip's reminder when the learner picked the wrong one.
-const LINK_MEANS = {
-  association: "A plain line (association) means the two work together, and neither is part of the other.",
-  aggregation: "A hollow diamond (aggregation) means a whole has parts that survive on their own if it is deleted.",
-  composition: "A filled diamond (composition) means the parts belong to the whole and are deleted with it.",
-  inheritance: "A triangle (inheritance) means one is a kind of the other: \"a Car is a Vehicle\".",
-  none: "No line means the story never connects them at all.",
-};
+// Pip's text marks code with «…».
+const lowerFirst = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+const withCode = (text) => text.split(/«([^»]*)»/).map((part, k) => (k % 2 ? <code key={k}>{part}</code> : part));
 
 // For a paragraph: the item number of each segment (null for plain text).
 const itemNumbers = (segments) => {
@@ -197,27 +175,68 @@ const itemNumbers = (segments) => {
   return segments.map((segment) => (typeof segment === "string" ? null : count++));
 };
 
-export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnlocked = false }) {
+// The next standard set to offer: the first one after `from` that hasn't been tried yet, or
+// simply the next one once every set has been tried.
+function nextStandardSet(count, tried, from) {
+  for (let step = 1; step <= count; step += 1) {
+    const index = (from + step) % count;
+    if (!tried.includes(index)) return index;
+  }
+  return (from + 1) % count;
+}
+
+// Build the class: the learner chooses each line's visibility, so a line is shown without its
+// sign and keeps it as `sign`. A line in SIGNED_BINS needs a sign before it counts as placed.
+const SIGNED_BINS = ["attr", "method"];
+const SIGN_WORD = { "+": "public", "-": "private", "#": "protected" };
+function withoutSigns(check, items) {
+  if (!check.preview) return items;
+  return items.map((item) => {
+    const m = /^([-+#~]) (.+)$/.exec(item.text ?? "");
+    return m ? { ...item, text: m[2], sign: m[1] } : item;
+  });
+}
+// Why a sign is wrong for an attribute or a method. It says what the given sign would allow and
+// sends the learner back to the story, never which sign is right.
+const SIGN_WHY = {
+  attr: {
+    "+": "+ (public) lets any other class change this value directly, so nothing checks what goes in. Does the story let everyone touch it?",
+    "-": "- (private) means only the class itself can use it. Does the story say anyone else uses it directly?",
+    "#": "# (protected) also lets the classes made from this one use it directly. Does the story mention any?",
+  },
+  method: {
+    "+": "+ (public) means any class can call it. Does the story say it is only used inside the class?",
+    "-": "- (private) means only the class itself can call it. Who does this in the story?",
+    "#": "# (protected) means only the class and the classes made from it can call it. Does the story mention any?",
+  },
+};
+const SIGN_ASK = {
+  attr: "What does the story say about who may use this detail directly?",
+  method: "Who does this in the story: the class itself, or someone using the app?",
+};
+
+export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets = [], hardUnlocked = false }) {
   const { check } = concept;
   const [level, setLevel] = useState("standard"); // "standard" | "hard"
-  const [setIndex, setSetIndex] = useState(0);
+  const [setIndex, setSetIndex] = useState(() => nextStandardSet(check.sets.length, triedSets, -1));
   const sets = level === "hard" ? check.hardSets : check.sets;
   const set = sets[setIndex];
   const hasHard = check.hardSets.length > 0;
-  // This set was all right on its first check, in this visit (for the streak message).
+  // This set was all right on its first attempt ever, in this visit (for the unlock message).
   const [firstTryWin, setFirstTryWin] = useState(false);
-  const items = checkItems(check, set);
+  const [streakBroken, setStreakBroken] = useState(false); // this check was a miss, after a streak
+  const [wasUnlocked, setWasUnlocked] = useState(hardUnlocked); // before this check
+  const items = withoutSigns(check, checkItems(check, set));
 
   const [answers, setAnswers] = useState(() => startAnswers(check, set)); // index -> bin id or name
+  const [signs, setSigns] = useState({}); // preview: index -> the sign the learner gave the line
   const [graded, setGraded] = useState(null); // the answers as they were at the last check
   const [focusCard, setFocusCard] = useState(null); // sort: the item the learner asked to sort again
   const [nudge, setNudge] = useState("");
   const [saving, setSaving] = useState(false);
   const [why, setWhy] = useState(null); // the graded item whose reason is shown
-  const [misses, setMisses] = useState({}); // sort: index -> how many checks it was wrong on
   const [selected, setSelected] = useState(0); // link: the line being edited
   const [moved, setMoved] = useState({}); // link: class boxes the learner dragged, by name
-  const [split, setSplit] = useState(readSplit); // link: canvas width, in %
   const editorRef = useRef(null);
   const [kindDrag, setKindDrag] = useState(null); // link: { type, x, y, over } while a kind is dragged
   const kindDragged = useRef(false);
@@ -231,18 +250,38 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
   const clean = (value) => String(value ?? "").trim();
   // How typed answers are compared: as written (trimmed), or as code, ignoring spaces.
   const normal = (value) => (check.match === "code" ? clean(value).replace(/\s+/g, "") : clean(value));
-  const isRightAnswer = (i, value) => {
-    if (check.type === "rename") return items[i].accept.some((a) => normal(a) === normal(value)) || Boolean(items[i].pattern?.test(normal(value)));
-    if (check.type === "link") return linkResult(check, items[i], value).ok;
-    return value === items[i].bin;
+  // Lenient line checks (check.lenient): spaces are already ignored; a ; at the end and the
+  // capitals of the types and parameter names don't matter either. The member's own name still
+  // has to match. Pip then says what to tidy, without fixing it.
+  const lenientKey = (value) => {
+    const v = normal(value).replace(/;+$/, "");
+    const m = v.match(/^([+\-#~]?)([A-Za-z_]\w*)(.*)$/);
+    return m ? m[1] + m[2] + m[3].toLowerCase() : v;
   };
-  const isAnswered = (i) => (check.type === "link" ? linkAnswered(check, answers[i]) : clean(answers[i]) !== "");
+  const memberName = (value) => normal(value).match(/^[+\-#~]?([A-Za-z_]\w*)/)?.[1] ?? "";
+  const exactRight = (i, value) => items[i].accept.some((a) => normal(a) === normal(value)) || Boolean(items[i].pattern?.test(normal(value)));
+  const looseRight = (i, value) => Boolean(check.lenient) && (
+    items[i].accept.some((a) => lenientKey(a) === lenientKey(value))
+    || Boolean(items[i].pattern && memberName(value) === memberName(items[i].accept[0])
+      && new RegExp(items[i].pattern.source, "i").test(normal(value).replace(/;+$/, "")))
+  );
+  const isRightAnswer = (i, value) => {
+    if (check.type === "rename") {
+      return exactRight(i, value) || looseRight(i, value)
+        || (check.rules === "class-name" && (fitsLoosely(value, items[i].accept) || nearlySpelled(value, items[i].accept)));
+    }
+    if (check.type === "link") return linkResult(check, items[i], value).ok;
+    if (check.preview && SIGNED_BINS.includes(value)) return value === items[i].bin && signs[i] === items[i].sign;
+    return value === items[i].bin || Boolean(items[i].also?.includes(value));
+  };
+  const needsSign = (i) => Boolean(check.preview) && SIGNED_BINS.includes(answers[i]) && !signs[i];
+  const isAnswered = (i) => (check.type === "link" ? linkAnswered(check, answers[i]) : clean(answers[i]) !== "" && !needsSign(i));
   // An item is graded when its answer hasn't changed since the last check.
   const gradedState = (i) => {
     if (!graded || graded[i] === undefined || graded[i] !== answers[i]) return null;
     return isRightAnswer(i, answers[i]) ? "right" : "wrong";
   };
-  const locked = (i) => gradedState(i) === "right";
+  const locked = () => graded !== null; // one check per set: then everything locks
 
   const allAnswered = items.every((_, i) => isAnswered(i));
   const changedSinceCheck = !graded || items.some((_, i) => graded[i] !== answers[i]);
@@ -257,26 +296,29 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     setAnswers((current) => ({ ...current, [i]: value }));
   }
 
+  function giveSign(i, sign) {
+    if (locked(i) || saving) return;
+    setNudge("");
+    setSigns((current) => ({ ...current, [i]: sign }));
+  }
+
   // sort: selecting a word deals its card again (unless it's already right), and Pip talks about it.
   function selectItem(i) {
     if (gradedState(i)) setWhy(i);
-    if (locked(i) || saving) return;
+    if (locked() || saving) return;
     setFocusCard(i);
   }
 
   async function runCheck() {
     const correct = items.filter((_, i) => isRightAnswer(i, answers[i])).length;
     const firstCheck = graded === null;
-    setFirstTryWin(firstCheck && correct === items.length);
+    const counts = level === "standard"; // every standard check counts toward the streak
+    setFirstTryWin(counts && correct === items.length);
+    setStreakBroken(counts && correct < items.length && streak > 0);
+    setWasUnlocked(hardUnlocked);
     setGraded({ ...answers });
     setWhy(null);
     setFocusCard(null);
-    // How many checks each item has been wrong on (Pip shows more help after two).
-    setMisses((current) => {
-      const next = { ...current };
-      items.forEach((_, i) => { if (!isRightAnswer(i, answers[i])) next[i] = (next[i] ?? 0) + 1; });
-      return next;
-    });
     if (check.type === "link") {
       const firstWrong = items.findIndex((_, i) => !isRightAnswer(i, answers[i]));
       if (firstWrong >= 0) setSelected(firstWrong);
@@ -286,7 +328,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
       correct,
       required: items.length,
       completed: correct === items.length,
-      response: { level, set: setIndex, setTitle: set.title, firstCheck, answers },
+      response: { level, set: setIndex, setTitle: set.title, firstCheck, answers, ...(check.preview ? { signs } : {}) },
     });
     setSaving(false);
   }
@@ -296,23 +338,38 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     setLevel(nextLevel);
     setSetIndex(index);
     setAnswers(startAnswers(check, list[index]));
+    setSigns({});
     setFirstTryWin(false);
+    setStreakBroken(false);
     setGraded(null);
     setFocusCard(null);
     setNudge("");
     setWhy(null);
-    setMisses({});
     setSelected(0);
     setMoved({});
   }
 
-  const nextSet = () => openSet(level, (setIndex + 1) % sets.length);
+  // Before the check: clear every answer back to how the set started (class boxes stay where they are).
+  const startState = startAnswers(check, set);
+  const anyChanged = items.some((_, i) => (answers[i] ?? "") !== (startState[i] ?? "")) || Object.keys(signs).length > 0;
+  function resetAnswers() {
+    if (graded || saving) return;
+    setAnswers(startState);
+    setSigns({});
+    setFocusCard(null);
+    setNudge("");
+    setWhy(null);
+    setSelected(0);
+    setMultSide("a");
+  }
+
+  const nextSet = () => openSet(level, level === "standard" ? nextStandardSet(sets.length, [...triedSets, setIndex], setIndex) : (setIndex + 1) % sets.length);
 
   // sort: the card on the deck: the one the learner picked, else the first one still to sort
   // (not answered yet, or wrong at the last check).
   const isOpen = (i) => !isAnswered(i) || gradedState(i) === "wrong";
   const firstOpen = items.findIndex((_, i) => isOpen(i));
-  const deckCurrent = focusCard !== null && !locked(focusCard) ? focusCard : firstOpen >= 0 ? firstOpen : null;
+  const deckCurrent = graded ? null : focusCard !== null ? focusCard : firstOpen >= 0 ? firstOpen : null;
 
   function placeCard(i, bin) {
     answer(i, bin);
@@ -346,6 +403,30 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     return { before, word: items[i].text, after };
   }
 
+  // sort: the story's sentence about an item, quoted with the item marked. A paragraph check
+  // quotes the sentence around the word; a list check with a story quotes the sentence that
+  // shares the most words with the line (camelCase split: "isAvailable" → "available").
+  function storyQuote(i) {
+    if (check.layout !== "list") {
+      const ctx = contextFor(i);
+      if (!ctx) return null;
+      return <>“{ctx.before}<mark className="go1-pip-mark">{ctx.word}</mark>{ctx.after}”</>;
+    }
+    if (!set.story) return null;
+    const words = items[i].text.replace(/^[-+#~]\s*/, "").split(/[^A-Za-z]+|(?=[A-Z])/)
+      .map((w) => w.toLowerCase()).filter((w) => w.length > 3 && !["string", "double", "boolean", "void", "list"].includes(w));
+    if (!words.length) return null;
+    const stem = (w) => w.slice(0, Math.max(4, w.length - 2));
+    let best = null;
+    let bestScore = 0;
+    for (const sentence of set.story.split(/(?<=[.!?])\s+/)) {
+      const lower = sentence.toLowerCase();
+      const score = words.filter((w) => lower.includes(stem(w))).length;
+      if (score > bestScore) { best = sentence; bestScore = score; }
+    }
+    return best ? `“${best}”` : null;
+  }
+
   // sort: what is off with a wrong answer. It says what the chosen label means and asks
   // the question that sorts it out, without naming the right label.
   function missFor(i) {
@@ -355,8 +436,6 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     return text;
   }
 
-  // sort: after an item is wrong twice, the full reason is shown so the learner isn't stuck.
-  const STUCK_AFTER = 2;
   const coached = ["sort", "rename", "link"].includes(check.type); // Pip explains these checks
   const itemText = (i) => (check.type === "link" ? `${items[i].a} – ${items[i].b}` : items[i].text ?? (clean(answers[i]) || items[i].given));
   const wrongItems = graded && coached ? items.map((_, i) => i).filter((i) => gradedState(i) === "wrong") : [];
@@ -382,7 +461,11 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     return (
       <p className="go1-pip-score is-warn">
         <strong>{rightCount} of {items.length} correct.</strong>{" "}
-        {wrongCount === 1 ? "One to fix. Let's look at it together." : `${wrongCount} to fix. Let's go through them one at a time.`}
+        {wrongCount === 1 ? "One was wrong. Here's why." : `${wrongCount} were wrong. Let's go through why, one at a time.`}{" "}
+        Then try a different set.
+        {hasHard && !hardUnlocked && streakBroken && !saving && (
+          <span className="go1-streak-note">A mistake starts your streak over: 0 of {HARD_UNLOCK_SETS}. Get {HARD_UNLOCK_SETS} consecutive sets all right on the first attempt to unlock harder sets.</span>
+        )}
       </p>
     );
   }
@@ -395,36 +478,62 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     if (check.type === "rename") return pipSaysRename(i);
     if (check.type === "link") return pipSaysLink(i);
     const item = items[i];
+    if (gradedState(i) === "right" && answers[i] !== item.bin) {
+      // A second answer that also counts (a verb the app keeps a record of): say why it works,
+      // then the other way to read it.
+      return (
+        <>
+          <p className="go1-pip-line"><strong>Counted.</strong> <code>{item.text}</code> works as {labelChip(binById[answers[i]])}: it is something done in the app.</p>
+          <p className="go1-pip-line">There&apos;s another way to read it. {item.why}</p>
+        </>
+      );
+    }
     if (gradedState(i) === "right") {
       return (
         <>
-          <p className="go1-pip-line"><strong>Yes!</strong> <code>{item.text}</code> is {labelChip(binById[item.bin])}</p>
+          <p className="go1-pip-line"><strong>Yes!</strong> <code>{item.sign && SIGNED_BINS.includes(item.bin) ? `${item.sign} ${item.text}` : item.text}</code> is {labelChip(binById[item.bin])}</p>
           <p className="go1-pip-line">{item.why}</p>
         </>
       );
     }
-    // The reason that belongs to this item, right away, then the rule behind the label it was given.
+    // Why the label it was given doesn't fit: what that label means, and the story's own words
+    // about this item, quoted as they are (Pip doesn't explain them: that would be the answer).
+    // The right label is never named.
     const chosen = binById[answers[i]];
+    // Build the class: the right place, but the wrong sign.
+    if (check.preview && answers[i] === item.bin && SIGNED_BINS.includes(item.bin)) {
+      const given = signs[i];
+      return (
+        <>
+          <p className="go1-pip-line">
+            <code>{item.text}</code> is in the right place, but <code>{given} {item.text}</code> has the wrong sign.
+          </p>
+          <p className="go1-pip-why"><strong>Why not {SIGN_WORD[given]}:</strong> {SIGN_WHY[item.bin][given]}</p>
+          {storyQuote(i) && <p className="go1-pip-line go1-pip-teach"><strong>The story says:</strong> {storyQuote(i)}</p>}
+          <p className="go1-pip-more"><strong>Ask yourself:</strong> {SIGN_ASK[item.bin]}</p>
+          <p className="go1-pip-more">Keep this in mind for the next set.</p>
+        </>
+      );
+    }
+    const quote = storyQuote(i);
     return (
       <>
         <p className="go1-pip-line">
           <code>{item.text}</code> is not {labelChip(chosen, true)}.
         </p>
-        <p className="go1-pip-why"><strong>Why:</strong> {item.why}</p>
-        {chosen?.miss && (
-          <p className="go1-pip-more"><strong>Remember:</strong> {missFor(i)}</p>
-        )}
-        <p className="go1-pip-more">Move it to where it belongs and check again.</p>
+        <p className="go1-pip-why"><strong>Why not:</strong> {missFor(i)}</p>
+        {quote && <p className="go1-pip-line go1-pip-teach"><strong>The story says:</strong> {quote}</p>}
+        {chosen?.miss && item.hint && <p className="go1-pip-more"><strong>Ask yourself:</strong> {item.hint}</p>}
+        <p className="go1-pip-more">Keep this in mind for the next set.</p>
       </>
     );
   }
 
   // link: Pip on one line. It reads the learner's line back in words, next to what the story
-  // says, and names the part that is off (the kind, the end, or the numbers). After two misses
-  // it reads the correct line.
+  // says, and names the part that is off (the kind, the end, or the numbers), without reading
+  // out the correct line.
   function pipSaysLink(i) {
     const pair = items[i];
-    const fill = (text) => String(text ?? "").replaceAll("{A}", pair.a).replaceAll("{B}", pair.b);
     const correct = readLink(pairLink(pair));
     if (gradedState(i) === "right") {
       return (
@@ -434,42 +543,21 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
         </>
       );
     }
-    const v = parseLink(answers[i]);
-    const r = linkResult(check, pair, answers[i]);
-    const drawn = readLink({ a: pair.a, b: pair.b, type: v.type, end: v.end, ma: v.a, mb: v.b });
-    let problem;
-    if (!r.typeOk) {
-      problem = (
-        <>
-          <p className="go1-pip-line go1-pip-teach">The kind of line is off. {fill(pair.hint ?? check.hint)}</p>
-          <p className="go1-pip-more"><strong>Remember:</strong> {LINK_MEANS[v.type]}</p>
-        </>
-      );
-    } else if (!r.endOk) {
-      problem = <p className="go1-pip-line go1-pip-teach">{fill(check.endHint)}</p>;
-    } else {
-      const off = [!r.aOk && pair.a, !r.bOk && pair.b].filter(Boolean);
-      problem = (
-        <p className="go1-pip-line go1-pip-teach">
-          The kind of line is right, but the number next to {off.join(" and ")} is off. {fill(check.multHint)}
-        </p>
-      );
-    }
-    const stuck = (misses[i] ?? 0) >= STUCK_AFTER;
+    // Wrong: the part that is off, the learner's own line read back, the story's sentence about
+    // the pair, and a question aimed at their choice. The correct line is never shown.
+    const fb = linkFeedback(check, set, pair, answers[i]);
     return (
       <>
-        <p className="go1-pip-line"><strong>Your line says:</strong> {drawn}</p>
-        {pair.note && <p className="go1-pip-line"><strong>The story says:</strong> {pair.note}</p>}
-        {problem}
-        {stuck
-          ? <p className="go1-pip-why"><strong>Here's how it should read:</strong> {correct}{pair.why ? ` ${pair.why}` : ""}</p>
-          : <p className="go1-pip-more">Fix it and check again. If it's still wrong, I'll read you the right line.</p>}
+        <p className="go1-pip-line"><span className="go1-pip-rule">{fb.part}</span> {withCode(fb.drawn)}</p>
+        {fb.story && <p className="go1-pip-line"><strong>The story says:</strong> “{fb.story}”</p>}
+        <p className="go1-pip-line go1-pip-teach"><strong>Ask yourself:</strong> {withCode(fb.ask)}</p>
+        <p className="go1-pip-more">Fix it in your head, and try it on the next set.</p>
       </>
     );
   }
 
-  // rename: Pip on one box. It names what the learner wrote, the rule it breaks, and a nudge;
-  // after two misses it shows one answer that works.
+  // rename: Pip on one box. It names what the learner wrote, the rule it breaks, and a nudge,
+  // never a line that works.
   function pipSaysRename(i) {
     const box = items[i];
     const typed = clean(answers[i]);
@@ -478,17 +566,39 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
         <>
           <p className="go1-pip-line"><strong>Yes!</strong> <code>{typed}</code> works.</p>
           <p className="go1-pip-line">{box.okWhy}</p>
+          {check.lenient && !exactRight(i, typed) && (
+            <p className="go1-pip-more">
+              Counted, but tidy it before you use it in code:
+              {/;\s*$/.test(typed) && " a UML line doesn't end in a ;."}
+              {!exactRight(i, typed.replace(/;+\s*$/, "")) && " Java is case-sensitive, so check the capitals in it."}
+            </p>
+          )}
+          {check.rules === "class-name" && !box.accept.some((a) => normal(a) === normal(typed)) && nearlySpelled(typed, box.accept) && (
+            <p className="go1-pip-more">Counted, but read <code>{typed}</code> again letter by letter. In code, one wrong letter makes it a different name.</p>
+          )}
         </>
       );
     }
-    const wasGood = box.accept.some((a) => normal(a) === normal(box.given));
-    const opener = normal(typed) === normal(box.given) && !wasGood
+    const wasGood = !set.blank && box.accept.some((a) => normal(a) === normal(box.given));
+    const opener = !set.blank && normal(typed) === normal(box.given) && !wasGood
       ? <>You left <code>{box.given}</code> as it was, but it breaks a rule.</>
       : wasGood
         ? <>You changed <code>{box.given}</code> to <code>{typed}</code>.</>
-        : <>You wrote <code>{typed}</code> for <em>{box.context.toLowerCase()}</em>.</>;
-    const broken = check.rules === "class-name" ? nameRules(typed).filter((r) => !r.ok) : [];
-    const stuck = (misses[i] ?? 0) >= STUCK_AFTER;
+        : check.match === "code"
+          ? <>You wrote <code>{typed}</code>.</>
+          : <>You wrote <code>{typed}</code> for <em>{lowerFirst(box.context)}</em>.</>;
+    const isName = check.rules === "class-name";
+    const broken = isName ? nameRules(typed).filter((r) => !r.ok) : [];
+    // What is wrong, worked out from what was typed. A name that breaks no rule but doesn't fit
+    // the box, or a line that was right before the change, gets a sentence of its own.
+    let problems = isName
+      ? nameProblems(typed)
+      : check.match === "code" ? lineProblems(typed, box.accept[0], { override: check.editor === "override" }) : [];
+    if (isName && problems.length === 0 && !set.blank && normal(typed) === normal(box.given)) problems = [box.why];
+    else if (isName && problems.length === 0) {
+      problems = fitProblems(typed, box);
+    }
+    if (!isName && check.match !== "code") problems = [box.why];
     return (
       <>
         <p className="go1-pip-line">{opener}</p>
@@ -498,10 +608,16 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
             {broken.map((r) => <span key={r.id} className="go1-pip-rule">{r.label}</span>)}
           </p>
         )}
-        <p className="go1-pip-line go1-pip-teach">{box.why}</p>
-        {stuck && box.accept?.[0]
-          ? <p className="go1-pip-why"><strong>Here's one that works:</strong> <code>{box.accept[0]}</code>. {box.okWhy}</p>
-          : <p className="go1-pip-more">Change it and check again. If it's still wrong, I'll show you one that works.</p>}
+        {problems.map((text, k) => {
+          const [, part, rest] = text.match(/^⟦(.+?)⟧\s*([\s\S]*)$/) ?? [null, null, text];
+          return (
+            <p key={k} className="go1-pip-line go1-pip-teach">
+              {part && <span className="go1-pip-rule">{part}</span>} {withCode(rest)}
+            </p>
+          );
+        })}
+        {wasGood && <p className="go1-pip-more">The line you started with already worked.</p>}
+        <p className="go1-pip-more">Keep this in mind for the next set.</p>
       </>
     );
   }
@@ -538,14 +654,14 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     );
   }
 
-  // After a first-try win on a standard set: how far the streak is, or that it unlocked.
-  const justUnlocked = firstTryWin && level === "standard" && hardUnlocked && streak === HARD_UNLOCK_STREAK;
+  // After a set that was all right on its first attempt: how many so far, or that it unlocked.
+  const justUnlocked = firstTryWin && !wasUnlocked && hardUnlocked;
   let streakNote = null;
-  if (firstTryWin && level === "standard" && hasHard && !saving) {
-    if (justUnlocked) streakNote = <span className="go1-streak-note is-unlocked">Three in a row on the first try. Harder sets unlocked.</span>;
+  if (firstTryWin && hasHard && !saving) {
+    if (justUnlocked) streakNote = <span className="go1-streak-note is-unlocked">{HARD_UNLOCK_SETS} consecutive sets all right on the first attempt! Harder sets are unlocked.</span>;
     else if (!hardUnlocked) {
-      const left = HARD_UNLOCK_STREAK - streak;
-      streakNote = <span className="go1-streak-note">Right on the first try: streak {streak} of {HARD_UNLOCK_STREAK}. {left} more {left === 1 ? "set" : "sets"} like this unlocks harder sets.</span>;
+      const left = HARD_UNLOCK_SETS - streak;
+      streakNote = <span className="go1-streak-note">That&apos;s {streak} of {HARD_UNLOCK_SETS} consecutive first-attempt passes. Get {left} more {left === 1 ? "set" : "sets"} all right on the first attempt, in a row, to unlock harder sets.</span>;
     }
   }
 
@@ -656,171 +772,64 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     answer(i, encodeLink(next));
   }
 
-  // link, draw.io style: select a line on the canvas (or its number), edit it in the panel.
-  function renderLinkPanel() {
+  // link: a chip clicked fills the highlighted box of the selected line, then moves on to the
+  // other box if it is still empty.
+  function fillMult(value) {
+    if (multDragged.current) {
+      multDragged.current = false;
+      return;
+    }
     const i = Math.min(selected, items.length - 1);
+    if (locked(i)) return;
+    setLink(i, { [multSide]: value });
+    const other = multSide === "a" ? "b" : "a";
+    if (!parseLink(answers[i])[other].trim()) setMultSide(other);
+  }
+
+  // link: the empty box at one end of line i, drawn on the diagram itself. Drop (or click) a
+  // value in, type a range such as 2..4, or clear it with ×.
+  function renderSlot(i, side, box) {
     const pair = items[i];
-    const state = gradedState(i);
     const v = parseLink(answers[i]);
-    const showMult = asksMult(check, v.type);
-    const symbol = v.type === "inheritance" ? "Triangle" : "Diamond";
-    const multField = (side, cls, other) => {
-      const value = v[side].trim();
-      const words = multWords(value);
-      return (
+    const value = v[side].trim();
+    const cls = pair[side];
+    const other = pair[side === "a" ? "b" : "a"];
+    const st = gradedState(i);
+    const active = selected === i && multSide === side && !locked(i);
+    const target = multDrag?.over === i && multDrag.side === side;
+    const bad = value && !multWords(value);
+    return (
+      <foreignObject key={side} x={box.x} y={box.y} width={box.width} height={box.height}>
         <div
-          className={`go3-mq ${multSide === side ? "is-active" : ""} ${multDrag?.side === side && multDrag.over === i ? "is-target" : ""}`}
-          data-mult-side={side}
+          className={`go3-dslot ${value ? "is-filled" : ""} ${active ? "is-active" : ""} ${target ? "is-target" : ""} ${bad ? "is-bad" : ""} ${st ? `is-${st}` : ""}`}
+          data-mult-slot={`${i}:${side}`}
+          title={bad ? "Not a multiplicity yet. Use 1, 0..1, *, 1..* or a range like 2..4." : `How many ${cls} one ${other} has`}
         >
-          <label className="go3-mq-question" htmlFor={`go3-m-${side}`}>
-            One <code>{other}</code> has how many <code>{cls}</code>?
-          </label>
           <input
-            id={`go3-m-${side}`}
             type="text"
             value={v[side]}
             onChange={(event) => setLink(i, { [side]: event.target.value })}
-            onFocus={() => setMultSide(side)}
+            onFocus={() => { setSelected(i); setMultSide(side); }}
             readOnly={locked(i)}
-            placeholder="?"
+            placeholder="drop"
+            aria-label={`Line ${i + 1}, multiplicity next to ${cls}: how many ${cls} one ${other} has`}
             spellCheck={false}
             autoComplete="off"
           />
-          <p className={`go3-mq-read ${value && !words ? "is-bad" : ""}`} aria-live="polite">
-            {!value
-              ? <>Goes next to <code>{cls}</code> on the line.</>
-              : words
-                ? <>Reads: each <code>{other}</code> has <strong>{words}</strong> <code>{cls}</code>.</>
-                : <>Not a multiplicity yet. Use 1, 0..1, *, 1..* or a range like 2..4.</>}
-          </p>
+          {value && !locked(i) && (
+            <button
+              type="button"
+              className="go3-dslot-x"
+              onClick={() => { setLink(i, { [side]: "" }); setSelected(i); setMultSide(side); }}
+              aria-label={`Clear the multiplicity next to ${cls} on line ${i + 1}`}
+              title="Clear"
+            >
+              ×
+            </button>
+          )}
         </div>
-      );
-    };
-    // A chip clicked: fill the highlighted box, then move on to the other box if it is still empty.
-    const fillMult = (value) => {
-      if (multDragged.current) {
-        multDragged.current = false;
-        return;
-      }
-      if (locked(i)) return;
-      setLink(i, { [multSide]: value });
-      const other = multSide === "a" ? "b" : "a";
-      if (!v[other].trim()) setMultSide(other);
-    };
-    return (
-      <aside className={`go3-panel ${state ? `is-${state}` : ""}`} aria-label="Format the selected line">
-        <div className="go3-panel-top">
-          <div>
-            <span className="go1-eyebrow">Line {i + 1} of {items.length}</span>
-            <h4 className="go3-panel-title">
-              <code>{pair.a}</code><span aria-hidden="true">—</span><code>{pair.b}</code>
-              {state && <span className="go1-mark" aria-hidden="true">{state === "right" ? "✓" : "✗"}</span>}
-            </h4>
-          </div>
-          <div className="go3-chips" role="group" aria-label="Lines to draw">
-            {items.map((p, k) => {
-              const st = gradedState(k);
-              const status = st === "right" ? "correct" : st === "wrong" ? "incorrect" : isAnswered(k) ? "drawn" : "not drawn yet";
-              return (
-                <button
-                  key={k}
-                  type="button"
-                  className={`go3-chip ${st ? `is-${st}` : isAnswered(k) ? "is-done" : ""}`}
-                  aria-pressed={k === i}
-                  aria-label={`Line ${k + 1}: ${p.a} and ${p.b}, ${status}`}
-                  onClick={() => setSelected(k)}
-                >
-                  {k + 1}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {pair.note && <p className="go3-panel-note">{pair.note}</p>}
-
-        <div className="go3-panel-body is-single">
-        {!linkFixedType(check, set) && (
-          <div className="go3-section go3-kind-now">
-            <span className="go3-legend">Line</span>
-            {v.type ? (
-              <span className="go3-kind-current">
-                <LineGlyph type={v.type} end={v.end ?? defaultEnd(v.type)} len={44} />
-                <strong>{LINK_LABEL[v.type]}</strong>
-                <span>{KIND_HELP[v.type]}</span>
-              </span>
-            ) : (
-              <span className="go3-kind-empty">Not drawn yet. Drag a line from the tray above the diagram onto line {i + 1}.</span>
-            )}
-          </div>
-        )}
-
-        <div className="go3-panel-side">
-        {DIRECTIONAL.includes(v.type) && (
-          <fieldset className="go3-section">
-            <legend>{symbol} at {v.type === "inheritance" ? "the parent" : "the whole"}</legend>
-            <div className="go3-ends">
-              {[["a", pair.a], ["b", pair.b]].map(([end, name]) => (
-                <button
-                  key={end}
-                  type="button"
-                  className="go3-end"
-                  aria-pressed={v.end === end}
-                  onClick={() => setLink(i, { end })}
-                  disabled={locked(i) || saving}
-                >
-                  <code>{name}</code>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-        )}
-
-        {showMult && (
-          <fieldset className="go3-section">
-            <legend>Multiplicity</legend>
-            <div className="go3-mchips" role="group" aria-label="Common multiplicities">
-              {MULT_CHIPS.map(([value, words]) => (
-                <button
-                  key={value}
-                  type="button"
-                  className={`go3-mchip ${multDrag?.value === value ? "is-dragging" : ""}`}
-                  onPointerDown={(event) => startMultDrag(event, value)}
-                  onClick={() => fillMult(value)}
-                  disabled={locked(i) || saving}
-                  title="Click to fill the highlighted box, or drag it onto a box or an end of a line"
-                >
-                  <code>{value}</code>
-                  <span>{words}</span>
-                </button>
-              ))}
-            </div>
-            <p className="go3-mchips-tip">Click a value to fill the highlighted box, or drag it onto an end of the line. Ranges like 2..4 you type.</p>
-            <div className="go3-fields">
-              {multField("a", pair.a, pair.b)}
-              {multField("b", pair.b, pair.a)}
-            </div>
-          </fieldset>
-        )}
-
-        {state === "wrong" && <p className="go3-panel-msg is-wrong">✗ Not right yet. Pip explains it below the diagram.</p>}
-        {state === "right" && <p className="go3-panel-msg is-right">{pair.why || readLink(pairLink(pair))}</p>}
-
-        <div className="go3-panel-nav">
-          <button type="button" className="go1-btn go1-btn--ghost" onClick={() => setSelected(i - 1)} disabled={i === 0}>← Previous</button>
-          <button type="button" className="go1-btn" onClick={() => setSelected(i + 1)} disabled={i === items.length - 1}>Next line →</button>
-        </div>
-        </div>
-        </div>
-      </aside>
+      </foreignObject>
     );
-  }
-
-  // link: drag the divider (or use the arrow keys on it) to give the canvas or the panel more room.
-  function saveSplit(value) {
-    const next = Math.round(Math.min(SPLIT_MAX, Math.max(SPLIT_MIN, value)));
-    setSplit(next);
-    window.localStorage?.setItem(SPLIT_KEY, String(next));
   }
 
   // link: drag a kind from the tray onto a line. Dropped along the line nearer one class, a
@@ -844,13 +853,15 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     return hit == null ? null : Number(hit);
   };
 
-  // Drag a multiplicity chip: onto a box in the panel, or onto a line, next to the nearer class.
+  // Drag a multiplicity chip: onto a box at a line's end, or onto a line, next to the nearer class.
   function startMultDrag(event, value) {
     if (event.button > 0 || saving) return;
-    const i = Math.min(selected, items.length - 1);
     const target = (e) => {
-      const box = dropAt(e.clientX, e.clientY, "data-mult-side");
-      if (box) return { over: i, side: box };
+      const slot = dropAt(e.clientX, e.clientY, "data-mult-slot");
+      if (slot) {
+        const [k, side] = slot.split(":");
+        return { over: Number(k), side };
+      }
       const k = lineAt(e);
       if (k === null) return { over: null, side: null };
       return { over: k, side: nearerEnd(items[k], e.clientX, e.clientY) };
@@ -885,7 +896,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
         setSelected(k);
         if (locked(k)) return;
         const change = { type };
-        // On the number itself, neither end is nearer: keep the default end there.
+        // On the number neither end is nearer: the default end (the ⇄ bubble flips it).
         const end = DIRECTIONAL.includes(type) && !badgeAt(e) ? nearerEnd(items[k], e.clientX, e.clientY) : null;
         if (end) change.end = end;
         const current = parseLink(answers[k]);
@@ -896,38 +907,11 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     });
   }
 
-  function startSplitDrag(event) {
-    const box = editorRef.current?.getBoundingClientRect();
-    if (!box) return;
-    event.preventDefault();
-    const handle = event.currentTarget;
-    try {
-      handle.setPointerCapture(event.pointerId);
-    } catch {
-      // Not every pointer can be captured; the drag still follows it while it stays on the element.
-    }
-    const move = (e) => saveSplit(((e.clientX - box.left) / box.width) * 100);
-    const stop = () => {
-      handle.removeEventListener("pointermove", move);
-      handle.removeEventListener("pointerup", stop);
-      handle.removeEventListener("pointercancel", stop);
-    };
-    handle.addEventListener("pointermove", move);
-    handle.addEventListener("pointerup", stop);
-    handle.addEventListener("pointercancel", stop);
-  }
-
-  function splitKey(event) {
-    const step = { ArrowLeft: -5, ArrowRight: 5, Home: SPLIT_MIN - split, End: SPLIT_MAX - split }[event.key];
-    if (step === undefined) return;
-    event.preventDefault();
-    saveSplit(split + step);
-  }
-
   // link: the class boxes, where the learner dragged them.
   const linkClasses = check.type === "link" ? set.classes.map((c) => (moved[c.name] ? { ...c, ...moved[c.name] } : c)) : [];
   const moveClass = (name, x, y) => setMoved((current) => ({ ...current, [name]: { x, y } }));
   const anyMoved = Object.keys(moved).length > 0;
+  const linkSel = check.type === "link" ? Math.min(selected, items.length - 1) : 0; // link: the line being edited
 
   // link: the learner's lines on the set's diagram. Every pair gets a numbered badge, so even an
   // undrawn (dashed) line can be selected.
@@ -940,9 +924,43 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     };
     if (!v.type || v.type === "none") return { ...base, type: "association", state: "ghost" };
     const mult = asksMult(check, v.type);
-    return { ...base, type: v.type, end: v.end, ma: mult ? v.a.trim() : "", mb: mult ? v.b.trim() : "", state: st ?? undefined };
+    return { ...base, type: v.type, end: v.end, slots: mult, removable: i === linkSel && !linkFixedType(check, set) && !locked(i), flippable: i === linkSel && DIRECTIONAL.includes(v.type) && !locked(i), state: st ?? undefined };
   }).map((link, i) => (kindDrag?.over === i || multDrag?.over === i ? { ...link, focus: true } : link)) : [];
   const canDragKinds = check.type === "link" && !linkFixedType(check, set);
+  const multAsked = check.type === "link" && asksMult(check, linkFixedType(check, set) ?? parseLink(answers[linkSel]).type ?? "association");
+
+  // link: the selected line, to the right of the tray's pieces: its story when the set has one,
+  // else which pair it is and what is drawn on it so far.
+  let lineNote = null;
+  if (check.type === "link" && items[linkSel]) {
+    const pair = items[linkSel];
+    const v = parseLink(answers[linkSel]);
+    const st = gradedState(linkSel);
+    lineNote = (
+      <p className="go3-mtray-note">
+        <strong>Line {linkSel + 1}:</strong>{" "}
+        {pair.note || (
+          <>
+            <code>{pair.a}</code> — <code>{pair.b}</code>
+            {" · "}
+            {v.type ? <span className="go3-mtray-kind"><LineGlyph type={v.type} end={v.end ?? defaultEnd(v.type)} len={28} /> {LINK_LABEL[v.type]}</span> : "no line yet"}
+          </>
+        )}
+        {st && <span className="go1-mark" aria-hidden="true"> {st === "right" ? "✓" : "✗"}</span>}
+      </p>
+    );
+  }
+
+  // "Show me how": which move this check is answered with.
+  let demoVariant = null;
+  if (check.type === "link") {
+    if (canDragKinds) demoVariant = "kind";
+    else if (asksMult(check, linkFixedType(check, set) ?? "association")) demoVariant = "mult";
+  } else if (check.type === "sort") {
+    demoVariant = check.preview ? "preview" : check.board === "bins" ? "bins" : "deck";
+  } else if (check.type === "rename") {
+    demoVariant = check.editor === "sign" ? "sign" : "type";
+  }
 
   const numbers = check.type === "sort" && check.layout !== "list" ? itemNumbers(set.segments) : [];
 
@@ -950,14 +968,11 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
     <section className="go1-check" aria-labelledby={`go1-check-${concept.id}`}>
       <div className="go1-check-top">
         <div>
-          <span className="go1-eyebrow">Check yourself</span>
+          <span className="go1-eyebrow">Check yourself · {set.title}</span>
           <h3 id={`go1-check-${concept.id}`}>{check.prompt}</h3>
         </div>
         <div className="go1-check-meta">
-          <span className="go1-check-set">
-            {level === "hard" && <span className="go1-hard-badge">Harder</span>}
-            {set.title} · {setIndex + 1} of {sets.length}
-          </span>
+          {level === "hard" && <span className="go1-check-set"><span className="go1-hard-badge">Harder</span></span>}
           {hasHard && (hardUnlocked ? (
             <div className="go1-level" role="group" aria-label="Difficulty">
               {[["standard", "Standard"], ["hard", "Harder"]].map(([id, label]) => (
@@ -966,7 +981,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
                   type="button"
                   className="go1-level-btn"
                   aria-pressed={level === id}
-                  onClick={() => level !== id && openSet(id, 0)}
+                  onClick={() => level !== id && openSet(id, id === "standard" ? nextStandardSet(check.sets.length, triedSets, -1) : 0)}
                   disabled={saving}
                 >
                   {label}
@@ -974,20 +989,43 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
               ))}
             </div>
           ) : (
-            <span className="go1-streak" title="Get three sets in a row right on the first check to unlock harder sets.">
-              <span className="go1-streak-pips" aria-hidden="true">
-                {Array.from({ length: HARD_UNLOCK_STREAK }, (_, i) => (
-                  <span key={i} className={i < Math.min(streak, HARD_UNLOCK_STREAK) ? "is-on" : ""} />
-                ))}
-              </span>
-              <span className="go1-sr-only">First-try streak {Math.min(streak, HARD_UNLOCK_STREAK)} of {HARD_UNLOCK_STREAK}.</span>
-              Harder sets locked
-            </span>
+            // Locked: the same switch, with Harder filling up one third per set right in a row.
+            <div className="go1-level-wrap">
+              <div className="go1-level" role="group" aria-label="Difficulty">
+                <button type="button" className="go1-level-btn" aria-pressed="true" disabled>Standard</button>
+                <span
+                  className="go1-level-btn is-locked"
+                  style={{ "--fill": `${(Math.min(streak, HARD_UNLOCK_SETS) / HARD_UNLOCK_SETS) * 100}%` }}
+                  title={`Locked. Get ${HARD_UNLOCK_SETS} consecutive sets all right on the first attempt to unlock. A mistake starts over.`}
+                >
+                  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+                    <rect x="2" y="5.5" width="8" height="5.5" rx="1" />
+                    <path d="M4 5.5 V4 a2 2 0 0 1 4 0 V5.5" />
+                  </svg>
+                  Harder
+                  <span className="go1-level-count">{Math.min(streak, HARD_UNLOCK_SETS)}/{HARD_UNLOCK_SETS}</span>
+                  <span className="go1-sr-only">locked: {Math.min(streak, HARD_UNLOCK_SETS)} of {HARD_UNLOCK_SETS} consecutive sets all right on the first attempt</span>
+                </span>
+              </div>
+              <span className="go1-level-hint">{HARD_UNLOCK_SETS} consecutive first-attempt passes unlock it</span>
+            </div>
           ))}
         </div>
       </div>
 
       {set.story && <p className="go1-check-story">{set.story}</p>}
+
+      {!graded && demoVariant && (
+        <DragDemo
+          variant={demoVariant}
+          kind={check.type === "link" ? linkTypes(check, set).filter((type) => type !== "none").at(-1) : undefined}
+          labels={bins.map((bin) => ({ label: bin.label, tone: bin.tone }))}
+          list={check.layout === "list"}
+          code={check.match === "code"}
+          shape={check.shape ?? null}
+          shapeNote={check.shapeNote ?? ""}
+        />
+      )}
 
       {check.type === "sort" && (check.preview || check.board === "bins") && (
         <BuildBoard
@@ -1001,6 +1039,9 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
           locked={locked}
           disabled={saving}
           onPlace={(i, bin) => answer(i, bin)}
+          signBins={check.preview ? SIGNED_BINS : []}
+          signs={signs}
+          onSign={giveSign}
           onInspect={setWhy}
           inspected={pipFocus}
         />
@@ -1062,7 +1103,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
 
       {check.type === "rename" && !check.editor && (
         <>
-          <p className="go1-check-how go1-check-how--block">{check.how}</p>
+          <p className="go1-check-how go1-check-how--block">{set.how ?? check.how}</p>
           <ul className={`go1-rename ${check.layout === "wide" ? "is-wide" : ""}`}>
             {items.map((box, i) => {
               const state = gradedState(i);
@@ -1075,7 +1116,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
                 >
                   {state && (
                     <span className="go1-rename-flag">
-                      {state === "right" ? (check.rules === "class-name" ? "✓ Good name" : "✓ Correct") : (check.rules === "class-name" ? "✗ Breaks a rule" : "✗ Not yet")}
+                      {state === "right" ? (check.rules === "class-name" ? "✓ Good name" : "✓ Correct") : (check.rules === "class-name" ? (rules?.every((r) => r.ok) ? "✗ Doesn't fit the box" : "✗ Breaks a rule") : "✗ Wrong")}
                     </span>
                   )}
                   <label className="go1-rename-name">
@@ -1085,6 +1126,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
                       value={answers[i] ?? ""}
                       onChange={(event) => answer(i, event.target.value)}
                       onFocus={() => gradedState(i) && setWhy(i)}
+                      placeholder={set.blank ? "Type a name" : undefined}
                       readOnly={locked(i)}
                       spellCheck={false}
                       autoComplete="off"
@@ -1118,14 +1160,14 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
       {check.type === "link" && (
         <>
           <p className="go1-check-how go1-check-how--block">{check.how}</p>
-          <div className={`go3-editor ${kindDrag || multDrag ? "is-dragging" : ""}`} ref={editorRef} style={{ "--go3-split": `${split}%` }}>
+          <div className={`go3-editor ${kindDrag || multDrag ? "is-dragging" : ""}`} ref={editorRef} >
             <figure className="go3-canvas">
               <figcaption className="go3-canvas-bar">
                 <span className="go1-eyebrow">Diagram</span>
                 <span className="go3-canvas-tip">
                   {multDrag
                     ? multDrag.over === null
-                      ? `Drop ${multDrag.value} on an end of a line, or on a box in the panel.`
+                      ? `Drop ${multDrag.value} in a box at the end of a line.`
                       : `It goes next to ${items[multDrag.over][multDrag.side] ?? "…"}.`
                     : kindDrag
                     ? kindDrag.over === null
@@ -1143,7 +1185,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
               </figcaption>
               {canDragKinds && (
                 <div className="go3-tray" role="group" aria-label="Line kinds: drag one onto a connection">
-
+                  <span className="go3-tray-label">Drag a line</span>
                   {linkTypes(check, set).map((type) => (
                     <button
                       key={type}
@@ -1167,38 +1209,45 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
                       <span className="go3-piece-help">{KIND_HELP[type]}</span>
                     </button>
                   ))}
+                  {lineNote}
+                </div>
+              )}
+              {multAsked && (
+                <div className="go3-tray go3-mtray" role="group" aria-label="Multiplicities: drag one into a box at the end of a line">
+                  <span className="go3-tray-label">Drag a number</span>
+                  {MULT_CHIPS.map(([value, words]) => (
+                    <button
+                      key={value}
+                      type="button"
+                      className={`go3-mchip ${multDrag?.value === value ? "is-dragging" : ""}`}
+                      onPointerDown={(event) => startMultDrag(event, value)}
+                      onClick={() => fillMult(value)}
+                      disabled={locked(linkSel) || saving}
+                      title={`${words}. Drag it into a box at the end of a line, or click to fill the highlighted box`}
+                    >
+                      <code>{value}</code>
+                    </button>
+                  ))}
+                  {!canDragKinds && lineNote}
                 </div>
               )}
               <UmlDiagram
                 w={set.w}
                 h={set.h}
-                sx={1.25}
+                sx={1.35}
+                sy={1.5}
                 members
                 classes={linkClasses}
                 links={linkDiagram}
                 onPick={setSelected}
                 picked={selected}
                 onMoveClass={moveClass}
+                renderSlot={renderSlot}
+                onRemove={(i) => { setSelected(i); answer(i, encodeLink({})); }}
+                onFlip={(i) => { setSelected(i); const v = parseLink(answers[i]); setLink(i, { end: v.end === "a" ? "b" : "a" }); }}
                 title="Your diagram so far"
               />
             </figure>
-            <div
-              className="go3-splitter"
-              role="separator"
-              aria-orientation="vertical"
-              aria-label="Resize the diagram and the format panel"
-              aria-valuemin={SPLIT_MIN}
-              aria-valuemax={SPLIT_MAX}
-              aria-valuenow={split}
-              tabIndex={0}
-              onPointerDown={startSplitDrag}
-              onKeyDown={splitKey}
-              onDoubleClick={() => saveSplit(64)}
-              title="Drag to resize. Double-click to reset."
-            >
-              <span aria-hidden="true" />
-            </div>
-            {renderLinkPanel()}
           </div>
           {multDrag && (
             <div className="go3-kind-float go3-mult-float" style={{ left: multDrag.x + 14, top: multDrag.y + 10 }} aria-hidden="true">
@@ -1224,7 +1273,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
           </LessonFeedback>
         ) : (
           <LessonFeedback tone="warn">
-            <strong>{rightCount} of {items.length} correct.</strong> Change the {wrongCount} marked ✗ and check again.
+            <strong>{rightCount} of {items.length} correct.</strong> Select one marked ✗ to see why, then try a different set.
           </LessonFeedback>
         )
       )}
@@ -1260,14 +1309,25 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
       )}
 
       <div className="go1-check-actions">
-        {!allRight && (
+        {(!graded || saving) && (
           <button
             type="button"
             className="go1-btn go1-btn--primary"
             onClick={runCheck}
-            disabled={!allAnswered || !changedSinceCheck || saving}
+            disabled={!allAnswered || Boolean(graded) || saving}
           >
-            {saving ? "Checking…" : graded ? "Check again" : "Check"}
+            {saving ? "Checking…" : "Check"}
+          </button>
+        )}
+        {!graded && !saving && (
+          <button
+            type="button"
+            className="go1-btn go1-btn--reset"
+            onClick={resetAnswers}
+            disabled={!anyChanged}
+            title="Clear all your answers and start this set again"
+          >
+            ↺ Reset
           </button>
         )}
         {justUnlocked && allRight && (
@@ -1275,9 +1335,9 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, hardUnloc
             Try a harder set
           </button>
         )}
-        {sets.length > 1 && graded && (
-          <button type="button" className="go1-btn" onClick={nextSet} disabled={saving}>
-            {allRight ? "Practice with a different set" : "Try a different set"}
+        {sets.length > 1 && graded && !saving && (
+          <button type="button" className={`go1-btn${justUnlocked ? "" : " go1-btn--primary"}`} onClick={nextSet}>
+            Try a different set
           </button>
         )}
         {!graded && unanswered > 0 && <span className="go1-check-left">{unanswered} left</span>}

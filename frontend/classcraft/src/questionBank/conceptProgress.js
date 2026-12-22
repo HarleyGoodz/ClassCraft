@@ -25,11 +25,13 @@ export function setBins(check, set) {
  *   firstTryAccuracy: % right on the first check (success rate)
  *   firstTryPassed: everything right on the first check
  *   triesToPass: checks needed before the first full pass
- *   streak: standard sets in a row that were all right on their first check
- *   hardUnlocked: the streak has reached HARD_UNLOCK_STREAK once (it stays unlocked)
- * The streak reads submittedResponse.firstCheck / .level, saved by ConceptCheck.
+ *   streak: how many standard sets in a row were all right when checked (each set is checked
+ *     once per visit, so every standard check counts; one miss starts the count again at 0)
+ *   triedSets: the standard set numbers already attempted (the next set skips them)
+ *   hardUnlocked: the streak has reached HARD_UNLOCK_SETS at some point (it stays unlocked)
+ * It reads submittedResponse.firstCheck / .level / .set, saved by ConceptCheck.
  */
-export const HARD_UNLOCK_STREAK = 3;
+export const HARD_UNLOCK_SETS = 3;
 
 export function getConceptProgress(attempts, activityKey, concepts) {
   const byConcept = new Map();
@@ -48,13 +50,22 @@ export function getConceptProgress(attempts, activityKey, concepts) {
     const list = byConcept.get(concept.id) ?? [];
     const firstPass = list.findIndex((attempt) => attempt.completed);
     const first = list[0];
-    let streak = 0;
-    let hardUnlocked = false;
+    // Each standard set's first attempt: was it all right? (Older saves could re-check a set:
+    // only their first check counts.)
+    const firstAttempt = new Map();
     list.forEach((attempt) => {
       const response = attempt.submittedResponse;
-      if (!response?.firstCheck || response.level === "hard") return;
+      if (!response?.firstCheck || response.level === "hard" || response.set === undefined) return;
+      if (!firstAttempt.has(response.set)) firstAttempt.set(response.set, Boolean(attempt.completed));
+    });
+    // The run of standard checks all right, in order: a miss resets it.
+    let streak = 0;
+    let reached = false;
+    list.forEach((attempt) => {
+      const response = attempt.submittedResponse;
+      if (!response?.firstCheck || response.level === "hard" || response.set === undefined) return;
       streak = attempt.completed ? streak + 1 : 0;
-      if (streak >= HARD_UNLOCK_STREAK) hardUnlocked = true;
+      if (streak >= HARD_UNLOCK_SETS) reached = true;
     });
     progress[concept.id] = {
       tries: list.length,
@@ -65,7 +76,8 @@ export function getConceptProgress(attempts, activityKey, concepts) {
         : null,
       triesToPass: firstPass >= 0 ? firstPass + 1 : null,
       streak,
-      hardUnlocked,
+      triedSets: [...firstAttempt.keys()],
+      hardUnlocked: reached,
     };
   });
   return progress;

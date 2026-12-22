@@ -10,7 +10,7 @@ function lessonTour(title, [intro, map]) {
       { target: ".go1-map, .go1-story", mood: "happy", text: map },
       { target: ".go1-list, .go1-story", mood: "normal", text: "Each concept starts with a short scenario. Press Next to go step by step, or switch to the simple view to see it all at once." },
       { target: ".go1-check, .go1-list", mood: "thinking", text: "Then check yourself: sort, drag, fix or draw. Wrong answers get a hint, not the answer, so you can fix them and check again." },
-      { target: ".go1-progress, .go1-check", mood: "surprised", text: "Three sets in a row right on the first try unlock harder sets. Your checks and first-try success are saved!" },
+      { target: ".go1-progress, .go1-check", mood: "surprised", text: "Each set gets one check. Get three different sets all right on the first try to unlock harder sets. Your checks and first-try success are saved!" },
       { target: ".lesson-topbar", mood: "happy", text: "Lost? This bar takes you back to all the concepts or all the topics. Hoo!" },
     ],
   };

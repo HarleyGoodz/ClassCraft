@@ -43,7 +43,7 @@ export const GO2_STORIES = {
         },
         {
           say: "All four lines in the attribute compartment:",
-          scene: { type: "box", name: "Student", attrs: ["- fullName : String", "- yearLevel : int", "- gpa : double", "- isEnrolled : boolean"], methods: ["+ enroll(course : Course) : void"], focus: "attrs" },
+          scene: { type: "box", thing: { look: "card", tone: "orange", title: "Student ID", values: { fullName: "Ana Cruz", yearLevel: 2, gpa: 1.75, isEnrolled: false }, labels: { gpa: "GPA", isEnrolled: "Enrolled" }, actions: { enroll: { field: "isEnrolled", to: true, say: "Enrolled in CS 101 ✓" } } }, name: "Student", attrs: ["- fullName : String", "- yearLevel : int", "- gpa : double", "- isEnrolled : boolean"], methods: ["+ enroll(course : Course) : void"], focus: "attrs" },
         },
       ],
     },
@@ -74,7 +74,7 @@ export const GO2_STORIES = {
         },
         {
           say: "Written in the class box:",
-          scene: { type: "box", name: "Product", attrs: ["- name : String", "- price : double", "- stock : int", "- isOnSale : boolean"], methods: ["+ restock(qty : int) : void"], focus: "attrs" },
+          scene: { type: "box", thing: { look: "phone", title: "Shop item", values: { name: "Mug", price: 250, stock: 8, isOnSale: false }, units: { price: "peso", stock: " left" }, labels: { isOnSale: "On sale" }, actions: { restock: { field: "stock", by: 10 } } }, name: "Product", attrs: ["- name : String", "- price : double", "- stock : int", "- isOnSale : boolean"], methods: ["+ restock(qty : int) : void"], focus: "attrs" },
         },
       ],
     },
@@ -93,7 +93,7 @@ export const GO2_STORIES = {
         {
           say: "Try it: the number you pass in fills the input.",
           try: true,
-          scene: { type: "call", objects: [
+          scene: { type: "call", thing: { look: "card", title: "Bank account", units: { balance: "peso" } }, objects: [
             { id: "maria", values: { owner: "Maria", balance: 3000 } },
             { id: "leo", values: { owner: "Leo", balance: 500 } },
           ], calls: [
@@ -118,7 +118,7 @@ export const GO2_STORIES = {
         },
         {
           say: "Together in the method compartment:",
-          scene: { type: "box", name: "BankAccount", attrs: ["- balance : double"], methods: ["+ deposit(amount : double) : void", "+ withdraw(amount : double) : boolean", "+ getBalance() : double"], focus: "methods" },
+          scene: { type: "box", thing: { look: "card", title: "Bank account", values: { balance: 3000 }, units: { balance: "peso" }, actions: { deposit: { field: "balance", by: 500 }, withdraw: { field: "balance", by: -200 }, getBalance: { read: "balance" } } }, name: "BankAccount", attrs: ["- balance : double"], methods: ["+ deposit(amount : double) : void", "+ withdraw(amount : double) : boolean", "+ getBalance() : double"], focus: "methods" },
         },
       ],
     },
@@ -150,7 +150,7 @@ export const GO2_STORIES = {
         },
         {
           say: "The cart's class box:",
-          scene: { type: "box", name: "Cart", attrs: ["- items : List"], methods: ["+ addItem(item : Product, qty : int) : void", "+ getTotal() : double", "+ isEmpty() : boolean", "+ clear() : void"], focus: "methods" },
+          scene: { type: "box", thing: { look: "phone", title: "Cart", values: { items: 2 }, units: { items: " items" }, actions: { addItem: { field: "items", by: 1 }, getTotal: { say: (v) => `Gives back ₱${(v.items * 250).toLocaleString()}` }, isEmpty: { say: (v) => `Gives back ${v.items === 0}` }, clear: { field: "items", to: 0, say: "Cart cleared" } } }, name: "Cart", attrs: ["- items : List"], methods: ["+ addItem(item : Product, qty : int) : void", "+ getTotal() : double", "+ isEmpty() : boolean", "+ clear() : void"], focus: "methods" },
         },
       ],
     },
@@ -226,7 +226,7 @@ export const GO2_STORIES = {
         },
         {
           say: "The finished class:",
-          scene: { type: "box", name: "Drink", attrs: ["- name : String", "- price : double", "- isAvailable : boolean"], methods: ["+ getPrice() : double", "+ setPrice(price : double) : void"], focus: "name" },
+          scene: { type: "box", thing: { look: "paper", title: "Menu", values: { name: "Latte", price: 120, isAvailable: true }, units: { price: "peso" }, labels: { isAvailable: "Available" }, actions: { getPrice: { read: "price" }, setPrice: { field: "price", to: 130 } } }, name: "Drink", attrs: ["- name : String", "- price : double", "- isAvailable : boolean"], methods: ["+ getPrice() : double", "+ setPrice(price : double) : void"], focus: "name" },
         },
       ],
     },
@@ -249,7 +249,7 @@ export const GO2_STORIES = {
         },
         {
           say: "The finished class:",
-          scene: { type: "box", name: "Loan", attrs: ["- dueDate : String", "- isReturned : boolean"], methods: ["+ renew(days : int) : void", "+ isOverdue() : boolean"], focus: "name" },
+          scene: { type: "box", thing: { look: "paper", title: "Loan slip", values: { dueDate: "Jun 30", isReturned: false }, labels: { isReturned: "Returned" }, actions: { renew: { field: "dueDate", to: "Jul 7", say: "renew(7): due Jul 7" }, isOverdue: { say: "Gives back false" } } }, name: "Loan", attrs: ["- dueDate : String", "- isReturned : boolean"], methods: ["+ renew(days : int) : void", "+ isOverdue() : boolean"], focus: "name" },
         },
       ],
     },
