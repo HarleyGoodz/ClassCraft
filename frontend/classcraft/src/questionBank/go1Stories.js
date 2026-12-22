@@ -51,7 +51,7 @@ const FIRST = {
     steps: [
       {
         say: "The class name sits alone at the top of the box.",
-        scene: { type: "box", name: "Pet", attrs: ["- name : String", "- species : String"], methods: ["+ checkUp() : void"], focus: "name" },
+        scene: { type: "box", thing: { look: "paper", title: "Pet record", values: { name: "Bantay", species: "Dog" }, actions: { checkUp: { say: "Check-up done ✓" } } }, name: "Pet", attrs: ["- name : String", "- species : String"], methods: ["+ checkUp() : void"], focus: "name" },
       },
       {
         say: "Make it one noun, singular, in PascalCase.",
@@ -98,7 +98,7 @@ const FIRST = {
       },
       {
         say: "The blanks are the attributes. They go in the middle of the box.",
-        scene: { type: "box", name: "Pet", attrs: ["- name : String", "- species : String", "- weight : double"], methods: ["+ checkUp() : void"], focus: "attrs" },
+        scene: { type: "box", thing: { look: "paper", title: "Pet record", values: { name: "Bantay", species: "Dog", weight: 12.5 }, units: { weight: " kg" }, actions: { checkUp: { say: "Check-up done ✓" } } }, name: "Pet", attrs: ["- name : String", "- species : String", "- weight : double"], methods: ["+ checkUp() : void"], focus: "attrs" },
       },
       {
         say: "Each one has a type: what kind of value goes in the blank.",
@@ -124,12 +124,12 @@ const FIRST = {
     steps: [
       {
         say: "Methods are what the app can do with an object. They go at the bottom.",
-        scene: { type: "box", name: "BankAccount", attrs: ["- owner : String", "- balance : double"], methods: ["+ deposit(amount : double) : void", "+ withdraw(amount : double) : boolean", "+ getBalance() : double"], focus: "methods" },
+        scene: { type: "box", thing: { look: "card", title: "Bank account", values: { owner: "Maria", balance: 3000 }, units: { balance: "peso" }, actions: { deposit: { field: "balance", by: 500 }, withdraw: { field: "balance", by: -200 }, getBalance: { read: "balance" } } }, name: "BankAccount", attrs: ["- owner : String", "- balance : double"], methods: ["+ deposit(amount : double) : void", "+ withdraw(amount : double) : boolean", "+ getBalance() : double"], focus: "methods" },
       },
       {
         say: "Try it: press a method. Only that account changes.",
         try: true,
-        scene: { type: "call", people: true, objects: [
+        scene: { type: "call", people: true, thing: { look: "card", title: "Bank account", units: { balance: "peso" } }, objects: [
           { id: "maria", values: { owner: "Maria", balance: 3000 } },
           { id: "leo", values: { owner: "Leo", balance: 500 } },
         ], calls: [
@@ -161,14 +161,14 @@ const FIRST = {
       {
         say: "New students are enrolling. Press the button to create each one.",
         try: true,
-        scene: { type: "ctor", people: true, name: "Student", noun: "student", plural: "students",
+        scene: { type: "ctor", people: true, thing: { look: "card", tone: "orange", title: "Student ID" }, name: "Student", noun: "student", plural: "students",
           startsWith: "Every one starts with a name and a number.", fields: ["name", "studentNo"], queue: [
           ["Maria", "2024-001"], ["Leo", "2024-117"], ["Ana", "2024-342"],
         ] },
       },
       {
         say: "That was the constructor: the class's own name, and no return type.",
-        scene: { type: "box", name: "Student", attrs: ["- name : String", "- studentNo : String"], methods: ["+ Student(name : String, studentNo : String)", "+ promote() : void"], focus: "ctor" },
+        scene: { type: "box", thing: { look: "card", tone: "orange", title: "Student ID", values: { name: "Maria", studentNo: "2024-001" }, actions: { promote: { say: "Promoted to the next year ✓" } } }, name: "Student", attrs: ["- name : String", "- studentNo : String"], methods: ["+ Student(name : String, studentNo : String)", "+ promote() : void"], focus: "ctor" },
       },
       {
         say: "It runs once, when the object is made. Other methods run any time after.",
@@ -184,18 +184,22 @@ const FIRST = {
     scenario: "The ATM screen",
     steps: [
       {
-        say: "Every attribute and method starts with a sign. The sign says who is allowed to use it.",
-        scene: { type: "signs", cls: "BankAccount", rows: [
-          { sign: "-", name: "private", who: "Only BankAccount itself.", example: "- balance : double" },
-          { sign: "+", name: "public", who: "Any class.", example: "+ deposit(amount : double) : void" },
-          { sign: "#", name: "protected", who: "BankAccount and its child classes.", example: "# owner : String" },
-          { sign: "~", name: "package", who: "Classes in the same package.", example: "~ branchCode : String" },
+        say: "Every attribute and method starts with a sign. It says which classes may use it, and each sign has a job.",
+        scene: { type: "signs", cls: "BankAccount", note: "Visibility is about code, not people: it says which classes may use a member. What a user sees on screen is up to the screens, and they show data by calling + methods like getBalance().", rows: [
+          { sign: "-", name: "private", example: "- balance : double", who: "Only BankAccount's own methods.",
+            use: "Keeps the balance safe. The ATM screen can't write balance = 1000000. It has to call deposit() or withdraw(), which check the amount first." },
+          { sign: "+", name: "public", example: "+ deposit(amount : double) : void", who: "Every class in the system.",
+            use: "The account's front door. The ATM screen, the teller app and the mobile app all call deposit() to add money." },
+          { sign: "#", name: "protected", example: "# owner : String", who: "BankAccount and its child classes, like SavingsAccount.",
+            use: "SavingsAccount needs the owner's name for its interest report. The ATM screen still can't use it." },
+          { sign: "~", name: "package", example: "~ branchCode : String", who: "Classes in the same package (folder of code), like BankTeller in the bank package.",
+            use: "The bank's own classes share the branch code. A shopping app outside the bank package can't use it." },
         ] },
       },
       {
         say: "The ATM screen wants to use an account. Try each line. What is it allowed to do?",
         try: true,
-        scene: { type: "access", caller: "ATMScreen", callerLabel: "the ATM screen", object: "account", cls: "BankAccount", start: { balance: 3000 },
+        scene: { type: "access", caller: "ATMScreen", callerLabel: "the ATM screen", object: "account", cls: "BankAccount", start: { balance: 3000 }, item: { kind: "atm", field: "balance", label: "Balance", unit: "peso" },
           members: ["- balance : double", "+ deposit(amount : double) : void", "+ getBalance() : double"],
           tries: [
             { code: "account.balance = 1000000", allowed: false, why: "balance is - private. Only BankAccount itself can touch it." },
@@ -205,7 +209,7 @@ const FIRST = {
       },
       {
         say: "The symbol at the start of each line decides who can use it.",
-        scene: { type: "box", name: "BankAccount", attrs: ["- balance : double", "# owner : String", "~ branchCode : String"], methods: ["+ deposit(amount : double) : void", "+ getBalance() : double"], focus: "visibility" },
+        scene: { type: "box", thing: { look: "card", title: "Bank account", values: { balance: 3000, owner: "Maria", branchCode: "QC-01" }, units: { balance: "peso" }, actions: { deposit: { field: "balance", by: 500 }, getBalance: { read: "balance" } } }, name: "BankAccount", attrs: ["- balance : double", "# owner : String", "~ branchCode : String"], methods: ["+ deposit(amount : double) : void", "+ getBalance() : double"], focus: "visibility" },
       },
       {
         say: "There are four kinds. Click each line in the class and see who can use it. Come back here any time.",
@@ -277,7 +281,7 @@ const FIRST = {
       {
         say: "Try it: call a method on one member. The other one doesn't change.",
         try: true,
-        scene: { type: "call", people: true, objects: [
+        scene: { type: "call", people: true, thing: { look: "card", tone: "green", title: "Gym card" }, objects: [
           { id: "ana", values: { name: "Ana", visits: 4 } },
           { id: "ben", values: { name: "Ben", visits: 20 } },
         ], calls: [
@@ -333,7 +337,7 @@ const SECOND = {
     steps: [
       {
         say: "The name is the first thing anyone reads in the box.",
-        scene: { type: "box", name: "Order", attrs: ["- total : double", "- address : String"], methods: ["+ cancel() : void"], focus: "name" },
+        scene: { type: "box", thing: { look: "paper", title: "Order slip", values: { total: 450, address: "12 Rizal St." }, units: { total: "peso" }, actions: { cancel: { say: "Order cancelled" } } }, name: "Order", attrs: ["- total : double", "- address : String"], methods: ["+ cancel() : void"], focus: "name" },
       },
       {
         say: "One noun, singular, every word capitalised, no spaces.",
@@ -380,7 +384,7 @@ const SECOND = {
       },
       {
         say: "Those blanks become the attributes, in the middle of the box.",
-        scene: { type: "box", name: "Car", attrs: ["- plateNo : String", "- model : String", "- dailyRate : double"], methods: ["+ rent(days : int) : double"], focus: "attrs" },
+        scene: { type: "box", thing: { look: "paper", title: "Rental car", values: { plateNo: "ABC 1234", model: "Vios", dailyRate: 1500 }, units: { dailyRate: "peso" }, actions: { rent: { say: "rent(3) gives back ₱4,500" } } }, name: "Car", attrs: ["- plateNo : String", "- model : String", "- dailyRate : double"], methods: ["+ rent(days : int) : double"], focus: "attrs" },
       },
       {
         say: "The type says what kind of value fits in each blank.",
@@ -406,12 +410,12 @@ const SECOND = {
     steps: [
       {
         say: "A playlist can be changed and asked about. Those actions are its methods.",
-        scene: { type: "box", name: "Playlist", attrs: ["- name : String", "- songCount : int"], methods: ["+ addSong(song : Song) : void", "+ removeSong(song : Song) : void", "+ getDuration() : int"], focus: "methods" },
+        scene: { type: "box", thing: { look: "phone", title: "Playlist", values: { name: "Workout", songCount: 12 }, units: { songCount: " songs" }, labels: { songCount: "Songs" }, actions: { addSong: { field: "songCount", by: 1 }, removeSong: { field: "songCount", by: -1 }, getDuration: { say: (v) => `Gives back ${v.songCount * 4} min` } } }, name: "Playlist", attrs: ["- name : String", "- songCount : int"], methods: ["+ addSong(song : Song) : void", "+ removeSong(song : Song) : void", "+ getDuration() : int"], focus: "methods" },
       },
       {
         say: "Try it: press a method. Only that playlist changes.",
         try: true,
-        scene: { type: "call", objects: [
+        scene: { type: "call", thing: { look: "phone", title: "Playlist", units: { songCount: " songs" }, labels: { songCount: "Songs" } }, objects: [
           { id: "workout", values: { name: "Workout", songCount: 12 } },
           { id: "chill", values: { name: "Chill", songCount: 30 } },
         ], calls: [
@@ -443,14 +447,14 @@ const SECOND = {
       {
         say: "Customers are opening accounts today. Press the button to create each one.",
         try: true,
-        scene: { type: "ctor", people: true, name: "BankAccount", noun: "bank account", plural: "accounts",
+        scene: { type: "ctor", people: true, thing: { look: "card", title: "Bank account" }, name: "BankAccount", noun: "bank account", plural: "accounts",
           startsWith: "Every one starts with an owner and an account number.", fields: ["owner", "accountNo"], queue: [
             ["Maria", "0001"], ["Leo", "0002"], ["Ana", "0003"],
           ] },
       },
       {
         say: "The constructor has the class's own name and no return type.",
-        scene: { type: "box", name: "BankAccount", attrs: ["- owner : String", "- accountNo : String"], methods: ["+ BankAccount(owner : String, accountNo : String)", "+ deposit(amount : double) : void"], focus: "ctor" },
+        scene: { type: "box", thing: { look: "card", title: "Bank account", values: { owner: "Maria", accountNo: "0001" }, actions: { deposit: { say: "₱500 deposited" } } }, name: "BankAccount", attrs: ["- owner : String", "- accountNo : String"], methods: ["+ BankAccount(owner : String, accountNo : String)", "+ deposit(amount : double) : void"], focus: "ctor" },
       },
       {
         say: "It runs once, at opening. Other methods run whenever they're needed.",
@@ -466,18 +470,22 @@ const SECOND = {
     scenario: "The report card",
     steps: [
       {
-        say: "Every attribute and method starts with a sign. The sign says who is allowed to use it.",
-        scene: { type: "signs", cls: "Student", rows: [
-          { sign: "-", name: "private", who: "Only Student itself.", example: "- grade : int" },
-          { sign: "+", name: "public", who: "Any class.", example: "+ getGrade() : int" },
-          { sign: "#", name: "protected", who: "Student and its child classes.", example: "# name : String" },
-          { sign: "~", name: "package", who: "Classes in the same package.", example: "~ section : String" },
+        say: "Every attribute and method starts with a sign. It says which classes may use it, and each sign has a job.",
+        scene: { type: "signs", cls: "Student", note: "Visibility is about code, not people: it says which classes may use a member. What a parent sees in the app is up to the app's screens, and they show the grade by calling getGrade().", rows: [
+          { sign: "-", name: "private", example: "- grade : int", who: "Only Student's own methods.",
+            use: "Keeps the grade honest. The report card can't write grade = 100. A bonus goes through addBonus(), which checks the points first." },
+          { sign: "+", name: "public", example: "+ getGrade() : int", who: "Every class in the system.",
+            use: "The report card and the parent app both call getGrade() to show the grade." },
+          { sign: "#", name: "protected", example: "# name : String", who: "Student and its child classes, like HonorStudent.",
+            use: "HonorStudent uses name to print the dean's list. The parent app still can't use it directly." },
+          { sign: "~", name: "package", example: "~ section : String", who: "Classes in the same package (folder of code), like GradeBook in the school package.",
+            use: "GradeBook groups students by section. An app outside the school package can't use it." },
         ] },
       },
       {
         say: "The report card reads a student's grade. Try each line. What is it allowed to do?",
         try: true,
-        scene: { type: "access", caller: "ReportCard", callerLabel: "the report card", object: "ana", cls: "Student", start: { grade: 85 },
+        scene: { type: "access", caller: "ReportCard", callerLabel: "the report card", object: "ana", cls: "Student", start: { grade: 85 }, item: { kind: "card", field: "grade", label: "Grade", owner: "Ana" },
           members: ["- grade : int", "+ addBonus(points : int) : void", "+ getGrade() : int"],
           tries: [
             { code: "ana.grade = 100", allowed: false, why: "grade is - private. Only Student itself can change it." },
@@ -487,7 +495,7 @@ const SECOND = {
       },
       {
         say: "Each member's first symbol says who may use it.",
-        scene: { type: "box", name: "Student", attrs: ["- grade : int", "# name : String", "~ section : String"], methods: ["+ addBonus(points : int) : void", "+ getGrade() : int"], focus: "visibility" },
+        scene: { type: "box", thing: { look: "paper", title: "Report card", values: { grade: 85, name: "Ana", section: "St. Jude" }, actions: { addBonus: { field: "grade", by: 5 }, getGrade: { read: "grade" } } }, name: "Student", attrs: ["- grade : int", "# name : String", "~ section : String"], methods: ["+ addBonus(points : int) : void", "+ getGrade() : int"], focus: "visibility" },
       },
       {
         say: "Four symbols, from most closed to most open. Click each line in the class and see who can use it.",
@@ -559,7 +567,7 @@ const SECOND = {
       {
         say: "Try it: add a shot to one order. The other cup stays the same.",
         try: true,
-        scene: { type: "call", objects: [
+        scene: { type: "call", thing: { look: "paper", title: "Order", units: { shots: " shots" } }, objects: [
           { id: "order1", values: { drink: "Latte", shots: 2 } },
           { id: "order2", values: { drink: "Mocha", shots: 1 } },
         ], calls: [

@@ -21,7 +21,7 @@ export const GO4_STORIES = {
         {
           say: "Here the balance is + public. Any class can write anything into it. Try it.",
           try: true,
-          scene: { type: "access", caller: "ATMScreen", callerLabel: "the ATM screen", object: "account", cls: "BankAccount", start: { balance: 3000 },
+          scene: { type: "access", caller: "ATMScreen", callerLabel: "the ATM screen", object: "account", cls: "BankAccount", start: { balance: 3000 }, item: { kind: "atm", field: "balance", label: "Balance", unit: "peso" },
             members: ["+ balance : double", "+ deposit(amount : double) : void"],
             tries: [
               { code: "account.balance = -500", allowed: true, field: "balance", by: -3500, why: "Nothing stopped it. The balance is now negative." },
@@ -31,7 +31,7 @@ export const GO4_STORIES = {
         {
           say: "Seal it: make the data - private, and keep the method + public. Try again.",
           try: true,
-          scene: { type: "access", caller: "ATMScreen", callerLabel: "the ATM screen", object: "account", cls: "BankAccount", start: { balance: 3000 },
+          scene: { type: "access", caller: "ATMScreen", callerLabel: "the ATM screen", object: "account", cls: "BankAccount", start: { balance: 3000 }, item: { kind: "atm", field: "balance", label: "Balance", unit: "peso" },
             members: ["- balance : double", "+ deposit(amount : double) : void", "+ getBalance() : double"],
             tries: [
               { code: "account.balance = -500", allowed: false, why: "balance is - private now. No other class can write it." },
@@ -60,12 +60,12 @@ export const GO4_STORIES = {
         },
         {
           say: "In the class box: data -, methods +.",
-          scene: { type: "box", name: "Thermostat", attrs: ["- temperature : double", "- isOn : boolean"], methods: ["+ setTemperature(value : double) : void", "+ getTemperature() : double"], focus: "visibility" },
+          scene: { type: "box", thing: { look: "panel", title: "Thermostat", values: { temperature: 24, isOn: true }, units: { temperature: "°C" }, labels: { isOn: "On" }, actions: { setTemperature: { field: "temperature", to: 22 }, getTemperature: { read: "temperature" } } }, name: "Thermostat", attrs: ["- temperature : double", "- isOn : boolean"], methods: ["+ setTemperature(value : double) : void", "+ getTemperature() : double"], focus: "visibility" },
         },
         {
           say: "Now the wall panel has to go through the guard. Try each line.",
           try: true,
-          scene: { type: "access", caller: "WallPanel", callerLabel: "the wall panel", object: "thermo", cls: "Thermostat", start: { temperature: 24 },
+          scene: { type: "access", caller: "WallPanel", callerLabel: "the wall panel", object: "thermo", cls: "Thermostat", start: { temperature: 24 }, item: { kind: "panel", field: "temperature", label: "Room", unit: "°C" },
             members: ["- temperature : double", "+ setTemperature(value : double) : void", "+ getTemperature() : double"],
             tries: [
               { code: "thermo.temperature = 99", allowed: false, why: "temperature is - private: no 99 degrees." },
@@ -90,11 +90,11 @@ export const GO4_STORIES = {
         },
         {
           say: "The enrollment app keeps only what it uses.",
-          scene: { type: "box", name: "Student", attrs: ["- studentId : String", "- yearLevel : int"], methods: ["+ enroll(subjectCode : String) : void"], focus: "attrs" },
+          scene: { type: "box", thing: { look: "card", tone: "orange", title: "Student ID", values: { studentId: "2024-001", yearLevel: 2 }, labels: { studentId: "Student ID" }, actions: { enroll: { say: "Enrolled in IT 101 ✓" } } }, name: "Student", attrs: ["- studentId : String", "- yearLevel : int"], methods: ["+ enroll(subjectCode : String) : void"], focus: "attrs" },
         },
         {
           say: "The canteen app models the same student differently: only the load balance matters there.",
-          scene: { type: "box", name: "Student", attrs: ["- loadBalance : double"], methods: ["+ buy(price : double) : void"], focus: "attrs" },
+          scene: { type: "box", thing: { look: "card", tone: "green", title: "School wallet", values: { loadBalance: 500 }, units: { loadBalance: "peso" }, labels: { loadBalance: "Load" }, actions: { buy: { field: "loadBalance", by: -50 } } }, name: "Student", attrs: ["- loadBalance : double"], methods: ["+ buy(price : double) : void"], focus: "attrs" },
         },
         {
           say: "Abstraction: same real thing, a different class for each system.",
@@ -118,7 +118,7 @@ export const GO4_STORIES = {
         },
         {
           say: "Three lines are enough for this system. Select one to read it.",
-          scene: { type: "box", name: "Car", attrs: ["- plateNumber : String", "- timeIn : String"], methods: ["+ computeFee() : double"] },
+          scene: { type: "box", thing: { look: "paper", title: "Parking ticket", values: { plateNumber: "ABC 1234", timeIn: "8:00 AM" }, actions: { computeFee: { say: "Gives back ₱60" } } }, name: "Car", attrs: ["- plateNumber : String", "- timeIn : String"], methods: ["+ computeFee() : double"] },
         },
         {
           say: "A repair shop would keep the engine instead. The system decides what the class holds.",

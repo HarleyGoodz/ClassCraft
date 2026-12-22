@@ -7,9 +7,9 @@
  *               take the concepts in any order.
  *   - summary:  the one-line idea, shown on the card and when the check is passed.
  *   - The lesson itself is a short animated scenario, kept in go1Stories.js.
- *   - check:   the "Check yourself" activity: three standard sets, so a retry can use new words,
- *               and two harder sets (hardSets), offered after three sets in a row are right on
- *               the first check (see getGo1Progress).
+ *   - check:   the "Check yourself" activity: five standard sets, so each new try gets new words,
+ *               and two harder sets (hardSets), offered once three different sets were all right
+ *               on their first attempt (see getConceptProgress).
  *               sort:   label each highlighted word of a paragraph (or, with layout
  *                       "list", each line in a list).
  *               rename: fix the names of class boxes by typing.
@@ -26,6 +26,8 @@ export const GO1_ACTIVITY_KEY = "learn-basics";
 // One word to sort in a paragraph.
 // note: an optional line of context, shown next to the item in list layout.
 const w = (text, bin, why, hint, note) => ({ text, bin, why, hint, note });
+// A verb the app keeps a record of: it becomes a class, but a method is a fair answer too, so both count.
+const verbClass = (text, why, hint) => ({ ...w(text, "class", why, hint), also: ["method"] });
 
 // Hints used by many words.
 const HINT_CLASS = "Does the system need to keep many of these, each with its own details?";
@@ -167,21 +169,21 @@ const BASE_CONCEPTS = [
         {
           title: "School app",
           boxes: [
-            { given: "students", context: "One student enrolled in the school", accept: ["Student"], okWhy: "Singular and PascalCase: one Student, many objects.", why: "The class describes one of them, so make it singular and start with a capital." },
+            { given: "students", context: "One student enrolled in the school", accept: ["Student", "Learner", "Pupil"], okWhy: "Singular and PascalCase: one Student, many objects.", why: "The class describes one of them, so make it singular and start with a capital." },
             { given: "Course", context: "One course, like CS 101", accept: ["Course"], okWhy: "This one was already right: singular, PascalCase and specific.", why: "This name was already right. Put it back." },
-            { given: "teacher_record", context: "One teacher, with a name and a subject", accept: ["Teacher", "TeacherRecord"], okWhy: "PascalCase, no underscore.", why: "No underscores, and start with a capital. Who is it about?" },
-            { given: "Data", context: "A library member's name and card number", accept: ["LibraryMember", "Member", "Borrower"], okWhy: "Now it says exactly what it is.", why: "Too vague. Whose data is it? Name that kind of person." },
-            { given: "enrollStudent", context: "One sign-up of a student for a course, with its date", accept: ["Enrollment", "StudentEnrollment", "CourseEnrollment"], okWhy: "The app remembers each sign-up, so the sign-up itself is the class: Enrollment, not enroll.", why: "“Enroll” is still an action. A class names the thing the action leaves behind, the way pay → Payment and reserve → Reservation. What is one sign-up called?" },
+            { given: "teacher_record", context: "One teacher, with a name and a subject", accept: ["Teacher", "TeacherRecord", "Instructor", "Professor"], okWhy: "PascalCase, no underscore.", why: "No underscores, and start with a capital. Who is it about?" },
+            { given: "Data", context: "A library member's name and card number", accept: ["LibraryMember", "Member", "Borrower", "Patron", "Cardholder"], okWhy: "Now it says exactly what it is.", why: "Too vague. Whose data is it? Name that kind of person." },
+            { given: "enrollStudent", context: "One sign-up of a student for a course, with its date", accept: ["Enrollment", "Enrolment", "StudentEnrollment", "CourseEnrollment", "Signup", "Registration", "CourseRegistration"], okWhy: "The app remembers each sign-up, so the sign-up itself is the class: Enrollment, not enroll.", why: "“Enroll” is still an action. A class names the thing the action leaves behind, the way pay → Payment and reserve → Reservation. What is one sign-up called?" },
           ],
         },
         {
           title: "Hospital app",
           boxes: [
             { given: "patients", context: "One patient in the hospital", accept: ["Patient"], okWhy: "Singular and PascalCase.", why: "The class describes one patient: singular, capital first." },
-            { given: "medical record", context: "One patient's medical record", accept: ["MedicalRecord"], okWhy: "The words are joined and each one starts with a capital.", why: "No spaces in a class name. Join the words." },
-            { given: "Doctor", context: "One doctor, with a name and a specialty", accept: ["Doctor"], okWhy: "This one was already right.", why: "This name was already right. Put it back." },
+            { given: "medical record", context: "One patient's medical record", accept: ["MedicalRecord", "HealthRecord", "PatientRecord"], okWhy: "The words are joined and each one starts with a capital.", why: "No spaces in a class name. Join the words." },
+            { given: "Doctor", context: "One doctor, with a name and a specialty", accept: ["Doctor", "Physician"], okWhy: "This one was already right.", why: "This name was already right. Put it back." },
             { given: "Info", context: "A nurse's name and shift", accept: ["Nurse"], okWhy: "Now it says exactly who it describes.", why: "Too vague. Whose info is it?" },
-            { given: "bookAppointment", context: "One visit, with its date and time", accept: ["Appointment", "Booking"], okWhy: "The app remembers each visit, so the visit itself is the class: Appointment, not bookAppointment.", why: "“book” is an action. Drop the action and keep the thing that gets booked and remembered, with its date and time. What is it?" },
+            { given: "bookAppointment", context: "One visit, with its date and time", accept: ["Appointment", "Booking", "Visit", "Consultation"], okWhy: "The app remembers each visit, so the visit itself is the class: Appointment, not bookAppointment.", why: "“book” is an action. Drop the action and keep the thing that gets booked and remembered, with its date and time. What is it?" },
           ],
         },
       ],
@@ -207,7 +209,7 @@ const BASE_CONCEPTS = [
             ", ", w("year level", "attr", "Every student has one: - yearLevel : int.", HINT_ATTR),
             " and ", w("email", "attr", "Every student has one: - email : String.", HINT_ATTR),
             ". Each student belongs to a ", w("section", "not", "A section has its own adviser and room, so it is a separate class (Section), not one detail of a student.", HINT_ATTR),
-            ". Maria's year level is ", w("10", "not", "That's a value: what gets written in the yearLevel blank for one student.", HINT_ATTR),
+            ", and every section has its own adviser and room. Maria's year level is ", w("10", "not", "That's a value: what gets written in the yearLevel blank for one student.", HINT_ATTR),
             ". Students ", w("enroll", "not", "That's an action, so it becomes a method: + enroll().", HINT_ATTR),
             " every June.",
           ],
@@ -222,7 +224,7 @@ const BASE_CONCEPTS = [
             ", ", w("number of pages", "attr", "Every book has one: - pages : int.", HINT_ATTR),
             " and whether it is ", w("borrowed", "attr", "Yes or no for every book: - isBorrowed : boolean.", HINT_ATTR),
             ". ", w("Members", "not", "Members have their own names and card numbers, so Member is a separate class.", HINT_ATTR),
-            " can ", w("reserve", "not", "An action. It becomes a method (or, if the library must remember each one, a class of its own).", HINT_ATTR),
+            ", each with a name and a card number, can ", w("reserve", "not", "An action. It becomes a method (or, if the library must remember each one, a class of its own).", HINT_ATTR),
             " a book. ", w("Noli Me Tangere", "not", "That's one specific book's title: a value, not an attribute.", HINT_ATTR),
             " is the most popular.",
           ],
@@ -287,7 +289,7 @@ const BASE_CONCEPTS = [
           title: "Hotel",
           segments: [
             "A ", w("guest", "class", "The hotel keeps many guests, each with a name and contact number. Class: Guest.", HINT_FOUR),
-            " ", w("reserves", "class", "A verb, but the hotel must remember every reservation with its dates, room and guest. It becomes a class: Reservation.", "It's a verb, but does the hotel need to remember each time it happens, with details?"),
+            " ", verbClass("reserves", "A verb, but the hotel must remember every reservation with its dates, room and guest. It becomes a class: Reservation.", "It's a verb, but does the hotel need to remember each time it happens, with details?"),
             " a ", w("room", "class", "Many rooms, each with a number and a rate. Class: Room.", HINT_FOUR),
             " in the ", w("hotel app", "out", "That's the whole system you are building.", "It's a noun, but is it something the app keeps many of?"),
             ". Each reservation has a ", w("check-in date", "attr", "One detail of a reservation: an attribute.", "It's a noun, but is it a thing on its own or a detail of something?"),
@@ -304,49 +306,11 @@ const BASE_CONCEPTS = [
             " lends ", w("books", "class", "Many books, each with a title and author. Class: Book.", HINT_FOUR),
             " to ", w("members", "class", "Many members, each with a name and card number. Class: Member.", HINT_FOUR),
             ". Each book has a ", w("title", "attr", "One detail of a book: an attribute.", HINT_FOUR),
-            ". When a member ", w("borrows", "class", "A verb, but the library must remember each borrowing: which book, who, and when it's due. It becomes a class: Loan.", "It's a verb, but does the library need to remember each time, with details?"),
+            ". When a member ", verbClass("borrows", "A verb, but the library must remember each borrowing: which book, who, and when it's due. It becomes a class: Loan.", "It's a verb, but does the library need to remember each time, with details?"),
             " a book, the app records its ", w("due date", "attr", "One detail of a loan: an attribute.", HINT_FOUR),
             ". Members can ", w("renew", "method", "The app extends a loan: + renew().", HINT_FOUR),
             " online. Most members ", w("read", "out", "That happens at home. The app never sees it.", "It's a verb, but does the app ever do or record it?"),
             " at home.",
-          ],
-        },
-      ],
-    },
-  },
-
-  /* ======================================================================= */
-  {
-    id: "constructors",
-    title: "Constructors",
-    summary: "The special method that creates a new object.",
-    requires: ["attributes", "methods"],
-    check: {
-      type: "sort",
-      layout: "list",
-      prompt: "Sort the lines of the class box.",
-      bins: LINE_BINS,
-      sets: [
-        {
-          title: "Book",
-          segments: [
-            w("- title : String", "attr", "A name with a type and no parentheses: an attribute.", HINT_LINE),
-            w("+ Book(title : String, author : String)", "ctor", "Exactly the class name and no return type: the constructor.", HINT_LINE),
-            w("+ getTitle() : String", "method", "Parentheses and a return type: a regular method.", HINT_LINE),
-            w("- author : String", "attr", "A detail with a type: an attribute.", HINT_LINE),
-            w("+ createBook() : void", "method", "It makes you think of creating, but its name isn't Book and it has a return type. A regular method.", "Is its name exactly the class name? Does it have a return type?"),
-            w("+ borrow() : boolean", "method", "An action that gives back true or false: a method.", HINT_LINE),
-          ],
-        },
-        {
-          title: "Student",
-          segments: [
-            w("+ Student(name : String, id : String)", "ctor", "Exactly the class name and no return type: the constructor.", HINT_LINE),
-            w("- id : String", "attr", "A detail with a type: an attribute.", HINT_LINE),
-            w("+ promote() : void", "method", "An action the app runs later, any number of times: a method.", HINT_LINE),
-            w("+ student(name : String)", "method", "Lowercase student isn't the class name Student, so this is just a badly named method.", "Is the name exactly the class name, capital letter included?"),
-            w("+ Student()", "ctor", "Same name, no return type: a second constructor, with no inputs. A class can have more than one.", HINT_LINE),
-            w("- yearLevel : int", "attr", "A detail with a type: an attribute.", HINT_LINE),
           ],
         },
       ],
@@ -386,6 +350,44 @@ const BASE_CONCEPTS = [
             w("logTrip() : void", "~", "Package: shared only inside the fleet package.", HINT_VIS, "Used only by classes in the fleet package"),
             w("getPlate() : String", "+", "Public: the parking app reads it.", HINT_VIS, "The parking app reads it"),
             w("engineTemp : double", "-", "Private: only Vehicle itself reads it.", HINT_VIS, "Only Vehicle itself reads it"),
+          ],
+        },
+      ],
+    },
+  },
+
+  /* ======================================================================= */
+  {
+    id: "constructors",
+    title: "Constructors",
+    summary: "The special method that creates a new object.",
+    requires: ["attributes", "methods"],
+    check: {
+      type: "sort",
+      layout: "list",
+      prompt: "Sort the lines of the class box.",
+      bins: LINE_BINS,
+      sets: [
+        {
+          title: "Book",
+          segments: [
+            w("- title : String", "attr", "A name with a type and no parentheses: an attribute.", HINT_LINE),
+            w("+ Book(title : String, author : String)", "ctor", "Exactly the class name and no return type: the constructor.", HINT_LINE),
+            w("+ getTitle() : String", "method", "Parentheses and a return type: a regular method.", HINT_LINE),
+            w("- author : String", "attr", "A detail with a type: an attribute.", HINT_LINE),
+            w("+ createBook() : void", "method", "It makes you think of creating, but its name isn't Book and it has a return type. A regular method.", "Is its name exactly the class name? Does it have a return type?"),
+            w("+ borrow() : boolean", "method", "An action that gives back true or false: a method.", HINT_LINE),
+          ],
+        },
+        {
+          title: "Student",
+          segments: [
+            w("+ Student(name : String, id : String)", "ctor", "Exactly the class name and no return type: the constructor.", HINT_LINE),
+            w("- id : String", "attr", "A detail with a type: an attribute.", HINT_LINE),
+            w("+ promote() : void", "method", "An action the app runs later, any number of times: a method.", HINT_LINE),
+            w("+ student(name : String)", "method", "Lowercase student isn't the class name Student, so this is just a badly named method.", "Is the name exactly the class name, capital letter included?"),
+            w("+ Student()", "ctor", "Same name, no return type: a second constructor, with no inputs. A class can have more than one.", HINT_LINE),
+            w("- yearLevel : int", "attr", "A detail with a type: an attribute.", HINT_LINE),
           ],
         },
       ],
@@ -437,7 +439,7 @@ const BASE_CONCEPTS = [
 
 /*
  * MORE_SETS[conceptId]:
- *   sets: added to the concept's standard sets (three in all).
+ *   sets: added to the concept's standard sets (EXTRA_SETS below adds two more).
  *   hard: the harder sets. Same kind of check, with subtler traps: verbs that are classes,
  *         camelCase names, methods that are private, a class with only a few objects. Every
  *         harder set has distractors: items that look like they belong but don't (where the
@@ -486,8 +488,8 @@ const MORE_SETS = {
         boxes: [
           { given: "cakes", context: "One cake on the menu", accept: ["Cake"], okWhy: "Singular and PascalCase.", why: "The class describes one cake: singular, capital first." },
           { given: "OrderItem", context: "One line of an order: a product and a quantity", accept: ["OrderItem"], okWhy: "This one was already right: two words, each capitalised.", why: "This name was already right. Put it back." },
-          { given: "customer info", context: "One customer's name and phone number", accept: ["Customer"], okWhy: "Now it names the person, not the paperwork.", why: "No spaces, and \"info\" adds nothing. Who is it about?" },
-          { given: "delivery_rider", context: "One rider who delivers the orders", accept: ["DeliveryRider", "Rider"], okWhy: "PascalCase, no underscore.", why: "No underscores, and start each word with a capital." },
+          { given: "customer info", context: "One customer's name and phone number", accept: ["Customer", "Client"], okWhy: "Now it names the person, not the paperwork.", why: "No spaces, and \"info\" adds nothing. Who is it about?" },
+          { given: "delivery_rider", context: "One rider who delivers the orders", accept: ["DeliveryRider", "Rider", "Courier"], okWhy: "PascalCase, no underscore.", why: "No underscores, and start each word with a capital." },
           { given: "makeOrder", context: "One order: what was bought, when, by whom", accept: ["Order", "Purchase"], okWhy: "The app remembers each order, so the order itself is the class: Order, not makeOrder.", why: "“make” is an action. Drop it and keep the thing the app remembers each time: what is made?" },
         ],
       },
@@ -495,22 +497,26 @@ const MORE_SETS = {
     hard: [
       {
         title: "Airline app",
+        blank: true,
+        how: "Every box is empty. Name each class from what it describes.",
         boxes: [
-          { given: "Passengers", context: "One passenger on a flight", accept: ["Passenger"], okWhy: "Singular: the class describes one passenger.", why: "It has a capital, but look at the end of the word." },
-          { given: "Boardingpass", context: "One boarding pass: seat, gate, time", accept: ["BoardingPass"], okWhy: "Every word starts with a capital, including the second one.", why: "Two words are hiding in there. How does PascalCase show where the second starts?" },
-          { given: "Flight", context: "One flight, like PR 1845", accept: ["Flight"], okWhy: "This one was already right.", why: "This name was already right. Put it back." },
-          { given: "Book", context: "One booking of seats on a flight, with its date and price", accept: ["Booking", "Reservation"], okWhy: "Here \"book\" was the action. The thing the app remembers is the booking.", why: "Read the context: is this about a book, or about the act of booking?" },
-          { given: "BAGGAGE", context: "One checked bag, with its weight", accept: ["Bag", "Baggage", "CheckedBag", "Luggage"], okWhy: "PascalCase, not all capitals.", why: "All capitals is for constants. Class names are PascalCase." },
+          { given: "", context: "One passenger on a flight", accept: ["Passenger", "Traveler", "Traveller", "Flyer"], okWhy: "Singular and PascalCase: one passenger, many objects.", why: "Name the person this box describes." },
+          { given: "", context: "One boarding pass: seat, gate, time", accept: ["BoardingPass", "BoardingCard", "Pass"], okWhy: "Two words joined, each starting with a capital.", why: "Name the paper this box describes." },
+          { given: "", context: "One flight, like PR 1845", accept: ["Flight"], okWhy: "Short, singular and specific.", why: "Name the thing PR 1845 is one of." },
+          { given: "", context: "One booking of seats on a flight, with its date and price", accept: ["Booking", "Reservation"], okWhy: "It names the record the app keeps, not the act of booking.", why: "Name the record the app keeps, not the action." },
+          { given: "", context: "One checked bag, with its weight", accept: ["Bag", "Baggage", "Luggage", "Suitcase"], okWhy: "Singular and PascalCase.", why: "Name the thing that gets weighed." },
         ],
       },
       {
         title: "Streaming app",
+        blank: true,
+        how: "Every box is empty. Name each class from what it describes.",
         boxes: [
-          { given: "Episodes", context: "One episode of a series", accept: ["Episode"], okWhy: "Singular.", why: "Capitalised, but check the end of the word." },
-          { given: "userAccount", context: "One viewer's account and plan", accept: ["UserAccount", "Account", "User"], okWhy: "PascalCase: the first letter is a capital too.", why: "That's camelCase, used for attributes and methods. Class names start with a capital." },
-          { given: "Movie", context: "One movie in the catalogue", accept: ["Movie"], okWhy: "This one was already right.", why: "This name was already right. Put it back." },
-          { given: "Watch", context: "One record of who watched what, and when", accept: ["Viewing", "WatchRecord", "WatchHistory", "View"], okWhy: "Now it names the record the app keeps, not the action.", why: "\"Watch\" is the action. What thing does the app store each time someone watches?" },
-          { given: "Series_Season", context: "One season of a series", accept: ["Season", "SeriesSeason"], okWhy: "No underscore.", why: "PascalCase joins words without underscores." },
+          { given: "", context: "One episode of a series", accept: ["Episode"], okWhy: "Singular: the class describes one episode.", why: "Name one part of a series." },
+          { given: "", context: "One viewer's account and plan", accept: ["UserAccount", "Account", "User", "Viewer", "Subscriber", "Subscription", "Profile"], okWhy: "It names what the app keeps for each viewer.", why: "Name what the app keeps for each viewer." },
+          { given: "", context: "One movie in the catalogue", accept: ["Movie", "Film", "Title"], okWhy: "Singular and specific.", why: "Name the thing in the catalogue." },
+          { given: "", context: "One record of who watched what, and when", accept: ["Viewing", "WatchRecord", "WatchHistory", "View", "WatchEvent", "WatchEntry", "ViewingRecord", "ViewRecord", "WatchLog", "Playback"], okWhy: "It names the record the app keeps, not the action of watching.", why: "Name the record, not the action." },
+          { given: "", context: "One season of a series", accept: ["Season", "SeriesSeason"], okWhy: "Singular and PascalCase.", why: "Name one part of a series." },
         ],
       },
     ],
@@ -527,7 +533,7 @@ const MORE_SETS = {
           ", ", w("daily rate", "attr", "Every car has one: - dailyRate : double.", HINT_ATTR),
           " and whether it is ", w("available", "attr", "Yes or no for every car: - isAvailable : boolean.", HINT_ATTR),
           ". A ", w("customer", "not", "A customer has their own name and license, so Customer is a separate class.", HINT_ATTR),
-          " can ", w("rent", "not", "An action: it becomes a method, + rent(days : int).", HINT_ATTR),
+          ", with a name and a driver's license, can ", w("rent", "not", "An action: it becomes a method, + rent(days : int).", HINT_ATTR),
           " a car for a week. The Vios with plate ", w("ABC 1234", "not", "One car's plate number: a value, not an attribute.", HINT_ATTR),
           " is out today.",
         ],
@@ -545,7 +551,7 @@ const MORE_SETS = {
           " and its ", w("status", "attr", "Every order is in one state (preparing, on the way, delivered): - status : String.", HINT_ATTR),
           ". The ", w("rider", "not", "A rider has a name, phone and vehicle of their own: a separate class, Rider.", HINT_ATTR),
           " and the ", w("restaurant", "not", "Many restaurants, each with its own menu: a separate class.", HINT_ATTR),
-          " are linked to it. Customers can ", w("cancel", "not", "An action: a method, + cancel().", HINT_ATTR),
+          " are linked to it: each rider has a name, phone and vehicle, and each restaurant has its own menu. Customers can ", w("cancel", "not", "An action: a method, + cancel().", HINT_ATTR),
           " before it's accepted. Maria's order came to ", w("₱350", "not", "A value written into total.", HINT_ATTR),
           ".",
         ],
@@ -559,8 +565,8 @@ const MORE_SETS = {
           ", ", w("tax ID", "attr", "Every employee has one: - taxId : String.", HINT_ATTR),
           " and whether they work ", w("full-time", "attr", "Yes or no for every employee: - isFullTime : boolean.", HINT_ATTR),
           ". Each belongs to a ", w("department", "not", "A department has its own name and head: a separate class.", HINT_ATTR),
-          ". Every month the app makes a ", w("payslip", "not", "The app keeps each payslip with its own month and amounts: a class of its own, not one detail.", HINT_ATTR),
-          ". HR can ", w("promote", "not", "An action: a method, + promote().", HINT_ATTR),
+          ", and each department has its own name and head. Every month the app makes a ", w("payslip", "not", "The app keeps each payslip with its own month and amounts: a class of its own, not one detail.", HINT_ATTR),
+          ", with its own month and amounts. HR can ", w("promote", "not", "An action: a method, + promote().", HINT_ATTR),
           " anyone. Ana earns ", w("₱25,000", "not", "A value written into salary.", HINT_ATTR),
           ".",
         ],
@@ -625,7 +631,7 @@ const MORE_SETS = {
         title: "Clinic",
         segments: [
           "A ", w("patient", "class", "Many patients, each with a name and birthdate. Class: Patient.", HINT_FOUR),
-          " ", w("books", "class", "A verb, but the clinic must remember each booking: date, time, doctor. It becomes a class: Appointment.", "It's a verb, but does the clinic need to remember each time it happens, with details?"),
+          " ", verbClass("books", "A verb, but the clinic must remember each booking: date, time, doctor. It becomes a class: Appointment.", "It's a verb, but does the clinic need to remember each time it happens, with details?"),
           " a ", w("doctor", "class", "Many doctors, each with a name and specialty. Class: Doctor.", HINT_FOUR),
           " through the ", w("clinic app", "out", "The whole system you are building.", "It's a noun, but is it something the app keeps many of?"),
           ". Each appointment has a ", w("time slot", "attr", "One detail of an appointment: an attribute.", "It's a noun, but is it a thing on its own or a detail of something?"),
@@ -641,9 +647,9 @@ const MORE_SETS = {
         title: "Online shop",
         segments: [
           "A ", w("customer", "class", "Many customers, each with a name and address. Class: Customer.", HINT_FOUR),
-          " ", w("orders", "class", "Here a verb, but the shop remembers every order with its items and total. Class: Order.", "It's a verb here, but does the shop need to remember each time, with details?"),
+          " ", verbClass("orders", "Here a verb, but the shop remembers every order with its items and total. Class: Order.", "It's a verb here, but does the shop need to remember each time, with details?"),
           " shoes. Each order has a ", w("shipping address", "attr", "One detail of an order: an attribute.", HINT_FOUR),
-          ". The shop then ", w("ships", "class", "A verb, but each shipment is remembered with its courier, date and tracking number. Class: Shipment.", "It's a verb, but does the shop keep a record of each one, with its own details?"),
+          ". The shop then ", verbClass("ships", "A verb, but each shipment is remembered with its courier, date and tracking number. Class: Shipment.", "It's a verb, but does the shop keep a record of each one, with its own details?"),
           " the parcel with a ", w("tracking number", "attr", "One detail of a shipment: an attribute.", HINT_FOUR),
           ". Customers can ", w("track", "method", "The app looks up where a shipment is: + track() on Shipment.", HINT_FOUR),
           " it on the ", w("website", "out", "The website is the system itself.", "It's a noun, but is it something the app keeps many of?"),
@@ -655,9 +661,9 @@ const MORE_SETS = {
         title: "Gym",
         segments: [
           "Each ", w("member", "class", "Many members, each with a name and plan. Class: Member.", HINT_FOUR),
-          " ", w("pays", "class", "A verb, but every payment is kept with its amount, date and method. Class: Payment.", "It's a verb, but does the gym need to remember each one, with details?"),
+          " ", verbClass("pays", "A verb, but every payment is kept with its amount, date and method. Class: Payment.", "It's a verb, but does the gym need to remember each one, with details?"),
           " a ", w("monthly fee", "attr", "One detail of a membership plan: an attribute.", HINT_FOUR),
-          ". A ", w("trainer", "class", "Several trainers, each with a name and schedule. Class: Trainer.", HINT_FOUR),
+          ". The app keeps every payment with its date and method. A ", w("trainer", "class", "Several trainers, each with a name and schedule. Class: Trainer.", HINT_FOUR),
           " can ", w("assign", "method", "The app links a trainer to a member: + assignTrainer(t) on Member.", HINT_FOUR),
           " a workout plan. Members ", w("check in", "method", "The app records each visit: + checkIn() on Member.", HINT_FOUR),
           " with a QR code, use their ", w("locker number", "attr", "One detail of a member: an attribute.", HINT_FOUR),
@@ -783,7 +789,7 @@ const MORE_SETS = {
         title: "Few of a kind",
         bins: OBJECT_BINS_HARD,
         segments: [
-          w("Planet", "class", "Still a kind, even though only eight exist: each planet is made from it.", "Few of them doesn't mean it's one thing. Is it a kind?"),
+          w("Planet", "class", "Still a kind, even though only eight exist: each planet is made from it.", "How many exist doesn't decide it. Could you point at exactly one, with its own real values?"),
           w("Earth", "object", "One specific planet.", HINT_KIND),
           w("Day", "class", "A kind of thing: a calendar has many days.", HINT_KIND),
           w("December 25, 2026", "object", "One specific day.", HINT_KIND),
@@ -815,17 +821,252 @@ const MORE_SETS = {
   },
 };
 
+/*
+ * EXTRA_SETS[conceptId]: two more standard sets per concept. Each set gets one check, and the
+ * harder sets unlock after three different sets are right on the first try, so every concept
+ * needs a few spare sets. Added after the others, so saved set numbers keep pointing at the
+ * same sets.
+ */
+const EXTRA_SETS = {
+  class: [
+    {
+      title: "Food delivery",
+      segments: [
+        "The ", w("FoodGo app", "not", "That's the system itself, not something it keeps many of.", HINT_NOT_CLASS),
+        " lists every ", w("restaurant", "class", "Many restaurants, each with its own name, address and menu. Restaurant is a class.", HINT_CLASS),
+        " in the city. A ", w("customer", "class", "Many customers, each with a name, number and address. Customer is a class.", HINT_CLASS),
+        " places an ", w("order", "class", "The app must remember every order: what was ordered, by whom, and when. Order is a class.", HINT_CLASS),
+        ", and a ", w("rider", "class", "Many riders, each with a name and a motorbike plate. Rider is a class.", HINT_CLASS),
+        " delivers it. Each order has a ", w("delivery fee", "not", "One detail of an order: an attribute.", HINT_NOT_CLASS),
+        ". Tonight, ", w("Jollibee Colon", "not", "One specific restaurant: an object of Restaurant.", HINT_NOT_CLASS),
+        " sent ", w("two Chickenjoy meals", "not", "What was in one order: values, not a kind of thing the app keeps.", HINT_NOT_CLASS),
+        " to ", w("Ana", "not", "One specific customer: an object.", HINT_NOT_CLASS),
+        ".",
+      ],
+    },
+    {
+      title: "Basketball league",
+      segments: [
+        "The barangay ", w("league app", "not", "The whole system you are building.", HINT_NOT_CLASS),
+        " keeps every ", w("team", "class", "Many teams, each with a name and a coach. Team is a class.", HINT_CLASS),
+        " and every ", w("player", "class", "Many players, each with a name, jersey number and position. Player is a class.", HINT_CLASS),
+        ". Each player has a ", w("jersey number", "not", "One detail of a player: an attribute.", HINT_NOT_CLASS),
+        ". Teams play a ", w("game", "class", "The app remembers every game: which teams, the date and the score. Game is a class.", HINT_CLASS),
+        " every Saturday, and a ", w("referee", "class", "Several referees, each with a name and license. Referee is a class.", HINT_CLASS),
+        " runs it. Last week, the ", w("Mabolo Tigers", "not", "One specific team: an object of Team.", HINT_NOT_CLASS),
+        " won ", w("78 to 71", "not", "The score of one game: values written into its attributes.", HINT_NOT_CLASS),
+        ".",
+      ],
+    },
+  ],
+
+  "class-name": [
+    {
+      title: "Restaurant app",
+      boxes: [
+        { given: "menuitems", context: "One dish on the menu, with a name and price", accept: ["MenuItem", "Dish", "Meal", "FoodItem"], okWhy: "Singular, and each word starts with a capital.", why: "It describes one dish, and each word should start with a capital." },
+        { given: "Table", context: "One table, with a number and a seat count", accept: ["Table"], okWhy: "This one was already right: singular, PascalCase and specific.", why: "This name was already right. Put it back." },
+        { given: "Waiter_Info", context: "One waiter, with a name and a shift", accept: ["Waiter", "Server"], okWhy: "No underscore, and it names the person, not the info.", why: "No underscores, and “Info” is vague. Who is it about?" },
+        { given: "Stuff", context: "One ingredient in the kitchen, with its stock level", accept: ["Ingredient", "StockItem", "InventoryItem"], okWhy: "Now it says exactly what one of them is.", why: "Too vague. What kind of thing is one of these?" },
+        { given: "payBill", context: "One payment, with its amount and time", accept: ["Payment", "BillPayment"], okWhy: "The app remembers each payment, so the payment itself is the class.", why: "“pay” is an action. What is the thing the app remembers after it, with an amount and a time?" },
+      ],
+    },
+    {
+      title: "Bus company app",
+      boxes: [
+        { given: "buses", context: "One bus, with a plate number and seats", accept: ["Bus"], okWhy: "Singular and PascalCase.", why: "The class describes one bus: singular, capital first." },
+        { given: "Driver", context: "One driver, with a name and a license number", accept: ["Driver"], okWhy: "This one was already right.", why: "This name was already right. Put it back." },
+        { given: "bus route", context: "One route, like Cebu to Moalboal", accept: ["BusRoute", "Route"], okWhy: "The words are joined and each one starts with a capital.", why: "No spaces in a class name. Join the words." },
+        { given: "Object", context: "One passenger's ticket, with a seat and a date", accept: ["Ticket"], okWhy: "Now it says what it is.", why: "Too vague: every class makes objects. What is one of these?" },
+        { given: "bookSeat", context: "One seat booking, with its date and seat number", accept: ["Booking", "SeatBooking", "Reservation"], okWhy: "The app remembers each booking, so the booking is the class.", why: "“book” is an action. What does the app keep after it, with a date and a seat?" },
+      ],
+    },
+  ],
+
+  attributes: [
+    {
+      title: "Pet",
+      bins: attrBins("Pet"),
+      segments: [
+        "The clinic app stores each pet's ", w("name", "attr", "Every pet has one: - name : String.", HINT_ATTR),
+        ", ", w("species", "attr", "Every pet has one: - species : String.", HINT_ATTR),
+        ", ", w("birth date", "attr", "Every pet has one: - birthDate : String.", HINT_ATTR),
+        " and whether it is ", w("vaccinated", "attr", "Yes or no for every pet: - isVaccinated : boolean.", HINT_ATTR),
+        ". Each pet has an ", w("owner", "not", "An owner has a name and phone of their own, so Owner is a separate class.", HINT_ATTR),
+        ", with a name and a phone number of their own. Bantay weighs ", w("12.5", "not", "That's a value: what goes in the weight blank for one pet.", HINT_ATTR),
+        ". Vets ", w("examine", "not", "That's an action, so it becomes a method.", HINT_ATTR),
+        " the pets every visit.",
+      ],
+    },
+    {
+      title: "Phone",
+      bins: attrBins("Phone"),
+      segments: [
+        "A gadget shop lists each phone's ", w("brand", "attr", "Every phone has one: - brand : String.", HINT_ATTR),
+        ", ", w("model", "attr", "Every phone has one: - model : String.", HINT_ATTR),
+        ", ", w("price", "attr", "Every phone has one: - price : double.", HINT_ATTR),
+        " and ", w("storage size", "attr", "Every phone has one: - storageGb : int.", HINT_ATTR),
+        ". The ", w("shop", "not", "The shop is the system itself, not a detail of one phone.", HINT_ATTR),
+        " also keeps each ", w("supplier", "not", "A supplier has its own name and address, so Supplier is a separate class.", HINT_ATTR),
+        ", each with a name and an address. Customers ", w("compare", "not", "An action people do, not a detail of a phone.", HINT_ATTR),
+        " phones before buying. One phone costs ", w("₱12,999", "not", "A value written into the price blank of one phone.", HINT_ATTR),
+        ".",
+      ],
+    },
+  ],
+
+  methods: [
+    {
+      title: "ShoppingCart",
+      bins: methodBins("ShoppingCart"),
+      segments: [
+        "In the online shop, a shopper can ", w("add an item", "method", "The app puts an item in the cart: + addItem(item : Item) : void.", HINT_METHOD),
+        " to the cart, ", w("remove an item", "method", "The app takes an item out: + removeItem(item : Item) : void.", HINT_METHOD),
+        " and ", w("see the total", "method", "The app adds up the prices: + getTotal() : double.", HINT_METHOD),
+        ". The ", w("total", "not", "The amount itself is a value the cart works out or stores, not an action.", HINT_METHOD),
+        " updates each time. Shoppers ", w("scroll", "not", "Something the person does on the screen. The cart doesn't do it.", HINT_METHOD),
+        " through the shop and ", w("think", "not", "Real life only.", HINT_METHOD),
+        " before paying. At the end, the app can ", w("empty the cart", "method", "The app clears every item: + clear() : void.", HINT_METHOD),
+        ".",
+      ],
+    },
+    {
+      title: "Elevator",
+      bins: methodBins("Elevator"),
+      segments: [
+        "The building's system tells the elevator to ", w("move to a floor", "method", "The system sends it up or down: + moveTo(floor : int) : void.", HINT_METHOD),
+        ", ", w("open its doors", "method", "The system opens them: + openDoors() : void.", HINT_METHOD),
+        " and ", w("report its floor", "method", "The system asks for it: + getFloor() : int.", HINT_METHOD),
+        ". Each elevator has a ", w("maximum load", "not", "A detail the elevator stores: an attribute.", HINT_METHOD),
+        ". People ", w("chat", "not", "Real life. The system never sees it.", HINT_METHOD),
+        " inside and ", w("press buttons", "not", "The person does that. The system only receives the floor number.", HINT_METHOD),
+        ". If something goes wrong, the system can ", w("stop the elevator", "method", "The system halts it: + emergencyStop() : void.", HINT_METHOD),
+        ".",
+      ],
+    },
+  ],
+
+  "noun-vs-verb": [
+    {
+      title: "Bus terminal",
+      segments: [
+        "The ", w("terminal app", "out", "That's the whole system you are building.", "It's a noun, but is it something the app keeps many of?"),
+        " sells tickets for every ", w("trip", "class", "Many trips, each with a time, a bus and a route. Class: Trip.", HINT_FOUR),
+        ". A ", w("passenger", "class", "Many passengers, each with a name and contact number. Class: Passenger.", HINT_FOUR),
+        " ", verbClass("books", "A verb, but the app must remember every booking: who, which trip, which seat. It becomes a class: Booking.", "It's a verb, but does the app need to remember each time it happens, with details?"),
+        " a seat. Each booking has a ", w("seat number", "attr", "One detail of a booking: an attribute.", "It's a noun, but is it a thing on its own or a detail of something?"),
+        ". Passengers can ", w("cancel", "method", "The app cancels a booking: + cancel() on Booking.", HINT_FOUR),
+        " until an hour before. Passengers ", w("sleep", "out", "Real life only. The app never deals with it.", "It's a verb, but does the app ever do or record it?"),
+        " on the bus. Each trip has a ", w("departure time", "attr", "One detail of a trip: an attribute.", HINT_FOUR),
+        ".",
+      ],
+    },
+    {
+      title: "Cinema",
+      segments: [
+        "The cinema app shows every ", w("movie", "class", "Many movies, each with a title and running time. Class: Movie.", HINT_FOUR),
+        " and its ", w("screenings", "class", "Many screenings, each with a time and a cinema hall. Class: Screening.", HINT_FOUR),
+        ". When a moviegoer ", verbClass("buys a ticket", "An action, but the app remembers each ticket: which screening, which seat, how much. It becomes a class: Ticket.", "It's an action, but does the app need to remember each one, with details?"),
+        ", the app saves its seat, its screening and its ", w("price", "attr", "One detail of each ticket: an attribute.", HINT_FOUR),
+        ". The app can ", w("refund", "method", "The app gives the money back for a ticket: + refund().", HINT_FOUR),
+        " a ticket. Moviegoers ", w("eat popcorn", "out", "Real life. The app never records it.", "It's a verb, but does the app ever do or record it?"),
+        " during the ", w("movie's running time", "attr", "One detail of a movie: an attribute.", "It's a noun, but is it a thing on its own or a detail of something?"),
+        ".",
+      ],
+    },
+  ],
+
+  constructors: [
+    {
+      title: "Pet",
+      segments: [
+        w("- species : String", "attr", "A name with a type and no parentheses: an attribute.", HINT_LINE),
+        w("+ Pet(name : String, species : String)", "ctor", "Exactly the class name and no return type: the constructor.", HINT_LINE),
+        w("+ vaccinate() : void", "method", "An action with a return type: a method.", HINT_LINE),
+        w("+ newPet() : Pet", "method", "It sounds like it creates a pet, but its name isn't Pet and it has a return type. A regular method.", "Is its name exactly the class name? Does it have a return type?"),
+        w("- birthDate : String", "attr", "A detail with a type: an attribute.", HINT_LINE),
+        w("+ getAge() : int", "method", "Parentheses and a return type: a regular method.", HINT_LINE),
+      ],
+    },
+    {
+      title: "Product",
+      segments: [
+        w("+ Product()", "ctor", "Same name as the class, no return type: a constructor with no inputs.", HINT_LINE),
+        w("- price : double", "attr", "A detail with a type: an attribute.", HINT_LINE),
+        w("+ Product(name : String, price : double)", "ctor", "Same name, no return type: a second constructor, this one with inputs.", HINT_LINE),
+        w("+ setPrice(price : double) : void", "method", "An action that gives nothing back: a method.", HINT_LINE),
+        w("+ product(name : String)", "method", "Lowercase product isn't the class name Product, so this is just a badly named method.", "Is the name exactly the class name, capital letter included?"),
+        w("- stock : int", "attr", "A detail with a type: an attribute.", HINT_LINE),
+      ],
+    },
+  ],
+
+  visibility: [
+    {
+      title: "Product",
+      segments: [
+        w("price : double", "-", "Private: it changes only through setPrice(), which checks the amount.", HINT_VIS, "Changes only through setPrice()"),
+        w("getPrice() : double", "+", "Public: the shop page, another class, shows it.", HINT_VIS, "The shop page shows it"),
+        w("costPrice : double", "-", "Private: no other class may see what the shop paid.", HINT_VIS, "No other class may see it"),
+        w("category : String", "#", "Protected: the subclasses Food and Gadget use it directly.", HINT_VIS, "Subclasses Food and Gadget use it directly"),
+        w("updateStock(count : int) : void", "~", "Package: only the inventory classes call it.", HINT_VIS, "Called only by classes in the inventory package"),
+        w("addToCart() : void", "+", "Public: the cart screen calls it.", HINT_VIS, "The cart screen calls it"),
+      ],
+    },
+    {
+      title: "Patient",
+      segments: [
+        w("diagnosis : String", "-", "Private: only Patient itself may handle it.", HINT_VIS, "Only Patient itself handles it"),
+        w("getName() : String", "+", "Public: the front desk screen shows it.", HINT_VIS, "The front desk screen shows it"),
+        w("birthDate : String", "#", "Protected: the subclass ChildPatient uses it to work out the age group.", HINT_VIS, "Subclass ChildPatient uses it directly"),
+        w("bookVisit(date : String) : void", "+", "Public: the patient's mobile app calls it.", HINT_VIS, "The patient app calls it"),
+        w("billCode : String", "~", "Package: shared only by the billing classes.", HINT_VIS, "Used only by classes in the billing package"),
+        w("insuranceNo : String", "-", "Private: no other class may read it directly.", HINT_VIS, "No other class may read it"),
+      ],
+    },
+  ],
+
+  object: [
+    {
+      title: "Set D",
+      segments: [
+        w("Phone", "class", "A kind of thing: a shop sells many phones.", HINT_KIND),
+        w("the black phone with serial X91-220", "object", "One specific phone you could point at.", HINT_KIND),
+        w("Restaurant", "class", "A kind of thing: the app lists many restaurants.", HINT_KIND),
+        w("Lechon House on Mango Avenue", "object", "One specific restaurant.", HINT_KIND),
+        w("Room 204, ₱2,500 a night", "object", "One specific room, with its own values.", HINT_KIND),
+        w("Room", "class", "A kind of thing: a hotel has many rooms.", HINT_KIND),
+        w("Patient", "class", "A kind of thing: a hospital has many patients.", HINT_KIND),
+        w("Mr. Reyes, admitted Monday", "object", "One specific patient.", HINT_KIND),
+      ],
+    },
+    {
+      title: "Set E",
+      segments: [
+        w("Flight PR 1845 to Manila at 6 PM", "object", "One specific flight, with its own number and time.", HINT_KIND),
+        w("Flight", "class", "A kind of thing: an airline runs many flights.", HINT_KIND),
+        w("Pet", "class", "A kind of thing: the clinic sees many pets.", HINT_KIND),
+        w("Mingming, a 3-year-old cat", "object", "One specific pet.", HINT_KIND),
+        w("Order", "class", "A kind of thing: a shop takes many orders.", HINT_KIND),
+        w("order #1042 for two burgers", "object", "One specific order, with real values.", HINT_KIND),
+        w("Team", "class", "A kind of thing: the league has many teams.", HINT_KIND),
+        w("the Mabolo Tigers, coached by Sir Lim", "object", "One specific team.", HINT_KIND),
+      ],
+    },
+  ],
+};
+
 export const GO1_CONCEPTS = BASE_CONCEPTS.map((concept) => ({
   ...concept,
   check: {
     ...concept.check,
-    sets: [...concept.check.sets, ...(MORE_SETS[concept.id]?.sets ?? [])],
+    sets: [...concept.check.sets, ...(MORE_SETS[concept.id]?.sets ?? []), ...(EXTRA_SETS[concept.id] ?? [])],
     hardSets: MORE_SETS[concept.id]?.hard ?? [],
   },
 }));
 
 // Shared helpers (also used by Class Construction), re-exported for the GO1 files.
-export { checkItems, setBins, HARD_UNLOCK_STREAK } from "./conceptProgress.js";
+export { checkItems, setBins, HARD_UNLOCK_SETS } from "./conceptProgress.js";
 
 export const getGo1Progress = (attempts) => getConceptProgress(attempts, GO1_ACTIVITY_KEY, GO1_CONCEPTS);
 export const getGo1Summary = (progress) => getConceptSummary(progress, GO1_CONCEPTS);

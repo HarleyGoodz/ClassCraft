@@ -17,6 +17,8 @@
  *   gradedState(i): "right" | "wrong" | null; locked(i): can't move any more;
  *   onPlace(i, bin | undefined); onInspect(i): a graded line was selected (show why).
  *   noun: what one item is called in the tips ("bins" layout), e.g. "member" or "fact".
+ *   signBins, signs, onSign(i, sign): in "box", a line in one of signBins (attributes, methods)
+ *     gets a sign button in front of it: the learner sets its visibility, ? then + - # in turn.
  */
 import { useRef, useState } from "react";
 import { dropAt, swallowNextClick, trackDrag } from "./dragDrop";
@@ -40,9 +42,13 @@ const SignGlyph = ({ sign }) => (
   </svg>
 );
 
+// The visibility a line can be given in the class box: one button each, in front of the line.
+const VIS_ORDER = ["+", "-", "#"];
+const VIS_WORD = { "+": "public", "-": "private", "#": "protected" };
+
 const signOf = (bin) => (bin && bin.id.length === 1 && bin.label.startsWith(`${bin.id} `) ? bin.id : null);
 
-export default function BuildBoard({ items, answers, bins, gradedState, locked, disabled, onPlace, onInspect, inspected, layout = "box", noun = "member" }) {
+export default function BuildBoard({ items, answers, bins, gradedState, locked, disabled, onPlace, onInspect, inspected, layout = "box", noun = "member", signBins = [], signs = {}, onSign }) {
   const [picked, setPicked] = useState(null); // the line chosen to place by selecting
   const [drag, setDrag] = useState(null); // { i, x, y, dx, dy, width }
   const [over, setOver] = useState(null); // the drop place under the pointer
@@ -152,6 +158,34 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
     );
   }
 
+  // A line in the attributes or methods: the three visibility buttons, then the line.
+  function signed(i) {
+    const sign = signs[i];
+    const off = locked(i) || disabled;
+    return (
+      <div key={i} className="go1-dsigned">
+        <div className={`go1-dsign-pick ${sign ? "is-set" : "is-unset"}`} role="radiogroup" aria-label={`Visibility of ${items[i].text}`}>
+          {VIS_ORDER.map((s) => (
+            <button
+              key={s}
+              type="button"
+              role="radio"
+              aria-checked={sign === s}
+              className={`go1-dsign is-${VIS_WORD[s]} ${sign === s ? "is-on" : ""}`}
+              onClick={() => !off && onSign?.(i, s)}
+              disabled={off}
+              title={`${s} ${VIS_WORD[s]}`}
+              aria-label={VIS_WORD[s]}
+            >
+              <SignGlyph sign={s} />
+            </button>
+          ))}
+        </div>
+        {chip(i)}
+      </div>
+    );
+  }
+
   // One class box of the family diagram: its name, then the members dropped into it.
   const familyBox = (bin, role) => bin && (
     <div {...zone(bin.id, `go1-fam-box tone-${bin.tone}`)} aria-label={`${bin.cls ?? bin.label} (${role}): drop here`}>
@@ -170,7 +204,7 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
     : asFamily
       ? `Drag each ${noun} into the class that has it. If both subclasses have it, it goes up to the parent, once.`
       : asBox
-      ? `Drag each line into the class box${sideBins[0] ? `, or onto “${sideBins[0].label}”` : ""}. Or select a line, then where it goes.`
+      ? <>Drag each line into the class box{sideBins[0] ? `, or onto “${sideBins[0].label}”` : ""}. Or select a line, then where it goes.{signBins.length > 0 && <> Then pick <strong>+</strong>, <strong>-</strong> or <strong>#</strong> in front of each attribute and method to give it its visibility.</>}</>
       : `Drag each ${noun} onto its label. Or select a ${noun}, then its label.`;
 
   return (
@@ -209,7 +243,7 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
             <div className="go1-dbox">
               {boxBins.map((bin) => (
                 <div key={bin.id} {...zone(bin.id, `go1-dzone go1-dzone--${bin.id} tone-${bin.tone}`)} aria-label={`${bin.label}: drop here`}>
-                  {inBin(bin.id).length ? inBin(bin.id).map(chip) : <span className="go1-dzone-empty">{EMPTY_TEXT[bin.id]}</span>}
+                  {inBin(bin.id).length ? inBin(bin.id).map(signBins.includes(bin.id) ? signed : chip) : <span className="go1-dzone-empty">{EMPTY_TEXT[bin.id]}</span>}
                 </div>
               ))}
             </div>

@@ -4,7 +4,7 @@
  * class diagram: the association line, multiplicity at each end, inheritance, aggregation and
  * composition, and finally connecting several classes from a story.
  * What it does: exports GO3_CONCEPTS in a suggested order, in the same shape as GO1/GO2
- * (requires, summary, check with three standard sets and two harder ones). Every check is a
+ * (requires, summary, check with five standard sets and two harder ones). Every check is a
  * "link" check (see linkCheck.js and ConceptCheck.jsx): for each pair of classes the learner
  * picks the line, puts its diamond or triangle at the right end, and, when check.mult is set,
  * writes the multiplicity at both ends. A live diagram draws the answers as they go.
@@ -28,7 +28,7 @@ const ALL_TYPES = ["association", "aggregation", "composition", "inheritance", "
 const withNone = (types) => [...types, "none"];
 const CAREFUL = "Careful: not every pair is connected.";
 
-export const GO3_CONCEPTS = [
+const BASE_CONCEPTS = [
   /* ======================================================================= */
   {
     id: "association",
@@ -45,7 +45,7 @@ export const GO3_CONCEPTS = [
       sets: [
         {
           title: "Enrollment",
-          story: "Students enroll in courses. A teacher teaches each course. The school also has a parking lot.",
+          story: "A school app keeps students, teachers and courses. Each student enrolls in the courses they want, and the app lists every course a student is in. A teacher teaches each course and posts its grades. The school also has a parking lot, but the app only shows it on the campus map and never links it to a student or a teacher.",
           w: 520, h: 210,
           classes: [C("Student", 90, 45), C("Course", 300, 45), C("Teacher", 300, 165), C("ParkingLot", 90, 165)],
           pairs: [
@@ -57,7 +57,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "Clinic",
-          story: "Patients book appointments. Each appointment is with a doctor. The cafeteria sells meals to visitors.",
+          story: "A clinic app lets patients book appointments, and each patient can see the appointments they booked. Each appointment is with a doctor, who opens it to see who is coming. The cafeteria sells meals to visitors, and the app keeps which visitor bought which meal. Doctors bring their own lunch: the app never records a doctor buying a meal.",
           w: 520, h: 210,
           classes: [C("Patient", 80, 45), C("Appointment", 270, 45), C("Doctor", 450, 45), C("Visitor", 160, 165), C("Meal", 400, 165)],
           pairs: [
@@ -69,7 +69,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "Ride app",
-          story: "Riders request trips. A driver accepts each trip and drives a car. The app is listed in an app store.",
+          story: "In a ride app, riders request trips, and each trip remembers the rider who asked for it. A driver accepts each trip and sees its pickup point. Every driver drives a registered car, and the app keeps which car each driver uses. The app itself is listed in an app store, but a car has nothing to do with the store.",
           w: 520, h: 210,
           classes: [C("Rider", 80, 45), C("Trip", 260, 45), C("Driver", 440, 45), C("Car", 440, 165), C("AppStore", 160, 165)],
           pairs: [
@@ -83,7 +83,7 @@ export const GO3_CONCEPTS = [
       hardSets: [
         {
           title: "Library",
-          story: "Members take out loans. Each loan is for one book. A librarian approves every loan. Books sit on shelves. Staff bikes are parked outside.",
+          story: "A library app lets members take out loans, and each loan shows the member who borrowed. Each loan is for one book, and the book shows whether it is on loan. A librarian approves every loan before it starts. Every book sits on a shelf, and the app tells you which shelf to find it on. Staff bikes are parked outside, and the app never links a bike to a member.",
           w: 540, h: 210,
           classes: [C("Member", 80, 45), C("Loan", 270, 45), C("Librarian", 460, 45), C("Book", 270, 165), C("Shelf", 460, 165), C("Bike", 80, 165)],
           pairs: [
@@ -96,7 +96,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "Concert",
-          story: "Fans buy tickets. Each ticket is for one concert. A band plays at the concert. A guard watches the parking area.",
+          story: "A concert app lets fans buy tickets, and each fan can see the tickets they bought. Each ticket is for one concert and shows its date and venue. A band plays at each concert, and the concert page shows the band. A guard watches the parking area; the app records the guard's shifts, but never links a guard to a ticket or a concert.",
           w: 540, h: 210,
           classes: [C("Fan", 80, 45), C("Ticket", 270, 45), C("Concert", 460, 45), C("Band", 460, 165), C("Guard", 80, 165)],
           pairs: [
@@ -129,6 +129,7 @@ export const GO3_CONCEPTS = [
       sets: [
         {
           title: "Person",
+          story: "A government app keeps people, their passports, their phones and the countries that issue passports. A person has at most one passport. Each passport belongs to exactly one person. A person owns any number of phones, even none. Each phone has one owner. Each passport is issued by one country. A country issues any number of passports.",
           w: 520, h: 210,
           classes: [C("Person", 90, 45), C("Passport", 380, 45), C("Phone", 90, 165), C("Country", 380, 165)],
           pairs: [
@@ -139,6 +140,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "Shop",
+          story: "An online shop keeps customers, their orders, the products in them and the payments for them. A customer places any number of orders. Each order belongs to one customer. An order has at least one product. A product can be in any number of orders. An order is paid at most once (maybe not yet). Each payment is for one order.",
           w: 520, h: 210,
           classes: [C("Customer", 90, 45), C("Order", 300, 45), C("Product", 300, 165), C("Payment", 460, 165)],
           pairs: [
@@ -149,6 +151,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "League",
+          story: "A sports league app keeps leagues, teams, players and coaches. A team plays in one league. A league has any number of teams. A team has 11 to 23 players. A player is on at most one team. A team has 1 to 3 coaches. Each coach coaches exactly one team.",
           w: 520, h: 210,
           classes: [C("League", 90, 45), C("Team", 300, 45), C("Player", 300, 165), C("Coach", 470, 165)],
           pairs: [
@@ -161,6 +164,7 @@ export const GO3_CONCEPTS = [
       hardSets: [
         {
           title: "Classroom",
+          story: "A school app keeps teachers, sections, students, lockers and the canteen. Each section has exactly one adviser. A teacher advises 1 to 5 sections. A section has 20 to 40 students. Every student is in exactly one section. A student may have a locker, at most one. A locker may be unassigned. Teachers sometimes eat at the canteen, but the school app never records it. Careful: not every pair is connected.",
           story: CAREFUL,
           types: ["association", "none"],
           fixedType: null,
@@ -175,6 +179,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "Hospital",
+          story: "A hospital app keeps doctors, patients, wards, beds and the cafeteria. A patient sees at least one doctor. A doctor can have any number of patients. A patient is in at most one bed. A bed holds at most one patient. Every bed is in exactly one ward. A ward has at least one bed. Visitors buy food at the cafeteria. The hospital system never links it to a patient. Careful: not every pair is connected.",
           story: CAREFUL,
           types: ["association", "none"],
           fixedType: null,
@@ -208,6 +213,7 @@ export const GO3_CONCEPTS = [
       sets: [
         {
           title: "Animals",
+          story: "A pet app keeps animals. Every animal has a name and an age. Dogs and cats are animals too, so they have a name and an age, plus their own extras: a dog can fetch, and a cat can climb. An owner walks their dog every day. A vet treats any animal that comes in.",
           w: 540, h: 210,
           classes: [C("Owner", 75, 45), C("Animal", 270, 45), C("Vet", 465, 45), C("Dog", 170, 165), C("Cat", 370, 165)],
           pairs: [
@@ -219,6 +225,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "School people",
+          story: "A school app keeps people. Every person has a name and a birthday. Every student is a person, and so is every teacher: a student also has a year level, and a teacher also has a subject. Students take courses, and teachers teach them.",
           w: 540, h: 210,
           classes: [C("Person", 270, 45), C("Student", 90, 165), C("Course", 270, 165), C("Teacher", 450, 165)],
           pairs: [
@@ -230,6 +237,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "Vehicles",
+          story: "A delivery app keeps vehicles. Every vehicle has a plate number and can move. Cars and trucks are vehicles too: a car also has a number of seats, and a truck also has a load limit. A driver drives a vehicle each day, and each truck carries cargo.",
           w: 540, h: 210,
           classes: [C("Vehicle", 270, 45), C("Driver", 460, 45), C("Car", 80, 165), C("Truck", 270, 165), C("Cargo", 460, 165)],
           pairs: [
@@ -257,7 +265,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "Shapes",
-          story: "Circles and rectangles are shapes, and a square is a special rectangle. The canvas draws circles.",
+          story: "A drawing app keeps shapes. Every shape has a colour and an area. Circles and rectangles are shapes, and a square is a special rectangle whose sides are all equal. The canvas draws circles.",
           types: withNone(["association", "inheritance"]),
           w: 540, h: 290,
           classes: [C("Shape", 270, 45), C("Circle", 110, 145), C("Rectangle", 430, 145), C("Square", 430, 245), C("Canvas", 110, 245)],
@@ -290,6 +298,7 @@ export const GO3_CONCEPTS = [
       sets: [
         {
           title: "Orders and playlists",
+          story: "A shop app keeps orders. A customer places orders. Each order is made of order items: delete the order and its items are deleted with it. A music app keeps playlists of songs: delete a playlist and its songs stay in the music library.",
           w: 560, h: 210,
           classes: [C("Customer", 80, 45), C("Order", 270, 45), C("OrderItem", 270, 165), C("Playlist", 470, 45), C("Song", 470, 165)],
           pairs: [
@@ -300,6 +309,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "Building",
+          story: "A property app keeps buildings. A building is made of rooms: demolish the building and its rooms are gone too. Each room holds furniture, which can be moved to another room if the room is cleared. Tenants rent rooms.",
           w: 560, h: 210,
           classes: [C("Building", 270, 45), C("Tenant", 80, 165), C("Room", 270, 165), C("Furniture", 470, 165)],
           pairs: [
@@ -310,6 +320,7 @@ export const GO3_CONCEPTS = [
         },
         {
           title: "University",
+          story: "A university app keeps departments. Each department is part of the university, and if the university closes, its departments close with it. A department has teachers, who move to another department if theirs closes. Teachers teach courses.",
           w: 560, h: 210,
           classes: [C("Department", 90, 45), C("University", 330, 45), C("Teacher", 90, 165), C("Course", 330, 165)],
           pairs: [
@@ -372,7 +383,7 @@ export const GO3_CONCEPTS = [
           title: "Online shop",
           story: "A customer places any number of orders; each order belongs to one customer. An order is made of one or more order items, which are deleted with the order. Each order item is for one product; a product can appear in any number of order items. A digital product is a kind of product.",
           w: 560, h: 300,
-          classes: [C("Customer", 80, 45), C("Order", 270, 45), C("OrderItem", 270, 165), C("Product", 470, 165), C("DigitalProduct", 470, 265)],
+          classes: [C("Customer", 70, 45), C("Order", 300, 45), C("OrderItem", 300, 165), C("Product", 490, 165), C("DigitalProduct", 490, 265)],
           pairs: [
             L("Customer", "Order", "association", { mult: ["1", "*"], why: "Customers place orders: 1 customer, any number of orders." }),
             L("Order", "OrderItem", "composition", { end: "a", mult: ["1", "1..*"], why: "Items are deleted with their order: filled diamond at Order." }),
@@ -439,3 +450,149 @@ export const GO3_CONCEPTS = [
     },
   },
 ];
+
+/*
+ * EXTRA_SETS[conceptId]: two more standard sets per concept. Each set gets one check, and the
+ * harder sets unlock after three different sets are right on the first try, so every concept
+ * needs a few spare sets. Added after the others, so saved set numbers keep pointing at the
+ * same sets.
+ */
+const EXTRA_SETS = {
+  association: [
+    {
+      title: "Restaurant",
+      story: "In a restaurant app, customers place orders, and each order shows the customer who placed it. A waiter takes each order to the kitchen and later brings its bill. The chef cooks each order and marks it as ready. A janitor cleans the restroom, but never handles an order or serves a customer.",
+      w: 520, h: 210,
+      classes: [C("Customer", 80, 45), C("Order", 270, 45), C("Waiter", 460, 45), C("Chef", 270, 165), C("Janitor", 80, 165)],
+      pairs: [
+        L("Customer", "Order", "association", { why: "\"Customers place orders\" links them." }),
+        L("Waiter", "Order", "association", { why: "\"A waiter takes each order\" links them." }),
+        L("Chef", "Order", "association", { why: "The chef cooks each order." }),
+        L("Customer", "Janitor", "none", { why: "The janitor cleans the restroom. No sentence links the janitor to customers." }),
+      ],
+    },
+    {
+      title: "Gym",
+      story: "A gym app lets members sign up for fitness classes, and each class keeps its list of members. A trainer leads each class and checks who came. Each member is given a locker, and the app shows which member uses which locker. The gym also has a vending machine; the app only tracks its stock, and a trainer never uses it in the app.",
+      w: 520, h: 210,
+      classes: [C("Member", 80, 45), C("FitnessClass", 270, 45), C("Trainer", 460, 45), C("Locker", 80, 165), C("VendingMachine", 330, 165)],
+      pairs: [
+        L("Member", "FitnessClass", "association", { why: "Members sign up for classes." }),
+        L("Trainer", "FitnessClass", "association", { why: "A trainer leads each class." }),
+        L("Member", "Locker", "association", { why: "Members use lockers." }),
+        L("Trainer", "VendingMachine", "none", { why: "The vending machine is mentioned, but never with a trainer." }),
+      ],
+    },
+  ],
+
+  multiplicity: [
+    {
+      title: "School bus",
+      story: "A school bus app keeps drivers, buses, students and the routes the buses follow. A bus has exactly one driver. A driver drives at most one bus. A bus carries 10 to 40 students. A student rides at most one bus. Each bus follows one route. A route can have any number of buses.",
+      w: 520, h: 210,
+      classes: [C("Driver", 90, 45), C("Bus", 300, 45), C("Student", 300, 165), C("Route", 470, 165)],
+      pairs: [
+        L("Driver", "Bus", "association", { mult: ["1", "0..1"], note: "A bus has exactly one driver. A driver drives at most one bus." }),
+        L("Bus", "Student", "association", { mult: ["0..1", "10..40"], note: "A bus carries 10 to 40 students. A student rides at most one bus." }),
+        L("Bus", "Route", "association", { mult: ["*", "1"], note: "Each bus follows one route. A route can have any number of buses." }),
+      ],
+    },
+    {
+      title: "Restaurant",
+      story: "A restaurant booking app keeps the restaurant, its tables, the reservations and the customers who make them. A restaurant has at least one table. Each table is in exactly one restaurant. A table can have any number of reservations. Each reservation is for exactly one table. Each reservation is made by one customer. A customer can make any number of reservations.",
+      w: 520, h: 210,
+      classes: [C("Restaurant", 90, 45), C("Table", 280, 45), C("Reservation", 280, 165), C("Customer", 475, 165)],
+      pairs: [
+        L("Restaurant", "Table", "association", { mult: ["1", "1..*"], note: "A restaurant has at least one table. Each table is in exactly one restaurant." }),
+        L("Table", "Reservation", "association", { mult: ["1", "*"], note: "A table can have any number of reservations. Each reservation is for exactly one table." }),
+        L("Reservation", "Customer", "association", { mult: ["*", "1"], note: "Each reservation is made by one customer. A customer can make any number of reservations." }),
+      ],
+    },
+  ],
+
+  inheritance: [
+    {
+      title: "Payments",
+      story: "A shop app keeps payments. Every payment has an amount and a date. Cash payments and card payments are payments too: a cash payment also records the change given, and a card payment also records the card number. A customer makes payments, and each card payment prints a receipt.",
+      w: 540, h: 210,
+      classes: [C("Payment", 270, 45), C("Customer", 460, 45), C("CashPayment", 80, 165), C("CardPayment", 270, 165), C("Receipt", 460, 165)],
+      pairs: [
+        L("CashPayment", "Payment", "inheritance", { end: "b", why: "A cash payment is a payment." }),
+        L("Payment", "CardPayment", "inheritance", { end: "a", why: "A card payment is a payment, so the triangle sits at Payment." }),
+        L("Customer", "Payment", "association", { why: "A customer makes payments. A customer isn't a payment." }),
+        L("CardPayment", "Receipt", "association", { why: "A card payment prints a receipt. A receipt isn't a kind of payment." }),
+      ],
+    },
+    {
+      title: "Birds",
+      story: "A zoo app keeps birds. Every bird has a name and a wingspan. Sparrows and penguins are birds too: a sparrow can also fly, and a penguin can also swim. A zookeeper feeds the birds, and each penguin eats fish.",
+      w: 540, h: 210,
+      classes: [C("Bird", 270, 45), C("Zookeeper", 460, 45), C("Sparrow", 80, 165), C("Penguin", 270, 165), C("Fish", 460, 165)],
+      pairs: [
+        L("Sparrow", "Bird", "inheritance", { end: "b", why: "A sparrow is a bird." }),
+        L("Bird", "Penguin", "inheritance", { end: "a", why: "A penguin is a bird, even though it can't fly. The triangle sits at Bird." }),
+        L("Zookeeper", "Bird", "association", { why: "A zookeeper feeds birds. A zookeeper isn't a bird." }),
+        L("Penguin", "Fish", "association", { why: "A penguin eats fish. A fish isn't a kind of penguin." }),
+      ],
+    },
+  ],
+
+  "whole-part": [
+    {
+      title: "Company",
+      story: "Close the company and its departments are gone. Close a department and its employees move to another one. Clients hire the company.",
+      w: 560, h: 210,
+      classes: [C("Client", 80, 45), C("Company", 280, 45), C("Department", 280, 165), C("Employee", 480, 165)],
+      pairs: [
+        L("Company", "Department", "composition", { end: "a", why: "The departments are deleted with the company: filled diamond at Company." }),
+        L("Employee", "Department", "aggregation", { end: "b", why: "Employees move on when a department closes. Hollow diamond at Department." }),
+        L("Client", "Company", "association", { why: "A client hires the company. Neither is part of the other." }),
+      ],
+    },
+    {
+      title: "Garage",
+      story: "When a car is scrapped, its wheels can go on another car. Delete an invoice and its lines go with it. A mechanic repairs cars.",
+      w: 560, h: 210,
+      classes: [C("Mechanic", 80, 45), C("Car", 280, 45), C("Wheel", 480, 45), C("Invoice", 80, 165), C("InvoiceLine", 280, 165)],
+      pairs: [
+        L("Car", "Wheel", "aggregation", { end: "a", why: "The wheels survive a scrapped car: hollow diamond at Car." }),
+        L("InvoiceLine", "Invoice", "composition", { end: "b", why: "The lines are deleted with their invoice. Filled diamond at Invoice." }),
+        L("Mechanic", "Car", "association", { why: "A mechanic repairs a car. A mechanic isn't part of it." }),
+      ],
+    },
+  ],
+
+  "connect-classes": [
+    {
+      title: "Clinic",
+      story: "A clinic has any number of doctors; each doctor works at one clinic and keeps working elsewhere if it closes. A doctor has any number of appointments; each appointment is with one doctor. Each appointment is for one patient; a patient has any number of appointments. A specialist is a kind of doctor.",
+      w: 560, h: 210,
+      classes: [C("Clinic", 80, 45), C("Doctor", 280, 45), C("Specialist", 480, 45), C("Patient", 80, 165), C("Appointment", 280, 165)],
+      pairs: [
+        L("Clinic", "Doctor", "aggregation", { end: "a", mult: ["1", "*"], why: "Doctors keep working if the clinic closes: hollow diamond at Clinic." }),
+        L("Doctor", "Appointment", "association", { mult: ["1", "*"], why: "A doctor has any number of appointments; each has one doctor." }),
+        L("Appointment", "Patient", "association", { mult: ["*", "1"], why: "Each appointment is for one patient; a patient has any number of them." }),
+        L("Specialist", "Doctor", "inheritance", { end: "b", why: "A specialist is a doctor." }),
+        L("Clinic", "Patient", "none", { why: "The story links patients to appointments, never straight to the clinic." }),
+      ],
+    },
+    {
+      title: "Cinema",
+      story: "A cinema is made of 1 to 8 halls, which close with it; each hall is part of one cinema. A hall has any number of screenings; each screening is in one hall. A customer buys any number of tickets; each ticket belongs to one customer. Each ticket is for one screening; a screening sells any number of tickets. An IMAX screening is a kind of screening.",
+      w: 560, h: 210,
+      classes: [C("Cinema", 80, 45), C("Hall", 280, 45), C("Screening", 480, 45), C("Customer", 80, 165), C("Ticket", 280, 165), C("ImaxScreening", 480, 165)],
+      pairs: [
+        L("Cinema", "Hall", "composition", { end: "a", mult: ["1", "1..8"], why: "Halls close with the cinema: filled diamond at Cinema, 1 to 8 halls." }),
+        L("Hall", "Screening", "association", { mult: ["1", "*"], why: "A hall has any number of screenings; each is in one hall." }),
+        L("Customer", "Ticket", "association", { mult: ["1", "*"], why: "A customer buys any number of tickets; each has one buyer." }),
+        L("Ticket", "Screening", "association", { mult: ["*", "1"], why: "Each ticket is for one screening; a screening sells any number." }),
+        L("ImaxScreening", "Screening", "inheritance", { end: "b", why: "An IMAX screening is a screening." }),
+      ],
+    },
+  ],
+};
+
+export const GO3_CONCEPTS = BASE_CONCEPTS.map((concept) => ({
+  ...concept,
+  check: { ...concept.check, sets: [...concept.check.sets, ...(EXTRA_SETS[concept.id] ?? [])] },
+}));
