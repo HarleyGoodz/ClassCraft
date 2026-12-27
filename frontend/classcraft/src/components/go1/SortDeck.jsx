@@ -103,7 +103,8 @@ export default function SortDeck({
   function renderPile(bin, k) {
     const inside = placedIn(bin.id);
     const hot = drag?.over === bin.id;
-    const key = pair ? (k === 0 ? "←" : "→") : String(k + 1);
+    // A row of piles shows its number key; two piles show none (the arrow keys still work).
+    const key = pair ? null : String(k + 1);
     return (
       <div
         key={bin.id}
@@ -117,7 +118,7 @@ export default function SortDeck({
           disabled={current === null || disabled}
           aria-label={current === null ? bin.label : `Put “${items[current].text}” in ${bin.label}`}
         >
-          <span className="go1-pile-key" aria-hidden="true">{key}</span>
+          {key && <span className="go1-pile-key" aria-hidden="true">{key}</span>}
           <span className="go1-pile-label">{bin.label}</span>
           <span className="go1-pile-count" key={bump[bin.id] ?? 0}>{inside.length}</span>
         </button>
@@ -187,7 +188,7 @@ export default function SortDeck({
           </p>
         )}
         <span className="go1-card-hint" aria-hidden="true">
-          {pair ? "Drag or flick it  ·  ← →" : `Drag it  ·  keys 1–${bins.length}`}
+          {pair ? "Drag or flick it" : `Drag it  ·  keys 1–${bins.length}`}
         </span>
       </div>
     );

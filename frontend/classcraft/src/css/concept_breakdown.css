@@ -5694,10 +5694,6 @@
   border-radius: 6px;
   background: var(--cc-sunken);
 }
-.go3-demo.is-fading {
-  opacity: 0;
-  transition: opacity 0.4s ease;
-}
 .go3-demo-svg {
   width: min(100%, 360px);
   height: auto;
@@ -5706,8 +5702,10 @@
 .go3-demo figcaption {
   order: -1;
   flex: 1 1 100%;
-  min-height: 1.9rem;
-  padding-right: 5.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px dashed var(--cc-line);
   color: var(--cc-muted);
@@ -5740,9 +5738,8 @@
   cursor: pointer;
 }
 .go3-demo-hide {
-  position: absolute;
-  top: 0.75rem;
-  right: 0.85rem;
+  flex: 0 0 auto;
+  white-space: nowrap;
   padding: 0.25rem 0.65rem;
   border-color: var(--cc-blue-line);
   background: var(--cc-surface);
