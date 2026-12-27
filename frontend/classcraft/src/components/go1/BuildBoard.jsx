@@ -46,12 +46,49 @@ const SignGlyph = ({ sign }) => (
 const VIS_ORDER = ["+", "-", "#"];
 const VIS_WORD = { "+": "public", "-": "private", "#": "protected" };
 
+// The tray's order: shuffled once per set, so the lines don't come in answer order. Of many
+// random tries it keeps the one that looks least ordered: few neighbours sharing an answer (no
+// "two encapsulations in a row"), no repeating rhythm of answers (A B C A B C), few neighbours
+// in the labels' own order, and few lines left where they were written. Never the written order.
+function trayOrder(items, bins = []) {
+  const ids = items.map((_, i) => i);
+  if (ids.length < 3) return ids;
+  const binAt = Object.fromEntries(bins.map((bin, k) => [bin.id, k]));
+  const kinds = new Set(items.map((item) => item.bin)).size;
+  const mess = (order) => {
+    const bin = order.map((i) => items[i].bin);
+    let score = 0;
+    for (let k = 1; k < bin.length; k++) {
+      if (bin[k] === bin[k - 1]) score += 4; // the same answer twice in a row
+      if (binAt[bin[k]] === binAt[bin[k - 1]] + 1) score += 1; // follows the labels' order
+    }
+    for (let k = kinds; k < bin.length; k++) if (bin[k] === bin[k - kinds]) score += 2; // A B C A B C
+    order.forEach((i, k) => { if (i === k) score += 1; }); // still where it was written
+    return score;
+  };
+  let best = null;
+  let bestScore = Infinity;
+  for (let t = 0; t < 300; t++) {
+    const order = [...ids];
+    for (let k = order.length - 1; k > 0; k--) {
+      const j = Math.floor(Math.random() * (k + 1));
+      [order[k], order[j]] = [order[j], order[k]];
+    }
+    if (order.every((i, k) => i === k)) continue;
+    const score = mess(order);
+    if (score < bestScore) [best, bestScore] = [order, score];
+    if (score === 0) break;
+  }
+  return best ?? ids;
+}
+
 const signOf = (bin) => (bin && bin.id.length === 1 && bin.label.startsWith(`${bin.id} `) ? bin.id : null);
 
 export default function BuildBoard({ items, answers, bins, gradedState, locked, disabled, onPlace, onInspect, inspected, layout = "box", noun = "member", signBins = [], signs = {}, onSign }) {
   const [picked, setPicked] = useState(null); // the line chosen to place by selecting
   const [drag, setDrag] = useState(null); // { i, x, y, dx, dy, width }
   const [over, setOver] = useState(null); // the drop place under the pointer
+  const [order] = useState(() => trayOrder(items, bins)); // the tray's shuffled order
   const justDragged = useRef(false);
 
   const binById = Object.fromEntries(bins.map((bin) => [bin.id, bin]));
@@ -60,7 +97,7 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
   const boxBins = asBox ? BOX_ZONES.map((id) => binById[id]).filter(Boolean)
     : asFamily ? FAMILY_ZONES.map((id) => binById[id]).filter(Boolean) : [];
   const sideBins = bins.filter((bin) => !boxBins.includes(bin));
-  const inTray = items.map((_, i) => i).filter((i) => !answers[i]);
+  const inTray = order.filter((i) => i < items.length && !answers[i]);
   const inBin = (id) => items.map((_, i) => i).filter((i) => answers[i] === id);
 
   function place(i, zone) {
@@ -194,7 +231,7 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
         <span className="go1-fam-role">{role}</span>
       </div>
       <div className="go1-fam-body">
-        {inBin(bin.id).length ? inBin(bin.id).map(chip) : <span className="go1-dzone-empty">Drop members here</span>}
+        {inBin(bin.id).length ? inBin(bin.id).map(signBins.includes(bin.id) ? signed : chip) : <span className="go1-dzone-empty">Drop members here</span>}
       </div>
     </div>
   );
@@ -202,7 +239,7 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
   const tip = picked !== null
     ? <>Now select where <code>{items[picked].text}</code> goes.</>
     : asFamily
-      ? `Drag each ${noun} into the class that has it. If both subclasses have it, it goes up to the parent, once.`
+      ? <>Drag each {noun} into the class that has it. If both subclasses have it, it goes up to the parent, once.{signBins.length > 0 && <> Then pick <strong>+</strong>, <strong>-</strong> or <strong>#</strong> in front of each one to give it its visibility.</>}</>
       : asBox
       ? <>Drag each line into the class box{sideBins[0] ? `, or onto “${sideBins[0].label}”` : ""}. Or select a line, then where it goes.{signBins.length > 0 && <> Then pick <strong>+</strong>, <strong>-</strong> or <strong>#</strong> in front of each attribute and method to give it its visibility.</>}</>
       : `Drag each ${noun} onto its label. Or select a ${noun}, then its label.`;

@@ -1,8 +1,8 @@
 /*
  * go3Concepts.js: the concept breakdown for General Objective 3 (Relationships and Multiplicity).
  * Purpose: after learners can write one class (GO2), GO3 teaches how classes connect in a UML
- * class diagram: the association line, multiplicity at each end, inheritance, aggregation and
- * composition, and finally connecting several classes from a story.
+ * class diagram: the association line, aggregation, composition, inheritance, multiplicity at
+ * each end, and finally connecting several classes from a story.
  * What it does: exports GO3_CONCEPTS in a suggested order, in the same shape as GO1/GO2
  * (requires, summary, check with five standard sets and two harder ones). Every check is a
  * "link" check (see linkCheck.js and ConceptCheck.jsx): for each pair of classes the learner
@@ -26,7 +26,6 @@ const L = (a, b, type, { end = "", mult = null, note = "", why = "", hint } = {}
 const ALL_TYPES = ["association", "aggregation", "composition", "inheritance", "none"];
 // Harder sets add "No line", so a distractor pair can be left unconnected.
 const withNone = (types) => [...types, "none"];
-const CAREFUL = "Careful: not every pair is connected.";
 
 const BASE_CONCEPTS = [
   /* ======================================================================= */
@@ -113,168 +112,78 @@ const BASE_CONCEPTS = [
 
   /* ======================================================================= */
   {
-    id: "multiplicity",
-    title: "Multiplicity",
-    summary: "The number at each end says how many objects one object on the other side can have.",
+    id: "aggregation",
+    title: "Aggregation",
+    summary: "A hollow diamond sits at the whole when it holds parts that live on without it.",
     requires: ["association"],
     check: {
       type: "link",
-      types: ["association"],
-      fixedType: "association",
-      mult: true,
-      prompt: "Write the multiplicity at both ends.",
-      how: "Next to each class, write how many of it one object on the other side can have: 1, 0..1 (at most one), * (any number), 1..* (at least one), or a range like 2..4.",
-      multHint: "Read one side at a time: one {A} has how many of {B}? That number goes next to {B}.",
-      hint: "Does the note say {A} and {B} are linked? If they are, it's a line; if not, No line.",
-      sets: [
-        {
-          title: "Person",
-          story: "A government app keeps people, their passports, their phones and the countries that issue passports. A person has at most one passport. Each passport belongs to exactly one person. A person owns any number of phones, even none. Each phone has one owner. Each passport is issued by one country. A country issues any number of passports.",
-          w: 520, h: 210,
-          classes: [C("Person", 90, 45), C("Passport", 380, 45), C("Phone", 90, 165), C("Country", 380, 165)],
-          pairs: [
-            L("Person", "Passport", "association", { mult: ["1", "0..1"], note: "A person has at most one passport. Each passport belongs to exactly one person." }),
-            L("Person", "Phone", "association", { mult: ["1", "*"], note: "A person owns any number of phones, even none. Each phone has one owner." }),
-            L("Passport", "Country", "association", { mult: ["*", "1"], note: "Each passport is issued by one country. A country issues any number of passports." }),
-          ],
-        },
-        {
-          title: "Shop",
-          story: "An online shop keeps customers, their orders, the products in them and the payments for them. A customer places any number of orders. Each order belongs to one customer. An order has at least one product. A product can be in any number of orders. An order is paid at most once (maybe not yet). Each payment is for one order.",
-          w: 520, h: 210,
-          classes: [C("Customer", 90, 45), C("Order", 300, 45), C("Product", 300, 165), C("Payment", 460, 165)],
-          pairs: [
-            L("Customer", "Order", "association", { mult: ["1", "*"], note: "A customer places any number of orders. Each order belongs to one customer." }),
-            L("Order", "Product", "association", { mult: ["*", "1..*"], note: "An order has at least one product. A product can be in any number of orders." }),
-            L("Order", "Payment", "association", { mult: ["1", "0..1"], note: "An order is paid at most once (maybe not yet). Each payment is for one order." }),
-          ],
-        },
-        {
-          title: "League",
-          story: "A sports league app keeps leagues, teams, players and coaches. A team plays in one league. A league has any number of teams. A team has 11 to 23 players. A player is on at most one team. A team has 1 to 3 coaches. Each coach coaches exactly one team.",
-          w: 520, h: 210,
-          classes: [C("League", 90, 45), C("Team", 300, 45), C("Player", 300, 165), C("Coach", 470, 165)],
-          pairs: [
-            L("League", "Team", "association", { mult: ["1", "*"], note: "A team plays in one league. A league has any number of teams." }),
-            L("Team", "Player", "association", { mult: ["0..1", "11..23"], note: "A team has 11 to 23 players. A player is on at most one team." }),
-            L("Team", "Coach", "association", { mult: ["1", "1..3"], note: "A team has 1 to 3 coaches. Each coach coaches exactly one team." }),
-          ],
-        },
-      ],
-      hardSets: [
-        {
-          title: "Classroom",
-          story: "A school app keeps teachers, sections, students, lockers and the canteen. Each section has exactly one adviser. A teacher advises 1 to 5 sections. A section has 20 to 40 students. Every student is in exactly one section. A student may have a locker, at most one. A locker may be unassigned. Teachers sometimes eat at the canteen, but the school app never records it. Careful: not every pair is connected.",
-          story: CAREFUL,
-          types: ["association", "none"],
-          fixedType: null,
-          w: 520, h: 210,
-          classes: [C("Teacher", 90, 45), C("Section", 300, 45), C("Student", 300, 165), C("Locker", 470, 165), C("Canteen", 90, 165)],
-          pairs: [
-            L("Teacher", "Section", "association", { mult: ["1", "1..5"], note: "Each section has exactly one adviser. A teacher advises 1 to 5 sections." }),
-            L("Section", "Student", "association", { mult: ["1", "20..40"], note: "A section has 20 to 40 students. Every student is in exactly one section." }),
-            L("Student", "Locker", "association", { mult: ["0..1", "0..1"], note: "A student may have a locker, at most one. A locker may be unassigned." }),
-            L("Teacher", "Canteen", "none", { note: "Teachers sometimes eat at the canteen, but the school app never records it.", why: "The app never links them: no line, so no numbers either.", hint: "Does the app keep any link between {A} and {B}?" }),
-          ],
-        },
-        {
-          title: "Hospital",
-          story: "A hospital app keeps doctors, patients, wards, beds and the cafeteria. A patient sees at least one doctor. A doctor can have any number of patients. A patient is in at most one bed. A bed holds at most one patient. Every bed is in exactly one ward. A ward has at least one bed. Visitors buy food at the cafeteria. The hospital system never links it to a patient. Careful: not every pair is connected.",
-          story: CAREFUL,
-          types: ["association", "none"],
-          fixedType: null,
-          w: 520, h: 210,
-          classes: [C("Doctor", 90, 45), C("Patient", 300, 45), C("Bed", 300, 165), C("Ward", 470, 165), C("Cafeteria", 90, 165)],
-          pairs: [
-            L("Doctor", "Patient", "association", { mult: ["1..*", "*"], note: "A patient sees at least one doctor. A doctor can have any number of patients." }),
-            L("Patient", "Bed", "association", { mult: ["0..1", "0..1"], note: "A patient is in at most one bed. A bed holds at most one patient." }),
-            L("Ward", "Bed", "association", { mult: ["1", "1..*"], note: "Every bed is in exactly one ward. A ward has at least one bed." }),
-            L("Patient", "Cafeteria", "none", { note: "Visitors buy food at the cafeteria. The hospital system never links it to a patient.", why: "Never linked: no line, so no numbers.", hint: "Does the system keep any link between {A} and {B}?" }),
-          ],
-        },
-      ],
-    },
-  },
-
-  /* ======================================================================= */
-  {
-    id: "inheritance",
-    title: "Inheritance",
-    summary: "A hollow triangle points from the child to the parent: the child is a kind of the parent.",
-    requires: ["association"],
-    check: {
-      type: "link",
-      types: ["association", "inheritance"],
+      types: ["association", "aggregation"],
       mult: false,
-      prompt: "Is it a kind of, or do they work together?",
-      how: "Inheritance: \"a child is a parent\" is true. The hollow triangle sits at the parent. Use Flip to move it to the other end.",
-      hint: "Try the sentence \"a {A} is a {B}\" and \"a {B} is a {A}\". If one is true, it's inheritance. If they only work together, association.",
-      endHint: "Right line, wrong end. The triangle points to the parent, the more general class.",
+      prompt: "A part that lives on, or just working together?",
+      how: "If one holds the other as a part, put a hollow diamond at the whole: the part lives on without it. If they only work together, draw a plain line.",
+      hint: "Is one a part of the other? Delete the whole in your head: does the part still exist? Then it's aggregation, with the diamond at the whole. If neither is part of the other, association.",
+      endHint: "Right kind, wrong end. The diamond sits at the whole, not at the part.",
       sets: [
         {
-          title: "Animals",
-          story: "A pet app keeps animals. Every animal has a name and an age. Dogs and cats are animals too, so they have a name and an age, plus their own extras: a dog can fetch, and a cat can climb. An owner walks their dog every day. A vet treats any animal that comes in.",
-          w: 540, h: 210,
-          classes: [C("Owner", 75, 45), C("Animal", 270, 45), C("Vet", 465, 45), C("Dog", 170, 165), C("Cat", 370, 165)],
+          title: "Teams and clubs",
+          story: "A league app keeps teams. A team has players: if a team is disbanded, its players stay in the league and can join another team. A coach trains a team. A school club has students as members, and they are still students if the club closes.",
+          w: 560, h: 210,
+          classes: [C("Coach", 80, 45), C("Team", 280, 45), C("Player", 280, 165), C("Club", 480, 45), C("Student", 480, 165)],
           pairs: [
-            L("Dog", "Animal", "inheritance", { end: "b", why: "A dog is an animal." }),
-            L("Animal", "Cat", "inheritance", { end: "a", why: "A cat is an animal, so the triangle sits at Animal." }),
-            L("Owner", "Dog", "association", { why: "An owner walks a dog, but an owner is not a dog." }),
-            L("Vet", "Animal", "association", { why: "A vet treats animals. A vet isn't an animal." }),
+            L("Team", "Player", "aggregation", { end: "a", why: "Disband a team and its players stay in the league. Hollow diamond at Team." }),
+            L("Coach", "Team", "association", { why: "A coach trains a team, but a coach isn't part of it." }),
+            L("Student", "Club", "aggregation", { end: "b", why: "Close the club and its members are still students. Diamond at Club." }),
           ],
         },
         {
-          title: "School people",
-          story: "A school app keeps people. Every person has a name and a birthday. Every student is a person, and so is every teacher: a student also has a year level, and a teacher also has a subject. Students take courses, and teachers teach them.",
-          w: 540, h: 210,
-          classes: [C("Person", 270, 45), C("Student", 90, 165), C("Course", 270, 165), C("Teacher", 450, 165)],
+          title: "Office",
+          story: "A company app keeps departments. A department has employees: if a department closes, its employees move to another department. A department also has printers, which are moved to another department when it closes. Clients call employees.",
+          w: 560, h: 210,
+          classes: [C("Client", 80, 165), C("Department", 280, 45), C("Employee", 280, 165), C("Printer", 480, 165)],
           pairs: [
-            L("Student", "Person", "inheritance", { end: "b", why: "A student is a person." }),
-            L("Person", "Teacher", "inheritance", { end: "a", why: "A teacher is a person, so the triangle sits at Person." }),
-            L("Student", "Course", "association", { why: "A student takes courses. A student isn't a course." }),
-            L("Teacher", "Course", "association", { why: "A teacher teaches courses." }),
+            L("Department", "Employee", "aggregation", { end: "a", why: "Close a department and its employees move to another one. Diamond at Department." }),
+            L("Printer", "Department", "aggregation", { end: "b", why: "The printers are moved, not thrown away. Diamond at Department." }),
+            L("Client", "Employee", "association", { why: "A client calls an employee. Neither is part of the other." }),
           ],
         },
         {
-          title: "Vehicles",
-          story: "A delivery app keeps vehicles. Every vehicle has a plate number and can move. Cars and trucks are vehicles too: a car also has a number of seats, and a truck also has a load limit. A driver drives a vehicle each day, and each truck carries cargo.",
-          w: 540, h: 210,
-          classes: [C("Vehicle", 270, 45), C("Driver", 460, 45), C("Car", 80, 165), C("Truck", 270, 165), C("Cargo", 460, 165)],
+          title: "Library shelves",
+          story: "A library app keeps shelves. A shelf holds books: take a shelf down and its books go on another shelf. A member borrows books. A reading list collects books, and deleting the list leaves the books on their shelves.",
+          w: 560, h: 210,
+          classes: [C("Shelf", 80, 45), C("Book", 280, 45), C("ReadingList", 480, 45), C("Member", 280, 165)],
           pairs: [
-            L("Car", "Vehicle", "inheritance", { end: "b", why: "A car is a vehicle." }),
-            L("Vehicle", "Truck", "inheritance", { end: "a", why: "A truck is a vehicle, so the triangle sits at Vehicle." }),
-            L("Driver", "Vehicle", "association", { why: "A driver drives vehicles." }),
-            L("Truck", "Cargo", "association", { why: "A truck carries cargo. Cargo isn't a kind of truck." }),
+            L("Shelf", "Book", "aggregation", { end: "a", why: "Take the shelf down and the books go elsewhere. Diamond at Shelf." }),
+            L("Member", "Book", "association", { why: "A member borrows a book. A member isn't part of it." }),
+            L("Book", "ReadingList", "aggregation", { end: "b", why: "Delete the list and the books stay. Diamond at ReadingList." }),
           ],
         },
       ],
       hardSets: [
         {
-          title: "Look closely",
-          story: "An employee is a person, and a manager is an employee who runs a department. The company car has an engine.",
-          types: withNone(["association", "inheritance"]),
-          w: 540, h: 290,
-          classes: [C("Person", 100, 45), C("Employee", 100, 145), C("Manager", 100, 245), C("Department", 380, 245), C("Car", 380, 45), C("Engine", 380, 145)],
+          title: "Bus company",
+          story: "A fleet has buses: when the fleet is sold off, its buses go to another company. A driver drives a bus. A tour group is made up of passengers, who still exist after the tour ends. The weather report isn't linked to any bus.",
+          types: withNone(["association", "aggregation"]),
+          w: 560, h: 210,
+          classes: [C("Fleet", 80, 45), C("Bus", 280, 45), C("Weather", 480, 45), C("Driver", 280, 165), C("TourGroup", 80, 165), C("Passenger", 480, 165)],
           pairs: [
-            L("Employee", "Person", "inheritance", { end: "b", why: "An employee is a person." }),
-            L("Employee", "Manager", "inheritance", { end: "a", why: "A manager is an employee, so the triangle sits at Employee." }),
-            L("Manager", "Department", "association", { why: "A manager runs a department." }),
-            L("Car", "Engine", "association", { why: "A car has an engine: has-a, not is-a. (Next concept: it's a whole-part line.)" }),
-            L("Department", "Engine", "none", { why: "A department isn't an engine and never uses one: no line.", hint: "Is either one a kind of the other? Does the story make them work together?" }),
+            L("Fleet", "Bus", "aggregation", { end: "a", why: "Sell off the fleet and its buses go elsewhere. Diamond at Fleet." }),
+            L("Driver", "Bus", "association", { why: "A driver drives a bus. A driver isn't part of it." }),
+            L("Passenger", "TourGroup", "aggregation", { end: "b", why: "The passengers still exist after the tour. Diamond at TourGroup." }),
+            L("Weather", "Bus", "none", { why: "The story never links the weather to a bus.", hint: "Does the story connect {A} and {B} at all?" }),
           ],
         },
         {
-          title: "Shapes",
-          story: "A drawing app keeps shapes. Every shape has a colour and an area. Circles and rectangles are shapes, and a square is a special rectangle whose sides are all equal. The canvas draws circles.",
-          types: withNone(["association", "inheritance"]),
-          w: 540, h: 290,
-          classes: [C("Shape", 270, 45), C("Circle", 110, 145), C("Rectangle", 430, 145), C("Square", 430, 245), C("Canvas", 110, 245)],
+          title: "Hospital wards",
+          story: "A ward has nurses: close a ward and its nurses work in another ward. A ward also has beds, which are moved to other wards when it closes. A nurse cares for patients. The cafeteria menu isn't part of any ward.",
+          types: withNone(["association", "aggregation"]),
+          w: 560, h: 210,
+          classes: [C("Ward", 280, 45), C("Nurse", 80, 165), C("Bed", 480, 45), C("Patient", 280, 165), C("Menu", 480, 165)],
           pairs: [
-            L("Circle", "Shape", "inheritance", { end: "b", why: "A circle is a shape." }),
-            L("Shape", "Rectangle", "inheritance", { end: "a", why: "A rectangle is a shape." }),
-            L("Square", "Rectangle", "inheritance", { end: "b", why: "A square is a rectangle with equal sides. Inheritance can go more than one level." }),
-            L("Canvas", "Circle", "association", { why: "A canvas draws circles. A canvas isn't a circle." }),
-            L("Circle", "Rectangle", "none", { why: "Siblings, not parent and child: both are shapes, but a circle is not a rectangle. No line between them.", hint: "Is a {A} a {B}? Is a {B} a {A}? Sharing a parent doesn't connect them." }),
+            L("Ward", "Nurse", "aggregation", { end: "a", why: "Close the ward and its nurses work elsewhere. Diamond at Ward." }),
+            L("Bed", "Ward", "aggregation", { end: "b", why: "The beds are moved to other wards. Diamond at Ward." }),
+            L("Nurse", "Patient", "association", { why: "A nurse cares for a patient. Neither is part of the other." }),
+            L("Menu", "Ward", "none", { why: "The menu isn't part of any ward: no line.", hint: "Reread the last sentence of the story." }),
           ],
         },
       ],
@@ -283,15 +192,16 @@ const BASE_CONCEPTS = [
 
   /* ======================================================================= */
   {
+    // id kept from when this was "Aggregation and composition": saved progress still counts.
     id: "whole-part",
-    title: "Aggregation and composition",
-    summary: "A diamond sits at the whole: hollow if the parts live on without it, filled if they're deleted with it.",
-    requires: ["association"],
+    title: "Composition",
+    summary: "A filled diamond sits at the whole when its parts are deleted with it; the parts can't exist on their own.",
+    requires: ["aggregation"],
     check: {
       type: "link",
       types: ["association", "aggregation", "composition"],
       mult: false,
-      prompt: "Whole-part or just working together?",
+      prompt: "Filled, hollow, or just working together?",
       how: "If one is part of the other, put the diamond at the whole. Hollow (aggregation): the part lives on without it. Filled (composition): the part is deleted with it.",
       hint: "Is one a part of the other? Delete the whole in your head: do the parts survive (hollow) or go with it (filled)? If neither is part of the other, association.",
       endHint: "Right kind, wrong end. The diamond sits at the whole, not at the part.",
@@ -365,10 +275,178 @@ const BASE_CONCEPTS = [
 
   /* ======================================================================= */
   {
+    id: "inheritance",
+    title: "Inheritance",
+    summary: "A hollow triangle points from the child to the parent: the child is a kind of the parent.",
+    requires: ["association"],
+    check: {
+      type: "link",
+      types: ["association", "inheritance"],
+      mult: false,
+      prompt: "Is it a kind of, or do they work together?",
+      how: "Inheritance: \"a child is a parent\" is true. The hollow triangle sits at the parent. Use Flip to move it to the other end.",
+      hint: "Try the sentence \"a {A} is a {B}\" and \"a {B} is a {A}\". If one is true, it's inheritance. If they only work together, association.",
+      endHint: "Right line, wrong end. The triangle points to the parent, the more general class.",
+      sets: [
+        {
+          title: "Animals",
+          story: "A pet app keeps animals. Every animal has a name and an age. Dogs and cats are animals too, so they have a name and an age, plus their own extras: a dog can fetch, and a cat can climb. An owner walks their dog every day. A vet treats any animal that comes in.",
+          w: 540, h: 210,
+          classes: [C("Owner", 75, 45), C("Animal", 270, 45), C("Vet", 465, 45), C("Dog", 170, 165), C("Cat", 370, 165)],
+          pairs: [
+            L("Dog", "Animal", "inheritance", { end: "b", why: "A dog is an animal." }),
+            L("Animal", "Cat", "inheritance", { end: "a", why: "A cat is an animal, so the triangle sits at Animal." }),
+            L("Owner", "Dog", "association", { why: "An owner walks a dog, but an owner is not a dog." }),
+            L("Vet", "Animal", "association", { why: "A vet treats animals. A vet isn't an animal." }),
+          ],
+        },
+        {
+          title: "School people",
+          story: "A school app keeps people. Every person has a name and a birthday. Every student is a person, and so is every teacher: a student also has a year level, and a teacher also has a subject. Students take courses, and teachers teach them.",
+          w: 540, h: 210,
+          classes: [C("Person", 270, 45), C("Student", 90, 165), C("Course", 270, 165), C("Teacher", 450, 165)],
+          pairs: [
+            L("Student", "Person", "inheritance", { end: "b", why: "A student is a person." }),
+            L("Person", "Teacher", "inheritance", { end: "a", why: "A teacher is a person, so the triangle sits at Person." }),
+            L("Student", "Course", "association", { why: "A student takes courses. A student isn't a course." }),
+            L("Teacher", "Course", "association", { why: "A teacher teaches courses." }),
+          ],
+        },
+        {
+          title: "Vehicles",
+          story: "A delivery app keeps vehicles. Every vehicle has a plate number and can move. Cars and trucks are vehicles too: a car also has a number of seats, and a truck also has a load limit. A driver drives a vehicle each day, and each truck carries cargo.",
+          w: 540, h: 210,
+          classes: [C("Vehicle", 270, 45), C("Driver", 460, 45), C("Car", 80, 165), C("Truck", 270, 165), C("Cargo", 460, 165)],
+          pairs: [
+            L("Car", "Vehicle", "inheritance", { end: "b", why: "A car is a vehicle." }),
+            L("Vehicle", "Truck", "inheritance", { end: "a", why: "A truck is a vehicle, so the triangle sits at Vehicle." }),
+            L("Driver", "Vehicle", "association", { why: "A driver drives vehicles." }),
+            L("Truck", "Cargo", "association", { why: "A truck carries cargo. Cargo isn't a kind of truck." }),
+          ],
+        },
+      ],
+      hardSets: [
+        {
+          title: "Look closely",
+          story: "An employee is a person, and a manager is an employee who runs a department. The company car has an engine.",
+          types: withNone(["association", "inheritance"]),
+          w: 540, h: 290,
+          classes: [C("Person", 100, 45), C("Employee", 100, 145), C("Manager", 100, 245), C("Department", 380, 245), C("Car", 380, 45), C("Engine", 380, 145)],
+          pairs: [
+            L("Employee", "Person", "inheritance", { end: "b", why: "An employee is a person." }),
+            L("Employee", "Manager", "inheritance", { end: "a", why: "A manager is an employee, so the triangle sits at Employee." }),
+            L("Manager", "Department", "association", { why: "A manager runs a department." }),
+            L("Car", "Engine", "association", { why: "A car has an engine: has-a, not is-a." }),
+            L("Department", "Engine", "none", { why: "A department isn't an engine and never uses one: no line.", hint: "Is either one a kind of the other? Does the story make them work together?" }),
+          ],
+        },
+        {
+          title: "Shapes",
+          story: "A drawing app keeps shapes. Every shape has a colour and an area. Circles and rectangles are shapes, and a square is a special rectangle whose sides are all equal. The canvas draws circles.",
+          types: withNone(["association", "inheritance"]),
+          w: 540, h: 290,
+          classes: [C("Shape", 270, 45), C("Circle", 110, 145), C("Rectangle", 430, 145), C("Square", 430, 245), C("Canvas", 110, 245)],
+          pairs: [
+            L("Circle", "Shape", "inheritance", { end: "b", why: "A circle is a shape." }),
+            L("Shape", "Rectangle", "inheritance", { end: "a", why: "A rectangle is a shape." }),
+            L("Square", "Rectangle", "inheritance", { end: "b", why: "A square is a rectangle with equal sides. Inheritance can go more than one level." }),
+            L("Canvas", "Circle", "association", { why: "A canvas draws circles. A canvas isn't a circle." }),
+            L("Circle", "Rectangle", "none", { why: "Siblings, not parent and child: both are shapes, but a circle is not a rectangle. No line between them.", hint: "Is a {A} a {B}? Is a {B} a {A}? Sharing a parent doesn't connect them." }),
+          ],
+        },
+      ],
+    },
+  },
+
+  /* ======================================================================= */
+  {
+    id: "multiplicity",
+    title: "Multiplicity",
+    summary: "The number at each end says how many objects one object on the other side can have.",
+    requires: ["association"],
+    check: {
+      type: "link",
+      types: ["association"],
+      fixedType: "association",
+      mult: true,
+      prompt: "Write the multiplicity at both ends.",
+      how: "Next to each class, write how many of it one object on the other side can have: 1, 0..1 (at most one), * (any number), 1..* (at least one), or a range like 2..4.",
+      multHint: "Read one side at a time: one {A} has how many of {B}? That number goes next to {B}.",
+      hint: "Does the note say {A} and {B} are linked? If they are, it's a line; if not, No line.",
+      sets: [
+        {
+          title: "Person",
+          story: "A government app keeps people, their passports, their phones and the countries that issue passports. A person has at most one passport. Each passport belongs to exactly one person. A person owns any number of phones, even none. Each phone has one owner. Each passport is issued by one country. A country issues any number of passports.",
+          w: 520, h: 210,
+          classes: [C("Person", 90, 45), C("Passport", 380, 45), C("Phone", 90, 165), C("Country", 380, 165)],
+          pairs: [
+            L("Person", "Passport", "association", { mult: ["1", "0..1"], note: "A person has at most one passport. Each passport belongs to exactly one person." }),
+            L("Person", "Phone", "association", { mult: ["1", "*"], note: "A person owns any number of phones, even none. Each phone has one owner." }),
+            L("Passport", "Country", "association", { mult: ["*", "1"], note: "Each passport is issued by one country. A country issues any number of passports." }),
+          ],
+        },
+        {
+          title: "Shop",
+          story: "An online shop keeps customers, their orders, the products in them and the payments for them. A customer places any number of orders. Each order belongs to one customer. An order has at least one product. A product can be in any number of orders. An order is paid at most once (maybe not yet). Each payment is for one order.",
+          w: 520, h: 210,
+          classes: [C("Customer", 90, 45), C("Order", 300, 45), C("Product", 300, 165), C("Payment", 460, 165)],
+          pairs: [
+            L("Customer", "Order", "association", { mult: ["1", "*"], note: "A customer places any number of orders. Each order belongs to one customer." }),
+            L("Order", "Product", "association", { mult: ["*", "1..*"], note: "An order has at least one product. A product can be in any number of orders." }),
+            L("Order", "Payment", "association", { mult: ["1", "0..1"], note: "An order is paid at most once (maybe not yet). Each payment is for one order." }),
+          ],
+        },
+        {
+          title: "League",
+          story: "A sports league app keeps leagues, teams, players and coaches. A team plays in one league. A league has any number of teams. A team has 11 to 23 players. A player is on at most one team. A team has 1 to 3 coaches. Each coach coaches exactly one team.",
+          w: 520, h: 210,
+          classes: [C("League", 90, 45), C("Team", 300, 45), C("Player", 300, 165), C("Coach", 470, 165)],
+          pairs: [
+            L("League", "Team", "association", { mult: ["1", "*"], note: "A team plays in one league. A league has any number of teams." }),
+            L("Team", "Player", "association", { mult: ["0..1", "11..23"], note: "A team has 11 to 23 players. A player is on at most one team." }),
+            L("Team", "Coach", "association", { mult: ["1", "1..3"], note: "A team has 1 to 3 coaches. Each coach coaches exactly one team." }),
+          ],
+        },
+      ],
+      hardSets: [
+        {
+          title: "Classroom",
+          story: "A school app keeps teachers, sections, students, lockers and the canteen. Each section has exactly one adviser. A teacher advises 1 to 5 sections. A section has 20 to 40 students. Every student is in exactly one section. A student may have a locker, at most one. A locker may be unassigned. Teachers sometimes eat at the canteen, but the school app never records it. Careful: not every pair is connected.",
+          types: ["association", "none"],
+          fixedType: null,
+          w: 520, h: 210,
+          classes: [C("Teacher", 90, 45), C("Section", 300, 45), C("Student", 300, 165), C("Locker", 470, 165), C("Canteen", 90, 165)],
+          pairs: [
+            L("Teacher", "Section", "association", { mult: ["1", "1..5"], note: "Each section has exactly one adviser. A teacher advises 1 to 5 sections." }),
+            L("Section", "Student", "association", { mult: ["1", "20..40"], note: "A section has 20 to 40 students. Every student is in exactly one section." }),
+            L("Student", "Locker", "association", { mult: ["0..1", "0..1"], note: "A student may have a locker, at most one. A locker may be unassigned." }),
+            L("Teacher", "Canteen", "none", { note: "Teachers sometimes eat at the canteen, but the school app never records it.", why: "The app never links them: no line, so no numbers either.", hint: "Does the app keep any link between {A} and {B}?" }),
+          ],
+        },
+        {
+          title: "Hospital",
+          story: "A hospital app keeps doctors, patients, wards, beds and the cafeteria. A patient sees at least one doctor. A doctor can have any number of patients. A patient is in at most one bed. A bed holds at most one patient. Every bed is in exactly one ward. A ward has at least one bed. Visitors buy food at the cafeteria. The hospital system never links it to a patient. Careful: not every pair is connected.",
+          types: ["association", "none"],
+          fixedType: null,
+          w: 520, h: 210,
+          classes: [C("Doctor", 90, 45), C("Patient", 300, 45), C("Bed", 300, 165), C("Ward", 470, 165), C("Cafeteria", 90, 165)],
+          pairs: [
+            L("Doctor", "Patient", "association", { mult: ["1..*", "*"], note: "A patient sees at least one doctor. A doctor can have any number of patients." }),
+            L("Patient", "Bed", "association", { mult: ["0..1", "0..1"], note: "A patient is in at most one bed. A bed holds at most one patient." }),
+            L("Ward", "Bed", "association", { mult: ["1", "1..*"], note: "Every bed is in exactly one ward. A ward has at least one bed." }),
+            L("Patient", "Cafeteria", "none", { note: "Visitors buy food at the cafeteria. The hospital system never links it to a patient.", why: "Never linked: no line, so no numbers.", hint: "Does the system keep any link between {A} and {B}?" }),
+          ],
+        },
+      ],
+    },
+  },
+
+  /* ======================================================================= */
+  {
     id: "connect-classes",
     title: "Connect the classes",
     summary: "Read the story one pair at a time: pick the line, put its symbol at the right end, then write the numbers.",
-    requires: ["association", "multiplicity", "inheritance", "whole-part"],
+    requires: ["association", "inheritance", "aggregation", "whole-part", "multiplicity"],
     check: {
       type: "link",
       types: ALL_TYPES,
@@ -458,6 +536,30 @@ const BASE_CONCEPTS = [
  * same sets.
  */
 const EXTRA_SETS = {
+  aggregation: [
+    {
+      title: "Garage",
+      story: "A garage has mechanics, who find work at another garage if theirs closes. A car has wheels, which can be put on another car if it is scrapped. A mechanic repairs cars.",
+      w: 560, h: 210,
+      classes: [C("Garage", 80, 45), C("Mechanic", 80, 165), C("Car", 330, 45), C("Wheel", 330, 165)],
+      pairs: [
+        L("Garage", "Mechanic", "aggregation", { end: "a", why: "Close the garage and its mechanics work elsewhere. Diamond at Garage." }),
+        L("Wheel", "Car", "aggregation", { end: "b", why: "The wheels can go on another car. Diamond at Car." }),
+        L("Mechanic", "Car", "association", { why: "A mechanic repairs a car. A mechanic isn't part of it." }),
+      ],
+    },
+    {
+      title: "Music app",
+      story: "A playlist holds songs: delete the playlist and the songs stay in the library. An album groups songs too, and the songs stay if the album is removed from the app. A listener follows playlists.",
+      w: 560, h: 210,
+      classes: [C("Listener", 80, 45), C("Playlist", 280, 45), C("Song", 280, 165), C("Album", 480, 165)],
+      pairs: [
+        L("Playlist", "Song", "aggregation", { end: "a", why: "Delete the playlist and the songs stay. Diamond at Playlist." }),
+        L("Song", "Album", "aggregation", { end: "b", why: "Remove the album and the songs stay. Diamond at Album." }),
+        L("Listener", "Playlist", "association", { why: "A listener follows a playlist. A listener isn't part of it." }),
+      ],
+    },
+  ],
   association: [
     {
       title: "Restaurant",

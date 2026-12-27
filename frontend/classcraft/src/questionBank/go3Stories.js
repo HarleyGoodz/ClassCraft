@@ -5,6 +5,7 @@
  * Besides the shared scenes (pairs, tag), GO3 uses three of its own (components/go1/ConceptScenes.jsx):
  *   diagram:   classes and lines drawn one by one; select a line to read it in words.
  *   lifecycle: delete the whole and watch its parts survive (aggregation) or go with it (composition).
+ * (whole-part is the Composition concept: the id is kept from when it covered both.)
  *   count:     add or remove parts and see whether a multiplicity allows that many.
  */
 
@@ -31,6 +32,13 @@ export const GO3_STORIES = {
           scene: { type: "pairs", plain: true, pairs: [
             { from: "Student → Course", to: "a student takes courses" },
             { from: "Course → Student", to: "a course has students" },
+          ] },
+        },
+        {
+          say: "Neither one needs the other to exist. That's what makes it association, not a part of.",
+          scene: { type: "pairs", pairs: [
+            { from: "A student drops every course", to: "the student still exists" },
+            { from: "A course is cancelled", to: "its students still exist" },
           ] },
         },
         {
@@ -132,11 +140,6 @@ export const GO3_STORIES = {
           ] },
         },
         {
-          say: "The hollow triangle points to the parent.",
-          scene: { type: "diagram", w: 460, h: 200, tap: true, classes: [C("Animal", 230, 45), C("Dog", 110, 155), C("Cat", 350, 155)],
-            links: [L("Dog", "Animal", "inheritance", { end: "b" }), L("Cat", "Animal", "inheritance", { end: "b" })] },
-        },
-        {
           say: "The child gets everything the parent has, then adds its own.",
           scene: { type: "pairs", pairs: [
             { from: "Animal: - name, + eat()", to: "Dog has them too", note: "inherited" },
@@ -170,9 +173,58 @@ export const GO3_STORIES = {
     },
   ],
 
+  aggregation: [
+    {
+      scenario: "Disband the team",
+      steps: [
+        {
+          say: "A team is made of players. Disband the team.",
+          try: true,
+          scene: { type: "lifecycle", kind: "aggregation", whole: "lions : Team", parts: ["Ana", "Ben", "Carlo"], partClass: "Player" },
+        },
+        {
+          say: "The players live on, so the diamond is hollow. It sits at Team, the whole.",
+          scene: { type: "diagram", w: 460, h: 200, tap: true, classes: [C("Team", 230, 45), C("Player", 230, 155)],
+            links: [L("Team", "Player", "aggregation", { end: "a" })] },
+        },
+        {
+          say: "Part of it, but not owned for life: aggregation. Only working together: a plain line.",
+          scene: { type: "pairs", pairs: [
+            { from: "Player in a Team", to: "◇ aggregation", note: "lives on without the team" },
+            { from: "Coach trains a Team", to: "— association", note: "not a part of it" },
+          ] },
+        },
+      ],
+    },
+    {
+      scenario: "Where the diamond goes",
+      steps: [
+        {
+          say: "Find the whole: the one that holds the others.",
+          scene: { type: "tag", segments: [
+            "A ", t("song", "part", "attribute"), " is in a ", t("playlist", "whole", "class"), ". A ",
+            t("book", "part", "attribute"), " sits on a ", t("shelf", "whole", "class"), ".",
+          ] },
+        },
+        {
+          say: "Delete the playlist or take down the shelf: the songs and books are still there. Hollow diamonds, at the whole.",
+          scene: { type: "diagram", w: 520, h: 200, tap: true, classes: [C("Playlist", 110, 45), C("Song", 110, 155), C("Shelf", 400, 45), C("Book", 400, 155)],
+            links: [L("Playlist", "Song", "aggregation", { end: "a", ma: "*", mb: "*" }), L("Shelf", "Book", "aggregation", { end: "a", ma: "1", mb: "*" })] },
+        },
+        {
+          say: "The diamond never sits at the part.",
+          scene: { type: "pairs", pairs: [
+            { from: "Playlist ◇—— Song", to: "right", note: "diamond at the whole" },
+            { from: "Playlist ——◇ Song", to: "wrong", note: "that says a song holds playlists" },
+          ] },
+        },
+      ],
+    },
+  ],
+
   "whole-part": [
     {
-      scenario: "Delete the whole",
+      scenario: "Delete the order",
       steps: [
         {
           say: "An order is made of items. Delete the order.",
@@ -180,7 +232,7 @@ export const GO3_STORIES = {
           scene: { type: "lifecycle", kind: "composition", whole: "order1 : Order", parts: ["item1", "item2", "item3"], partClass: "OrderItem" },
         },
         {
-          say: "A team is made of players. Delete the team.",
+          say: "Compare: a team is made of players. Delete the team.",
           try: true,
           scene: { type: "lifecycle", kind: "aggregation", whole: "lions : Team", parts: ["Ana", "Ben", "Carlo"], partClass: "Player" },
         },
@@ -192,10 +244,10 @@ export const GO3_STORIES = {
       ],
     },
     {
-      scenario: "Where the diamond goes",
+      scenario: "Filled or hollow?",
       steps: [
         {
-          say: "The diamond always sits at the whole.",
+          say: "Both are parts. Only one goes with its whole.",
           scene: { type: "tag", segments: [
             "A ", t("room", "part", "attribute"), " is part of a ", t("house", "whole", "class"), ". A ",
             t("song", "part", "attribute"), " is part of a ", t("playlist", "whole", "class"), ".",
