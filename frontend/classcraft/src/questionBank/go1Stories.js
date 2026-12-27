@@ -184,8 +184,8 @@ const FIRST = {
     scenario: "The ATM screen",
     steps: [
       {
-        say: "Every attribute and method starts with a sign. It says which classes may use it, and each sign has a job.",
-        scene: { type: "signs", cls: "BankAccount", note: "Visibility is about code, not people: it says which classes may use a member. What a user sees on screen is up to the screens, and they show data by calling + methods like getBalance().", rows: [
+        say: "Here is what each sign is for in this class.",
+        scene: { type: "signs", cls: "BankAccount", rows: [
           { sign: "-", name: "private", example: "- balance : double", who: "Only BankAccount's own methods.",
             use: "Keeps the balance safe. The ATM screen can't write balance = 1000000. It has to call deposit() or withdraw(), which check the amount first." },
           { sign: "+", name: "public", example: "+ deposit(amount : double) : void", who: "Every class in the system.",
@@ -208,24 +208,37 @@ const FIRST = {
           ] },
       },
       {
+        say: "# and ~ let some classes in and keep others out. Pick who is calling, then try each line.",
+        try: true,
+        scene: { type: "access", object: "account", cls: "BankAccount", start: { balance: 3000, owner: "Maria", branchCode: "QC-01" },
+          members: ["- balance : double", "# owner : String", "~ branchCode : String", "+ getBalance() : double"],
+          callers: [
+            { name: "SavingsAccount", note: "a subclass of BankAccount, in the savings package", tries: [
+              { code: "this.owner", allowed: true, read: "owner", why: "owner is # protected, and SavingsAccount is a subclass of BankAccount, so it can use it." },
+              { code: "this.branchCode", allowed: false, why: "branchCode is ~ package. SavingsAccount sits in another package, and being a subclass doesn't count for ~." },
+            ] },
+            { name: "BankTeller", note: "in the same bank package, not a subclass", tries: [
+              { code: "account.branchCode", allowed: true, read: "branchCode", why: "branchCode is ~ package, and BankTeller is in the same bank package." },
+              { code: "account.owner", allowed: false, why: "owner is # protected. BankTeller isn't a subclass of BankAccount, so it can't use it." },
+            ] },
+            { name: "ATMScreen", note: "in the atm package, not a subclass", tries: [
+              { code: "account.owner", allowed: false, why: "owner is # protected, and ATMScreen isn't a subclass of BankAccount." },
+              { code: "account.branchCode", allowed: false, why: "branchCode is ~ package, and ATMScreen is in another package." },
+              { code: "account.getBalance()", allowed: true, read: "balance", why: "getBalance() is + public: every class can call it." },
+            ] },
+          ] },
+      },
+      {
         say: "The symbol at the start of each line decides who can use it.",
         scene: { type: "box", thing: { look: "card", title: "Bank account", values: { balance: 3000, owner: "Maria", branchCode: "QC-01" }, units: { balance: "peso" }, actions: { deposit: { field: "balance", by: 500 }, getBalance: { read: "balance" } } }, name: "BankAccount", attrs: ["- balance : double", "# owner : String", "~ branchCode : String"], methods: ["+ deposit(amount : double) : void", "+ getBalance() : double"], focus: "visibility" },
       },
       {
         say: "There are four kinds. Click each line in the class and see who can use it. Come back here any time.",
         scene: { type: "vismap", cls: "BankAccount", pkg: "BankTeller", pkgName: "bank", sub: "SavingsAccount", other: "ATMScreen", kinds: [
-          { sign: "-", who: "Only BankAccount itself. No other class can see it.",
-            use: "Most attributes: data that must only change in a controlled way.",
-            example: "- balance : double", why: "Nobody can type balance = 1000000. It changes only through deposit() and withdraw(), which check the amount first." },
-          { sign: "+", who: "Every class, anywhere in the system.",
-            use: "Methods other classes need to call: the account's front door.",
-            example: "+ deposit(amount : double) : void", why: "The ATM screen, the teller, anyone may call deposit(). The method itself guards the balance." },
-          { sign: "#", who: "BankAccount and its subclasses, like SavingsAccount. Outside classes can't.",
-            use: "Details a child class needs to build on, but outsiders shouldn't touch.",
-            example: "# owner : String", why: "SavingsAccount inherits owner and can use it. The ATM screen cannot." },
-          { sign: "~", who: "Classes in the same package (the same folder of code), like BankTeller.",
-            use: "Helpers shared inside one part of the system, hidden from the rest.",
-            example: "~ branchCode : String", why: "The bank's own classes share the branch code. An app in another package can't see it." },
+          { sign: "-", example: "- balance : double", who: "Only BankAccount", use: "Most attributes", why: "balance changes only through deposit() and withdraw()." },
+          { sign: "+", example: "+ deposit(amount : double) : void", who: "Every class", use: "Methods other classes call", why: "The ATM, the teller, anyone can call deposit()." },
+          { sign: "#", example: "# owner : String", who: "BankAccount and its subclasses", use: "Details subclasses build on", why: "SavingsAccount can use owner. ATMScreen can't." },
+          { sign: "~", example: "~ branchCode : String", who: "Classes in the same package (folder of code)", use: "Details shared inside one package", why: "BankTeller can use branchCode. ATMScreen can't." },
         ] },
       },
     ],
@@ -470,8 +483,8 @@ const SECOND = {
     scenario: "The report card",
     steps: [
       {
-        say: "Every attribute and method starts with a sign. It says which classes may use it, and each sign has a job.",
-        scene: { type: "signs", cls: "Student", note: "Visibility is about code, not people: it says which classes may use a member. What a parent sees in the app is up to the app's screens, and they show the grade by calling getGrade().", rows: [
+        say: "Here is what each sign is for in this class.",
+        scene: { type: "signs", cls: "Student", rows: [
           { sign: "-", name: "private", example: "- grade : int", who: "Only Student's own methods.",
             use: "Keeps the grade honest. The report card can't write grade = 100. A bonus goes through addBonus(), which checks the points first." },
           { sign: "+", name: "public", example: "+ getGrade() : int", who: "Every class in the system.",
@@ -494,24 +507,37 @@ const SECOND = {
           ] },
       },
       {
+        say: "# and ~ let some classes in and keep others out. Pick who is calling, then try each line.",
+        try: true,
+        scene: { type: "access", object: "ana", cls: "Student", start: { grade: 85, name: "Ana", section: "St. Jude" },
+          members: ["- grade : int", "# name : String", "~ section : String", "+ getGrade() : int"],
+          callers: [
+            { name: "HonorStudent", note: "a subclass of Student, in the honors package", tries: [
+              { code: "this.name", allowed: true, read: "name", why: "name is # protected, and HonorStudent is a subclass of Student, so it can use it." },
+              { code: "this.section", allowed: false, why: "section is ~ package. HonorStudent sits in another package, and being a subclass doesn't count for ~." },
+            ] },
+            { name: "GradeBook", note: "in the same school package, not a subclass", tries: [
+              { code: "ana.section", allowed: true, read: "section", why: "section is ~ package, and GradeBook is in the same school package." },
+              { code: "ana.name", allowed: false, why: "name is # protected. GradeBook isn't a subclass of Student, so it can't use it." },
+            ] },
+            { name: "ParentApp", note: "in the parent package, not a subclass", tries: [
+              { code: "ana.name", allowed: false, why: "name is # protected, and ParentApp isn't a subclass of Student." },
+              { code: "ana.section", allowed: false, why: "section is ~ package, and ParentApp is in another package." },
+              { code: "ana.getGrade()", allowed: true, read: "grade", why: "getGrade() is + public: every class can call it." },
+            ] },
+          ] },
+      },
+      {
         say: "Each member's first symbol says who may use it.",
         scene: { type: "box", thing: { look: "paper", title: "Report card", values: { grade: 85, name: "Ana", section: "St. Jude" }, actions: { addBonus: { field: "grade", by: 5 }, getGrade: { read: "grade" } } }, name: "Student", attrs: ["- grade : int", "# name : String", "~ section : String"], methods: ["+ addBonus(points : int) : void", "+ getGrade() : int"], focus: "visibility" },
       },
       {
         say: "Four symbols, from most closed to most open. Click each line in the class and see who can use it.",
         scene: { type: "vismap", cls: "Student", pkg: "GradeBook", pkgName: "school", sub: "HonorStudent", other: "ParentApp", kinds: [
-          { sign: "-", who: "Only Student itself.",
-            use: "Data that must be protected, like a grade.",
-            example: "- grade : int", why: "No other class can type grade = 100. It changes only through addBonus(), which follows the rules." },
-          { sign: "~", who: "Classes in the same package, like GradeBook in the school package.",
-            use: "Details the school's own classes share, hidden from outside apps.",
-            example: "~ section : String", why: "GradeBook groups students by section. The parent app in another package can't see it." },
-          { sign: "#", who: "Student and its subclasses, like HonorStudent.",
-            use: "Details a subclass builds on.",
-            example: "# name : String", why: "HonorStudent inherits name and can use it. Outside classes can't." },
-          { sign: "+", who: "Every class.",
-            use: "Methods others need to call.",
-            example: "+ getGrade() : int", why: "The report card and the parent app can both ask for the grade, but only read it." },
+          { sign: "-", example: "- grade : int", who: "Only Student", use: "Data to protect, like a grade", why: "grade changes only through addBonus()." },
+          { sign: "~", example: "~ section : String", who: "Classes in the same package (folder of code)", use: "Details shared inside one package", why: "GradeBook can use section. ParentApp can't." },
+          { sign: "#", example: "# name : String", who: "Student and its subclasses", use: "Details subclasses build on", why: "HonorStudent can use name. Outside classes can't." },
+          { sign: "+", example: "+ getGrade() : int", who: "Every class", use: "Methods other classes call", why: "ParentApp can call getGrade() to read the grade." },
         ] },
       },
     ],

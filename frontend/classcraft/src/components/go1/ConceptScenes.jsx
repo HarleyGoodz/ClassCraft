@@ -15,22 +15,70 @@
 import { Fragment, useEffect, useState } from "react";
 import UmlDiagram from "./UmlDiagram";
 import Person from "./Person";
-import { readLink } from "../../questionBank/linkCheck";
+import { describeLink, readLink } from "../../questionBank/linkCheck";
 
 const VIS = { "-": "private", "+": "public", "#": "protected", "~": "package" };
 
-// What one line of a class box is, in a few words.
-function describeLine(line, className) {
-  if (line === className) return "Class name: says what kind of thing this is.";
+// What a type holds, in a few plain words.
+const TYPE_WORDS = {
+  String: "text",
+  double: "a number with decimals",
+  float: "a number with decimals",
+  int: "a whole number",
+  long: "a big whole number",
+  boolean: "true or false",
+  char: "one letter or symbol",
+};
+const typeWords = (type) => TYPE_WORDS[type] ?? (/^List|\[\]$/.test(type) ? "a list of values" : `a ${type} object`);
+// Who may use a member, by its sign.
+const WHO_MAY = {
+  "-": (cls) => `only ${cls}`,
+  "+": () => "any class",
+  "#": (cls) => `${cls} and its subclasses`,
+  "~": () => "classes in the same package",
+};
+
+// What one line of a class box is, as a short card: the kind of line, its name, then a few
+// labelled rows (who may use it, what it needs, what it gives back or holds right now).
+function describeLine(line, className, thing = null, values = {}) {
+  if (line === className) return { kind: "Class", title: className, rows: [["Is", `the blueprint every ${className} is made from`]] };
   const method = line.match(/^([-+#~]) (\w+)\((.*)\)(?: : (.+))?$/);
   if (method) {
-    const [, sign, name, , returns] = method;
-    if (name === className) return `Constructor (${VIS[sign]}): creates a new ${className}.`;
-    return `Method (${VIS[sign]}): an action.${returns && returns !== "void" ? ` Gives back a ${returns}.` : ""}`;
+    const [, sign, name, params, returns] = method;
+    const who = [`${sign} ${VIS[sign]}`, WHO_MAY[sign](className), sign];
+    const inputs = params.split(",").map((p) => p.trim()).filter(Boolean).map((p) => {
+      const [pName, pType] = p.split(":").map((x) => x.trim());
+      return pType ? `${pName}, ${typeWords(pType)}` : pName;
+    });
+    const needs = ["Needs", inputs.length ? inputs.join("; ") : "nothing"];
+    if (name === className) return { kind: "Constructor", title: `${name}()`, rows: [["Does", `makes a new ${className}`], who, needs] };
+    const gives = ["Gives back", !returns || returns === "void" ? "nothing (void)" : `${returns}, ${typeWords(returns)}`];
+    return { kind: "Method", title: `${name}()`, rows: [who, needs, gives] };
   }
   const attr = line.match(/^([-+#~]) (\w+) : (.+)$/);
-  if (attr) return `Attribute (${VIS[attr[1]]}): a detail. Holds a ${attr[3]}.`;
-  return line;
+  if (attr) {
+    const [, sign, name, type] = attr;
+    const rows = [[`${sign} ${VIS[sign]}`, WHO_MAY[sign](className), sign], [type, typeWords(type)]];
+    if (thing && values[name] !== undefined) rows.push(["Now", thingValue(thing, name, values[name])]);
+    return { kind: "Attribute", title: name, rows };
+  }
+  return { kind: "", title: line, rows: [] };
+}
+
+const WORD_LABELS = new Set(["Is", "Does", "Needs", "Gives back", "Now"]);
+function LineCard({ line }) {
+  return (
+    <div className="sc-line-card sc-note">
+      <p className="sc-line-head">{line.kind && <span className="sc-line-kind">«{line.kind.toLowerCase()}»</span>}<code>{line.title}</code></p>
+      {line.rows.length > 0 && (
+        <dl>
+          {line.rows.map(([label, text, sign]) => (
+            <div key={label} className={sign ? `is-${VIS[sign]}` : ""}><dt>{sign ? label : WORD_LABELS.has(label) ? `${label.toLowerCase()}:` : `${label}:`}</dt><dd>{text}</dd></div>
+          ))}
+        </dl>
+      )}
+    </div>
+  );
 }
 
 const delayStyle = (seconds) => ({ animationDelay: `${seconds}s` });
@@ -270,9 +318,15 @@ function Box({ scene }) {
           buttons={methodLines.map((m) => ({ name: readLine(m, name).name, active: picked === m, onPress: () => pick(m) }))}
         />
       )}
-      <p className="sc-box-tip" aria-live="polite">
-        {picked ? describeLine(picked, name) : "Select a line to identify it."}
-      </p>
+      {/* Every line's card sits in the same cell, so the row keeps the biggest card's size. */}
+      <div className={`sc-box-tip sc-tip-stack ${picked ? "has-card" : ""}`} aria-live="polite">
+        <p className={`sc-tip-empty ${picked ? "is-ghost" : ""}`} aria-hidden={picked ? true : undefined}>Select a line to identify it.</p>
+        {[name, ...attrs, ...methods].map((text) => (
+          <div key={text} className={picked === text ? "is-on" : "is-ghost"} aria-hidden={picked === text ? undefined : true}>
+            <LineCard line={describeLine(text, name, thing, values)} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -305,8 +359,33 @@ function Stamp({ scene }) {
 
 /* ---------- signs: a plain key, one row per visibility sign ---------- */
 // Each row: the sign and its name, a member of the class that uses it, which classes may use
-// it, and what it is for in this story. A note under the table can head off a misreading.
+// it, and what it is for in this story. With key, a plain key instead: each sign, its name and
+// what it means, with no class (the lesson's first step).
 function Signs({ scene }) {
+  if (scene.key) {
+    return (
+      <div className="sc-signs-wrap">
+        <table className="sc-signs is-key">
+          <thead>
+            <tr>
+              <th scope="col">Symbol</th>
+              <th scope="col">Visibility</th>
+              <th scope="col">Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            {scene.rows.map((row, i) => (
+              <tr key={row.sign} className="sc-rise" style={delayStyle(0.15 + i * 0.35)}>
+                <td><span className={`sc-signs-sign is-${row.name}`}>{row.sign}</span></td>
+                <td className="sc-signs-name">{row.name[0].toUpperCase() + row.name.slice(1)}</td>
+                <td>{row.meaning}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
   return (
     <div className="sc-signs-wrap">
       <table className="sc-signs">
@@ -535,7 +614,8 @@ function itemValue(item, v) {
 }
 // What a line tried to write: "account.balance = 1000000" → 1000000.
 const triedValue = (code) => {
-  const m = code.match(/=\s*(-?[\d.]+)/);
+  // Only a plain "= value" puts a new value in; "-= 5000" takes some out.
+  const m = code.match(/(?<![-+*/])=\s*(-?[\d.]+)/);
   return m ? Number(m[1]) : null;
 };
 
@@ -602,9 +682,14 @@ function AccessItem({ item, value, result }) {
   );
 }
 
+// callers (optional): several classes to run the lines from, each { name, note, tries }; the
+// learner picks one. Without it, one caller (scene.caller) and its tries (scene.tries).
 function Access({ scene }) {
   const [values, setValues] = useState(scene.start);
   const [result, setResult] = useState(null); // { ok, text, key, code, member }; key replays the animation
+  const callers = scene.callers ?? [{ name: scene.caller, label: scene.callerLabel, tries: scene.tries }];
+  const [callerAt, setCallerAt] = useState(0);
+  const caller = callers[callerAt];
 
   function attempt(tryItem) {
     const member = scene.members.findIndex((m) => memberName(m) === usedName(tryItem.code));
@@ -613,19 +698,47 @@ function Access({ scene }) {
       setResult((last) => ({ ...base, ok: false, text: tryItem.why, key: (last?.key ?? 0) + 1, effect: "blocked", tried: triedValue(tryItem.code) }));
       return;
     }
-    if (tryItem.field) setValues((v) => ({ ...v, [tryItem.field]: v[tryItem.field] + tryItem.by }));
-    const read = tryItem.read ? ` → ${values[tryItem.read].toLocaleString()}` : "";
+    // `to` sets the field (an = or a setter), `by` adds to it (deposit).
+    const next = tryItem.field ? (tryItem.to !== undefined ? tryItem.to : values[tryItem.field] + tryItem.by) : undefined;
+    // A guarding method (floor) refuses a change that would take the value below it.
+    if (tryItem.floor !== undefined && next < tryItem.floor) {
+      setResult((last) => ({ ...base, ok: true, text: tryItem.refuse, key: (last?.key ?? 0) + 1, effect: "read" }));
+      return;
+    }
+    if (tryItem.field) setValues((v) => ({ ...v, [tryItem.field]: next }));
+    const read = tryItem.read ? ` → ${typeof values[tryItem.read] === "number" ? values[tryItem.read].toLocaleString() : `"${values[tryItem.read]}"`}` : "";
     setResult((last) => ({
       ...base, ok: true, text: `${tryItem.why}${read}`, key: (last?.key ?? 0) + 1,
-      effect: tryItem.field ? "change" : "read", delta: tryItem.by,
+      effect: tryItem.field ? "change" : "read", delta: tryItem.field ? next - values[tryItem.field] : undefined,
     }));
   }
 
   return (
     <div className={`sc-access ${scene.item ? "has-item" : ""}`}>
       <div className="sc-access-caller">
-        <span className="sc-access-who">Called from <code>{scene.caller}</code></span>
-        {scene.tries.map((tryItem) => (
+        {callers.length > 1 ? (
+          <>
+            <span className="sc-access-who">Called from</span>
+            <div className="sc-access-pick" role="radiogroup" aria-label="Who is calling">
+              {callers.map((c, k) => (
+                <button
+                  key={c.name}
+                  type="button"
+                  role="radio"
+                  aria-checked={k === callerAt}
+                  className={`sc-access-pick-btn ${k === callerAt ? "is-on" : ""}`}
+                  onClick={() => { setCallerAt(k); setResult(null); }}
+                >
+                  <code>{c.name}</code>
+                </button>
+              ))}
+            </div>
+            {caller.note && <span className="sc-access-note">{caller.name}: {caller.note}</span>}
+          </>
+        ) : (
+          <span className="sc-access-who">Called from <code>{caller.name}</code></span>
+        )}
+        {caller.tries.map((tryItem) => (
           <button
             key={tryItem.code}
             type="button"
@@ -636,6 +749,9 @@ function Access({ scene }) {
           </button>
         ))}
       </div>
+      {/* The object, with a slot under it that always takes its line: the "used" tag goes there,
+          so picking a line never changes the object's size or moves the row. */}
+      <div className="sc-access-obj">
       <div className={`sc-object is-live ${result ? (result.ok ? "is-ok" : "is-blocked") : ""}`} key={result?.key}>
         <div className="sc-uml-part sc-uml-name"><code><u>{scene.object} : {scene.cls}</u></code></div>
         <div className="sc-uml-part">
@@ -643,49 +759,83 @@ function Access({ scene }) {
             const hit = result?.member === k;
             return (
               <code key={m} className={`sc-plain sc-access-member ${hit ? `is-target ${result.ok ? "is-ok" : "is-blocked"}` : ""}`}>
-                <span className={`sc-vis ${m.startsWith("-") ? "is-private" : "is-public"}`}>{m[0]}</span>
+                <span className={`sc-vis is-${SIGN_NAME[m[0]]}`}>{m[0]}</span>
                 {memberText(m, values)}
-                {hit && (
-                  <span className="sc-access-pin">
-                    {result.ok ? "✓ used" : "🔒 blocked"} · {m[0]} {SIGN_NAME[m[0]]}
-                  </span>
-                )}
               </code>
             );
           })}
         </div>
       </div>
+      <p className={`sc-access-slot ${result ? (result.ok ? "is-ok" : "is-blocked") : ""}`} key={`slot-${result?.key}`} aria-hidden={result ? undefined : true}>
+        {result && result.member >= 0
+          ? <span className="sc-access-pin">{result.ok ? "✓ used" : "🔒 blocked"} · <code>{memberName(scene.members[result.member])}</code> is {scene.members[result.member][0]} {SIGN_NAME[scene.members[result.member][0]]}</span>
+          : "\u00a0"}
+      </p>
+      </div>
       {scene.item && <AccessItem item={scene.item} value={values[scene.item.field]} result={result} />}
       <p className={`sc-log ${result ? (result.ok ? "is-ok" : "is-blocked") : ""}`} aria-live="polite">
-        {result ? <><strong>{result.ok ? "Allowed." : "Blocked."}</strong> {result.text}</> : `Run each line from ${scene.callerLabel ?? scene.caller}.`}
+        {result ? <><strong>{result.ok ? "Allowed." : "Blocked."}</strong> {result.text}</> : `Run each line from ${caller.label ?? caller.name}.`}
       </p>
     </div>
   );
 }
 
 /* ---------- diagram: classes and lines; select a line to read it ---------- */
-function Diagram({ scene, still }) {
+const linkKey = (l) => [l.a, l.b, l.type, l.end, l.ma, l.mb, l.label, l.state].join("|");
+// Whether the last diagram had its note column open: the next step of the same diagram starts
+// that way too, so its classes don't slide back to the middle between steps.
+let diagramOpen = false;
+function Diagram({ scene, still, prev }) {
   const [picked, setPicked] = useState(null);
+  const continues = prev?.type === "diagram" && prev.w === scene.w && prev.h === scene.h;
+  const [open, setOpen] = useState(() => (still ? false : continues && diagramOpen));
+  // Clicking the open line again closes the note, and the diagram slides back to the middle.
+  const pick = (i) => {
+    const again = picked === i && open;
+    setPicked(again ? null : i);
+    setOpen(!again);
+  };
+  useEffect(() => {
+    if (!still) diagramOpen = open;
+  }, [open, still]);
+  // Classes and lines the step before already showed stay put; only the new ones animate in.
+  const known = prev?.type === "diagram" && prev.w === scene.w && prev.h === scene.h
+    ? { classes: new Set(prev.classes.map((c) => c.id ?? c.name)), links: new Set(prev.links.map(linkKey)), key: linkKey }
+    : null;
   const pickable = scene.links.length > 0;
   return (
-    <div className="sc-diagram">
+    <div className={`sc-diagram ${open ? "is-open" : ""}`}>
+      <div className="sc-diagram-figure">
       <UmlDiagram
         w={scene.w}
         h={scene.h}
         classes={scene.classes}
         links={scene.links}
         animate={!still}
+        known={known}
         members
         sx={1.25}
-        onPick={pickable ? setPicked : undefined}
+        onPick={pickable ? pick : undefined}
         picked={picked}
         title={scene.links.length ? scene.links.map(readLink).join(" ") : `Classes: ${scene.classes.map((c) => c.name).join(", ")}`}
       />
-      {(pickable || scene.note) && (
-        <p className="sc-box-tip" aria-live="polite">
-          {picked !== null ? readLink(scene.links[picked]) : scene.note ?? "Select a line to read it."}
+      {/* Before the first click: the diagram sits in the middle with a hint under it. */}
+      <p className={`sc-diagram-hint ${open || !(pickable || scene.note) ? "is-gone" : ""}`}>
+        {scene.note ?? "Select a line to read it."}
+      </p>
+      </div>
+      {/* The first click opens the note column: it grows in from the right and the diagram glides
+          left. Every line's note sits in the same cell; only the picked one shows. */}
+      <div className="sc-box-tip sc-tip-stack sc-diagram-notes has-card" aria-live="polite" aria-hidden={open ? undefined : true}>
+        <p className={`sc-tip-empty ${picked !== null ? "is-ghost" : ""} ${pickable || scene.note ? "" : "is-blank"}`}>
+          {scene.note ?? (pickable ? "Select a line to read it." : "\u00a0")}
         </p>
-      )}
+        {scene.links.map((link, i) => (
+          <div key={i} className={picked === i ? "is-on" : "is-ghost"} aria-hidden={picked === i ? undefined : true}>
+            <LineCard line={describeLink(link)} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -965,13 +1115,21 @@ function VisMap({ scene }) {
         </div>
         {caller("sub", scene.sub, `subclass of ${scene.cls}`, 2)}
       </div>
-      <div className={`sc-vm-explain is-${VIS[sign]}`} key={sign}>
-        <p className="sc-vm-lead">
-          <span className="sc-vm-symbol">{sign}</span>
-          <span><strong>{VIS[sign]}</strong>: {kind.who}</span>
-        </p>
-        <p className="sc-vm-why"><code>{kind.example}</code> {kind.why}</p>
-        <p className="sc-vm-use"><span>Use it for</span>{kind.use}</p>
+      {/* Every note sits in the same cell, so the panel keeps the tallest one's size. */}
+      <div className="sc-vm-notes">
+        {scene.kinds.map((k) => {
+          const on = k.sign === sign;
+          return (
+            <div key={k.sign} className={`sc-vm-explain sc-note is-${VIS[k.sign]} ${on ? "is-on" : "is-ghost"}`} aria-hidden={!on || undefined}>
+              <p className="sc-note-title"><b>{k.sign}</b> {VIS[k.sign]}</p>
+              <dl className="sc-vm-facts">
+                <div><dt>who:</dt><dd>{k.who}</dd></div>
+                <div><dt>here:</dt><dd>{k.why}</dd></div>
+                <div><dt>use for:</dt><dd>{k.use}</dd></div>
+              </dl>
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -1030,10 +1188,103 @@ function Skit({ scene, still }) {
   );
 }
 
-const SCENES = { anatomy: Anatomy, vismap: VisMap, skit: Skit, dispatch: Dispatch, diagram: Diagram, lifecycle: Lifecycle, count: Count, crowd: Crowd, form: Form, box: Box, stamp: Stamp, pairs: Pairs, signs: Signs, tag: Tag, call: Call, ctor: Ctor, access: Access };
+/* ---------- define: what the concept is, before the scenario starts ---------- */
+// scene: { term, badge: { text, tone }, text, case: { title, lines }, points: [[label, text]],
+// compare: [[relationship, can each exist on its own?]] with compareAt (this one's row), rule,
+// tip, example (a scene), exampleLabel }.
+// rule and tip: where a relationship's symbol goes. example: this scenario's own case, drawn.
+/* The definition, read like a teacher would say it: the meaning and one example in a short
+ * paragraph, this scenario's diagram with the symbol rule under it, and the question to ask.
+ * Relationships taught so far are compared at the end. */
+function Define({ scene, still }) {
+  const Example = scene.example ? SCENES[scene.example.type] : null;
+  return (
+    <div className={`sc-define ${still ? "is-still" : ""}`}>
+      <p className="sc-define-term">
+        {scene.term}
+        {scene.badge && <span className={`sc-define-badge is-${scene.badge.tone}`}>{scene.badge.text}</span>}
+      </p>
+      {scene.text && <p className="sc-define-text">
+        {scene.text.split(/\*\*(.+?)\*\*/).map((part, k) => (k % 2 ? <strong key={k}>{part}</strong> : part))}
+      </p>}
+      {scene.points?.length > 0 && (
+        <dl className="sc-define-keys">
+          {scene.points.map(([label, text]) => (
+            <div key={label}><dt>{label}</dt><dd>{text}</dd></div>
+          ))}
+        </dl>
+      )}
+      {Example && (
+        <figure className="sc-define-example">
+          {scene.rule && <figcaption>{scene.rule}</figcaption>}
+          <Example scene={scene.example} still={still} />
+        </figure>
+      )}
+      {scene.tip && <p className="sc-define-ask">{scene.tip}</p>}
+      {scene.compare && (
+        <table className="sc-define-compare">
+          <caption>Quick comparison</caption>
+          <thead><tr><th scope="col">Relationship</th><th scope="col">Can exist independently?</th></tr></thead>
+          <tbody>
+            {scene.compare.map(([name, answer], k) => (
+              <tr key={name} className={k === scene.compareAt ? "is-this" : ""}><td>{name}</td><td>{answer}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
+
+/* ---------- place: click the class where the relationship's symbol goes ---------- */
+// scene: { a, b, kind: "composition" | "aggregation" | "inheritance", answer: "a" | "b", why,
+// miss }. A wrong click says why that end doesn't fit (miss), never which end does; the learner
+// tries again. The right click draws the symbol there and says why (why). Both classes stay
+// clickable, also after a right answer, so the learner can try the other end and see why not.
+const PLACE_SYMBOL = {
+  composition: { a: "◆", b: "◆", name: "filled diamond" },
+  aggregation: { a: "◇", b: "◇", name: "hollow diamond" },
+  inheritance: { a: "◁", b: "▷", name: "hollow triangle" },
+};
+function Place({ scene }) {
+  const [tries, setTries] = useState([]); // the ends clicked so far
+  const last = tries.at(-1);
+  const done = last === scene.answer;
+  const symbol = PLACE_SYMBOL[scene.kind];
+  const box = (end) => (
+    <button
+      type="button"
+      className={`sc-place-class ${last === end ? (done ? "is-right" : "is-wrong") : ""}`}
+      onClick={() => setTries((t) => [...t, end])}
+      aria-label={`Put the ${symbol.name} at ${scene[end]}`}
+    >
+      <code>{scene[end]}</code>
+    </button>
+  );
+  return (
+    <div className="sc-place">
+      <div className="sc-place-row">
+        {box("a")}
+        <span className={`sc-place-sym ${done && scene.answer === "a" ? "is-on" : ""}`} aria-hidden="true">{symbol.a}</span>
+        <span className="sc-place-line" aria-hidden="true" />
+        <span className={`sc-place-sym ${done && scene.answer === "b" ? "is-on" : ""}`} aria-hidden="true">{symbol.b}</span>
+        {box("b")}
+      </div>
+      <p className={`sc-log ${last ? (done ? "is-ok" : "is-blocked") : ""}`} aria-live="polite">
+        {done
+          ? <><strong>Right.</strong> {scene.why}</>
+          : last
+            ? <><strong>Not that end.</strong> {scene.miss}</>
+            : `Click the class that gets the ${symbol.name}.`}
+      </p>
+    </div>
+  );
+}
+
+const SCENES = { define: Define, place: Place, anatomy: Anatomy, vismap: VisMap, skit: Skit, dispatch: Dispatch, diagram: Diagram, lifecycle: Lifecycle, count: Count, crowd: Crowd, form: Form, box: Box, stamp: Stamp, pairs: Pairs, signs: Signs, tag: Tag, call: Call, ctor: Ctor, access: Access };
 
 // still: no animation, the scene as it ends (used by the simple view).
-export default function Scene({ scene, still = false }) {
+export default function Scene({ scene, still = false, prev = null }) {
   const View = SCENES[scene.type];
-  return View ? <View scene={scene} still={still} /> : null;
+  return View ? <View scene={scene} still={still} prev={prev} /> : null;
 }

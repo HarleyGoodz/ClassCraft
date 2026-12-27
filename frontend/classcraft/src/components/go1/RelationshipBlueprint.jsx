@@ -31,7 +31,7 @@ export default function RelationshipBlueprint({ progress, focusId, nextId, onFoc
   const counted = done("multiplicity");
   const num = (id) => (counted ? id : "");
 
-  // One drawn line per concept (whole-part draws two), plus a badge-only entry for
+  // One drawn line per concept (aggregation and composition each draw one), plus a badge-only entry for
   // multiplicity, which adds numbers instead of a line.
   const line = (concept, link, badge = true) => ({
     ...link,
@@ -46,8 +46,8 @@ export default function RelationshipBlueprint({ progress, focusId, nextId, onFoc
     line("inheritance", { a: "Student", b: "Person", type: "inheritance", end: "b" }),
     line("association", { a: "Student", b: "Course", type: "association", ma: num("*"), mb: num("1..*"), badgeAt: 0.36 }),
     line("multiplicity", { a: "Student", b: "Course", type: "association", badgeOnly: true, badgeAt: 0.64 }),
-    line("whole-part", { a: "School", b: "Student", type: "aggregation", end: "a", ma: num("1"), mb: num("*") }),
-    line("whole-part", { a: "School", b: "Department", type: "composition", end: "a", ma: num("1"), mb: num("1..*") }, false),
+    line("aggregation", { a: "School", b: "Student", type: "aggregation", end: "a", ma: num("1"), mb: num("*") }),
+    line("whole-part", { a: "School", b: "Department", type: "composition", end: "a", ma: num("1"), mb: num("1..*") }),
     line("connect-classes", { a: "Course", b: "Department", type: "association", ma: num("*"), mb: num("1") }),
   ];
   // The multiplicity badge highlights the numbers' line too.

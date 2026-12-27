@@ -24,6 +24,39 @@ export const GO4_ACTIVITY_KEY = "learn-pillars";
 const w = (text, bin, why, hint, note) => ({ text, bin, why, hint, note });
 // One UML line to fix by typing (or leave). pattern: a RegExp for the line without spaces.
 const fix = (given, context, accept, okWhy, why, pattern) => ({ given, context, accept, okWhy, why, pattern });
+// Polymorphism: what running this subclass's override does, shown after a check.
+// { call, has, work, out }: the call made, the object's values, how it works it out, the result.
+const run = (box, call, has, work, out) => ({ ...box, run: { call, has, work, out } });
+
+// The real object behind each subclass in the polymorphism check, drawn when the app runs the
+// call on it. look: shape (a drawing), pet, or one of the GO1 thing looks (card, paper, phone).
+// fields: [label, value, value after the call?]; the ones in has light up as the object works.
+export const POLY_OBJECTS = {
+  Circle: { look: "shape", shape: "circle", fields: [["radius", "2"]] },
+  Square: { look: "shape", shape: "square", fields: [["side", "3"]] },
+  Triangle: { look: "shape", shape: "triangle", fields: [["base", "4"], ["height", "3"]] },
+  Rectangle: { look: "shape", shape: "rectangle", fields: [["width", "5"], ["height", "2"]] },
+  Dog: { look: "pet", face: "🐶", fields: [["name", "Bantay"]] },
+  Cat: { look: "pet", face: "🐱", fields: [["name", "Muning"]] },
+  Cow: { look: "pet", face: "🐮", fields: [["name", "Bessie"]] },
+  Duck: { look: "pet", face: "🦆", fields: [["name", "Dilaw"]] },
+  CardPayment: { look: "card", tone: "blue", title: "Credit card", fields: [["card", "•••• 4821"], ["charged", "₱0", "₱500"]] },
+  CashPayment: { look: "paper", title: "Cash", fields: [["cash given", "₱1,000"], ["change", "₱0", "₱500"]] },
+  EWalletPayment: { look: "phone", title: "E-wallet", fields: [["balance", "₱800", "₱300"]] },
+  BankTransfer: { look: "card", tone: "green", title: "Bank account", fields: [["balance", "₱5,000", "₱4,500"]] },
+  EmailNotification: { look: "paper", title: "Email", fields: [["to", "ana@school.edu"], ["inbox", "0 new", "1 new"]] },
+  SmsNotification: { look: "phone", title: "Messages", fields: [["to", "0917 555 0123"], ["texts", "0 new", "1 new"]] },
+  PushNotification: { look: "phone", title: "Lock screen", fields: [["to", "Ana's phone"], ["alerts", "0", "1"]] },
+  ChatNotification: { look: "phone", title: "Group chat", fields: [["to", "class group chat"], ["posts", "12", "13"]] },
+  Manager: { look: "paper", title: "Payslip", fields: [["salary", "₱40,000"], ["bonus", "₱10,000"]] },
+  Intern: { look: "paper", title: "Payslip", fields: [["allowance", "₱8,000"]] },
+  Contractor: { look: "paper", title: "Payslip", fields: [["hours", "120"], ["rate", "₱300"]] },
+  PartTimer: { look: "paper", title: "Payslip", fields: [["hours", "80"], ["rate", "₱150"]] },
+  MotorRide: { look: "card", tone: "orange", title: "Motor ride", fields: [["base", "₱20"], ["per km", "₱10"], ["trip", "5 km"]] },
+  CarRide: { look: "card", tone: "blue", title: "Car ride", fields: [["base", "₱45"], ["per km", "₱15"], ["trip", "5 km"]] },
+  JeepneyRide: { look: "card", tone: "green", title: "Jeepney ride", fields: [["base", "₱13"], ["per km", "₱2"], ["trip", "5 km"]] },
+  TricycleRide: { look: "card", tone: "orange", title: "Tricycle ride", fields: [["base", "₱30"], ["per km", "₱5"], ["trip", "5 km"]] },
+};
 
 // A parameter name: starts lowercase, then letters or digits.
 const P = "[a-z][A-Za-z0-9]*";
@@ -245,7 +278,9 @@ const BASE_CONCEPTS = [
       layout: "list",
       board: "bins",
       boardLayout: "family",
-      prompt: "Move the shared members up to the parent.",
+      // Each placed member also gets its visibility (+ - #), as in Build the class.
+      signBins: ["parent", "a", "b"],
+      prompt: "Move the shared members up to the parent, and give each one its visibility.",
       sets: [
         {
           title: "Vehicles",
@@ -334,33 +369,33 @@ const BASE_CONCEPTS = [
       fieldLabel: "UML line",
       editor: "override",
       prompt: "Make each subclass override the parent's method.",
-      how: "Each subclass box shows the parent's line it overrides. Make the subclass's line match it: the same sign, name, input types and return type (input names may differ). A subclass's own new method stays as it is.",
+      how: "Each subclass overrides the parent's method. Make its line match the parent's: the same sign, name, input types and return type (input names may differ). A method only the subclass has stays as it is.",
       sets: [
         {
           title: "Shapes",
           boxes: [
-            fix("+ circleArea() : double", "Circle overrides Shape's + area() : double", ["+ area() : double"], "Same name as the parent's, so a call to area() reaches Circle's version.", "A new name makes a new method. Which name does the parent use?"),
-            fix("+ area() : int", "Square overrides + area() : double", ["+ area() : double"], "An override gives back the same type as the parent's.", "Compare the return type with the parent's."),
-            fix("+ area() : double", "Triangle overrides + area() : double", ["+ area() : double"], "Already right: the same line as the parent's.", KEEP),
-            fix("+ Area() : double", "Rectangle overrides + area() : double", ["+ area() : double"], "The name must match exactly: area, lowercase.", "Check the first letter of the name."),
+            run(fix("+ circleArea() : double", "Circle overrides Shape's + area() : double", ["+ area() : double"], "Same name as the parent's, so a call to area() reaches Circle's version.", "A new name makes a new method. Which name does the parent use?"), "area()", "radius = 2", "3.14 × 2 × 2", "12.56"),
+            run(fix("# area() : int", "Square overrides + area() : double", ["+ area() : double"], "The same sign and return type as the parent's: + and double.", "Compare the sign and the return type with the parent's."), "area()", "side = 3", "3 × 3", "9"),
+            run(fix("+ area() : double", "Triangle overrides + area() : double", ["+ area() : double"], "Already right: the same line as the parent's.", KEEP), "area()", "base = 4, height = 3", "4 × 3 ÷ 2", "6"),
+            run(fix("~ Area() : double", "Rectangle overrides + area() : double", ["+ area() : double"], "The parent's sign and its exact name: + area, lowercase.", "Compare the sign and the name with the parent's."), "area()", "width = 5, height = 2", "5 × 2", "10"),
           ],
         },
         {
           title: "Animals",
           boxes: [
-            fix("+ bark() : String", "Dog overrides Animal's + speak() : String", ["+ speak() : String"], "speak(), like the parent: Dog answers it with a bark.", "A new name makes a new method. Which name does the parent use?"),
-            fix("+ speak() : String", "Cat overrides + speak() : String", ["+ speak() : String"], "Already right: the same line as the parent's.", KEEP),
-            fix("+ speak(times : int) : String", "Cow overrides + speak() : String", ["+ speak() : String"], "The parent's speak() takes no inputs, so the override takes none.", "Compare the inputs with the parent's."),
-            fix("- speak() : String", "Duck overrides + speak() : String", ["+ speak() : String"], "An override keeps the parent's +: everyone can still call it.", "Compare the sign with the parent's."),
+            run(fix("+ bark() : String", "Dog overrides Animal's + speak() : String", ["+ speak() : String"], "speak(), like the parent: Dog answers it with a bark.", "A new name makes a new method. Which name does the parent use?"), "speak()", "", "", "\"Woof!\""),
+            run(fix("+ speak() : String", "Cat overrides + speak() : String", ["+ speak() : String"], "Already right: the same line as the parent's.", KEEP), "speak()", "", "", "\"Meow!\""),
+            run(fix("# speak(times : int) : String", "Cow overrides + speak() : String", ["+ speak() : String"], "+, and no inputs, like the parent's speak().", "Compare the sign and the inputs with the parent's."), "speak()", "", "", "\"Moo!\""),
+            run(fix("- speak() : String", "Duck overrides + speak() : String", ["+ speak() : String"], "An override keeps the parent's +: everyone can still call it.", "Compare the sign with the parent's."), "speak()", "", "", "\"Quack!\""),
           ],
         },
         {
           title: "Payments",
           boxes: [
-            fix("+ payByCard(amount : double) : boolean", "CardPayment overrides Payment's + pay(amount : double) : boolean", ["+ pay(amount : double) : boolean"], "pay(), like the parent: the checkout calls pay() on any payment.", "A new name makes a new method. Which name does the parent use?", re(`\\+pay\\(${P}:double\\):boolean`)),
-            fix("+ pay(amount : double) : boolean", "CashPayment overrides + pay(amount : double) : boolean", ["+ pay(amount : double) : boolean"], "Already right: the same line as the parent's.", KEEP, re(`\\+pay\\(${P}:double\\):boolean`)),
-            fix("+ pay(amount : double) : void", "EWalletPayment overrides + pay(amount : double) : boolean", ["+ pay(amount : double) : boolean"], "The parent gives back a boolean, so the override does too.", "Compare the return type with the parent's.", re(`\\+pay\\(${P}:double\\):boolean`)),
-            fix("+ pay(value : double) : boolean", "BankTransfer overrides + pay(amount : double) : boolean", ["+ pay(value : double) : boolean"], "Already right: the input's name may differ; its type matches.", "This one was right: only the input's type has to match. Put it back.", re(`\\+pay\\(${P}:double\\):boolean`)),
+            run(fix("~ payByCard(amount : double) : boolean", "CardPayment overrides Payment's + pay(amount : double) : boolean", ["+ pay(amount : double) : boolean"], "+ pay(), like the parent: the checkout calls pay() on any payment.", "Compare the sign and the name with the parent's.", re(`\\+pay\\(${P}:double\\):boolean`)), "pay(500)", "card ending 4821", "charges ₱500 to the card", "true"),
+            run(fix("+ pay(amount : double) : boolean", "CashPayment overrides + pay(amount : double) : boolean", ["+ pay(amount : double) : boolean"], "Already right: the same line as the parent's.", KEEP, re(`\\+pay\\(${P}:double\\):boolean`)), "pay(500)", "cash given = ₱1,000", "₱1,000 − ₱500 = ₱500 change", "true"),
+            run(fix("# pay(amount : double) : void", "EWalletPayment overrides + pay(amount : double) : boolean", ["+ pay(amount : double) : boolean"], "+, and a boolean back, like the parent's.", "Compare the sign and the return type with the parent's.", re(`\\+pay\\(${P}:double\\):boolean`)), "pay(500)", "wallet balance = ₱800", "₱800 − ₱500 = ₱300 left", "true"),
+            run(fix("+ pay(value : double) : boolean", "BankTransfer overrides + pay(amount : double) : boolean", ["+ pay(value : double) : boolean"], "Already right: the input's name may differ; its type matches.", "This one was right: only the input's type has to match. Put it back.", re(`\\+pay\\(${P}:double\\):boolean`)), "pay(500)", "bank account balance = ₱5,000", "sends ₱500, ₱4,500 left", "true"),
           ],
         },
       ],
@@ -368,21 +403,21 @@ const BASE_CONCEPTS = [
         {
           title: "Override or new?",
           boxes: [
-            fix("+ getRadius() : double", "A new method only Circle has. It overrides nothing.", ["+ getRadius() : double"], "Already right: a subclass may add its own methods too.", "Not every method is an override. This one is Circle's own. Put it back."),
-            fix("+ circleArea() : double", "Circle overrides Shape's + area() : double", ["+ area() : double"], "Same name as the parent's.", "A new name makes a new method. Which name does the parent use?"),
-            fix("+ perimeter() : double", "Circle overrides Shape's + perimeter() : double", ["+ perimeter() : double"], "Already right: the same line as the parent's.", KEEP),
-            fix("+ area(sides : int) : double", "Square overrides Shape's + area() : double", ["+ area() : double"], "The parent's area() takes no inputs.", "Compare the inputs with the parent's."),
-            fix("+ getSide() : double", "A new method only Square has.", ["+ getSide() : double"], "Already right: Square's own method.", "Not every method is an override. This one is Square's own. Put it back."),
+            fix("- getRadius() : double", "A new method only Circle has. It overrides nothing.", ["- getRadius() : double"], "Already right: a subclass may add its own methods too.", "Not every method is an override. This one is Circle's own. Put it back."),
+            run(fix("+ circleArea() : double", "Circle overrides Shape's + area() : double", ["+ area() : double"], "Same name as the parent's.", "A new name makes a new method. Which name does the parent use?"), "area()", "radius = 2", "3.14 × 2 × 2", "12.56"),
+            run(fix("# perimeter() : double", "Circle overrides Shape's + perimeter() : double", ["+ perimeter() : double"], "An override keeps the parent's +.", "Compare the sign with the parent's."), "perimeter()", "radius = 2", "2 × 3.14 × 2", "12.56"),
+            run(fix("+ area(sides : int) : double", "Square overrides Shape's + area() : double", ["+ area() : double"], "The parent's area() takes no inputs.", "Compare the inputs with the parent's."), "area()", "side = 3", "3 × 3", "9"),
+            fix("~ getSide() : double", "A new method only Square has.", ["~ getSide() : double"], "Already right: Square's own method.", "Not every method is an override. This one is Square's own. Put it back."),
           ],
         },
         {
           title: "Notifications",
           boxes: [
-            fix("+ sendEmail(message : String) : boolean", "EmailNotification overrides Notification's + send(message : String) : boolean", ["+ send(message : String) : boolean"], "send(), like the parent.", "A new name makes a new method. Which name does the parent use?", re(`\\+send\\(${P}:String\\):boolean`)),
-            fix("+ send(text : String) : boolean", "SmsNotification overrides + send(message : String) : boolean", ["+ send(text : String) : boolean"], "Already right: the input's name may differ.", "This one was right: only the input's type has to match. Put it back.", re(`\\+send\\(${P}:String\\):boolean`)),
-            fix("+ send(message : int) : boolean", "PushNotification overrides + send(message : String) : boolean", ["+ send(message : String) : boolean"], "The input's type must match: String.", "Compare the input's type with the parent's.", re(`\\+send\\(${P}:String\\):boolean`)),
-            fix("+ send(message : String) : void", "ChatNotification overrides + send(message : String) : boolean", ["+ send(message : String) : boolean"], "The parent gives back a boolean.", "Compare the return type with the parent's.", re(`\\+send\\(${P}:String\\):boolean`)),
-            fix("+ setPhoneNumber(number : String) : void", "A new method only SmsNotification has.", ["+ setPhoneNumber(number : String) : void"], "Already right: SmsNotification's own method.", "Not every method is an override. Put it back.", re(`\\+setPhoneNumber\\(${P}:String\\):void`)),
+            run(fix("+ sendEmail(message : String) : boolean", "EmailNotification overrides Notification's + send(message : String) : boolean", ["+ send(message : String) : boolean"], "send(), like the parent.", "A new name makes a new method. Which name does the parent use?", re(`\\+send\\(${P}:String\\):boolean`)), "send(\"Class is moved\")", "to ana@school.edu", "emails the message", "true"),
+            run(fix("+ send(text : String) : boolean", "SmsNotification overrides + send(message : String) : boolean", ["+ send(text : String) : boolean"], "Already right: the input's name may differ.", "This one was right: only the input's type has to match. Put it back.", re(`\\+send\\(${P}:String\\):boolean`)), "send(\"Class is moved\")", "to 0917 555 0123", "texts the message", "true"),
+            run(fix("# send(message : int) : boolean", "PushNotification overrides + send(message : String) : boolean", ["+ send(message : String) : boolean"], "+, and a String input, like the parent's.", "Compare the sign and the input's type with the parent's.", re(`\\+send\\(${P}:String\\):boolean`)), "send(\"Class is moved\")", "to Ana's phone", "pops up on the lock screen", "true"),
+            run(fix("+ send(message : String) : void", "ChatNotification overrides + send(message : String) : boolean", ["+ send(message : String) : boolean"], "The parent gives back a boolean.", "Compare the return type with the parent's.", re(`\\+send\\(${P}:String\\):boolean`)), "send(\"Class is moved\")", "to the class group chat", "posts the message", "true"),
+            fix("- setPhoneNumber(number : String) : void", "A new method only SmsNotification has.", ["- setPhoneNumber(number : String) : void"], "Already right: SmsNotification's own method.", "Not every method is an override. Put it back.", re(`-setPhoneNumber\\(${P}:String\\):void`)),
           ],
         },
       ],
@@ -563,19 +598,19 @@ const EXTRA_SETS = {
     {
       title: "Pay",
       boxes: [
-        fix("+ computeSalary() : double", "Manager overrides Employee's + computePay() : double", ["+ computePay() : double"], "Same name as the parent's, so payroll's call to computePay() reaches Manager's version.", "A new name makes a new method. Which name does the parent use?"),
-        fix("+ computePay() : double", "Intern overrides + computePay() : double", ["+ computePay() : double"], "Already right: the same line as the parent's.", KEEP),
-        fix("+ computePay() : int", "Contractor overrides + computePay() : double", ["+ computePay() : double"], "An override gives back the same type as the parent's.", "Compare the return type with the parent's."),
-        fix("+ computePay(hours : int) : double", "PartTimer overrides + computePay() : double", ["+ computePay() : double"], "The parent's computePay() takes no inputs, so the override takes none. PartTimer keeps its hours as an attribute.", "Compare the inputs with the parent's."),
+        run(fix("+ computeSalary() : double", "Manager overrides Employee's + computePay() : double", ["+ computePay() : double"], "Same name as the parent's, so payroll's call to computePay() reaches Manager's version.", "A new name makes a new method. Which name does the parent use?"), "computePay()", "salary = ₱40,000, bonus = ₱10,000", "₱40,000 + ₱10,000", "₱50,000"),
+        run(fix("+ computePay() : double", "Intern overrides + computePay() : double", ["+ computePay() : double"], "Already right: the same line as the parent's.", KEEP), "computePay()", "allowance = ₱8,000", "the allowance only", "₱8,000"),
+        run(fix("~ computePay() : int", "Contractor overrides + computePay() : double", ["+ computePay() : double"], "The same sign and return type as the parent's: + and double.", "Compare the sign and the return type with the parent's."), "computePay()", "hours = 120, rate = ₱300", "120 × ₱300", "₱36,000"),
+        run(fix("+ computePay(hours : int) : double", "PartTimer overrides + computePay() : double", ["+ computePay() : double"], "The parent's computePay() takes no inputs, so the override takes none. PartTimer keeps its hours as an attribute.", "Compare the inputs with the parent's."), "computePay()", "hours = 80, rate = ₱150", "80 × ₱150", "₱12,000"),
       ],
     },
     {
       title: "Rides",
       boxes: [
-        fix("+ getMotorFare(km : double) : double", "MotorRide overrides Ride's + getFare(km : double) : double", ["+ getFare(km : double) : double"], "getFare(), like the parent: the app calls getFare() on any ride.", "A new name makes a new method. Which name does the parent use?", re(`\\+getFare\\(${P}:double\\):double`)),
-        fix("- getFare(km : double) : double", "CarRide overrides + getFare(km : double) : double", ["+ getFare(km : double) : double"], "An override keeps the parent's +: the app can still call it.", "Compare the sign with the parent's.", re(`\\+getFare\\(${P}:double\\):double`)),
-        fix("+ getFare(distance : double) : double", "JeepneyRide overrides + getFare(km : double) : double", ["+ getFare(distance : double) : double"], "Already right: the input's name may differ; its type matches.", "This one was right: only the input's type has to match. Put it back.", re(`\\+getFare\\(${P}:double\\):double`)),
-        fix("+ getFare(km : int) : double", "TricycleRide overrides + getFare(km : double) : double", ["+ getFare(km : double) : double"], "The input's type must match the parent's: double.", "Compare the input's type with the parent's.", re(`\\+getFare\\(${P}:double\\):double`)),
+        run(fix("+ getMotorFare(km : double) : double", "MotorRide overrides Ride's + getFare(km : double) : double", ["+ getFare(km : double) : double"], "getFare(), like the parent: the app calls getFare() on any ride.", "A new name makes a new method. Which name does the parent use?", re(`\\+getFare\\(${P}:double\\):double`)), "getFare(5)", "base ₱20, ₱10 a km", "₱20 + 5 × ₱10", "₱70"),
+        run(fix("- getFare(km : double) : double", "CarRide overrides + getFare(km : double) : double", ["+ getFare(km : double) : double"], "An override keeps the parent's +: the app can still call it.", "Compare the sign with the parent's.", re(`\\+getFare\\(${P}:double\\):double`)), "getFare(5)", "base ₱45, ₱15 a km", "₱45 + 5 × ₱15", "₱120"),
+        run(fix("+ getFare(distance : double) : double", "JeepneyRide overrides + getFare(km : double) : double", ["+ getFare(distance : double) : double"], "Already right: the input's name may differ; its type matches.", "This one was right: only the input's type has to match. Put it back.", re(`\\+getFare\\(${P}:double\\):double`)), "getFare(5)", "base ₱13, ₱2 a km", "₱13 + 5 × ₱2", "₱23"),
+        run(fix("# getFare(km : int) : double", "TricycleRide overrides + getFare(km : double) : double", ["+ getFare(km : double) : double"], "+, and a double input, like the parent's.", "Compare the sign and the input's type with the parent's.", re(`\\+getFare\\(${P}:double\\):double`)), "getFare(5)", "base ₱30, ₱5 a km", "₱30 + 5 × ₱5", "₱55"),
       ],
     },
   ],

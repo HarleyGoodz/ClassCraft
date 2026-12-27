@@ -35,6 +35,7 @@ import BuildBoard from "./BuildBoard";
 import SortDeck from "./SortDeck";
 import { linkFeedback } from "./linkFeedback";
 import DragDemo from "./DragDemo";
+import PolyRun from "./PolyRun";
 import { dropAt, swallowNextClick, trackDrag } from "./dragDrop";
 import { fitProblems, fitsLoosely, lineProblems, nameProblems, nameRules, nearlySpelled } from "./pipFeedback";
 import {
@@ -188,9 +189,14 @@ function nextStandardSet(count, tried, from) {
 // Build the class: the learner chooses each line's visibility, so a line is shown without its
 // sign and keeps it as `sign`. A line in SIGNED_BINS needs a sign before it counts as placed.
 const SIGNED_BINS = ["attr", "method"];
+// The bins whose lines get a sign: the class box of Build the class (preview), or the bins a
+// check lists in signBins (the inheritance family: parent and both subclasses).
+const signBinsOf = (check) => (check.preview ? SIGNED_BINS : check.signBins ?? []);
+// attr or method: the bin says it in the class box; elsewhere the ( ) do.
+const kindOf = (item) => (SIGNED_BINS.includes(item.bin) ? item.bin : /\(/.test(item.text) ? "method" : "attr");
 const SIGN_WORD = { "+": "public", "-": "private", "#": "protected" };
 function withoutSigns(check, items) {
-  if (!check.preview) return items;
+  if (signBinsOf(check).length === 0) return items;
   return items.map((item) => {
     const m = /^([-+#~]) (.+)$/.exec(item.text ?? "");
     return m ? { ...item, text: m[2], sign: m[1] } : item;
@@ -213,6 +219,22 @@ const SIGN_WHY = {
 const SIGN_ASK = {
   attr: "What does the story say about who may use this detail directly?",
   method: "Who does this in the story: the class itself, or someone using the app?",
+};
+// The same, for a family with no story (inheritance): it sends the learner back to what
+// encapsulation said about data and methods, never naming the sign.
+const FAMILY_SIGN_WHY = {
+  attr: {
+    "+": "+ (public) lets any other class change this value directly, so nothing checks what goes in. Should a class leave its data open like that?",
+    "#": "# (protected) opens it to the classes made from this one. Do any classes in this diagram come from it?",
+  },
+  method: {
+    "-": "- (private) means only the class itself can call it. Is this only a helper inside the class, or something others ask it to do?",
+    "#": "# (protected) means only the class and its subclasses can call it. Is that everyone who needs it?",
+  },
+};
+const FAMILY_SIGN_ASK = {
+  attr: "Think back to encapsulation: who should be able to touch a class's data directly?",
+  method: "Think back to encapsulation: how do other classes use a class?",
 };
 
 export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets = [], hardUnlocked = false }) {
@@ -265,16 +287,20 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
     || Boolean(items[i].pattern && memberName(value) === memberName(items[i].accept[0])
       && new RegExp(items[i].pattern.source, "i").test(normal(value).replace(/;+$/, "")))
   );
+  // The sign is right. In the inheritance family, the parent's data may also be # (protected):
+  // its subclasses then use it directly, which many class diagrams do.
+  const signFits = (i, sign) => sign === items[i].sign
+    || (!check.preview && items[i].bin === "parent" && kindOf(items[i]) === "attr" && sign === "#");
   const isRightAnswer = (i, value) => {
     if (check.type === "rename") {
       return exactRight(i, value) || looseRight(i, value)
         || (check.rules === "class-name" && (fitsLoosely(value, items[i].accept) || nearlySpelled(value, items[i].accept)));
     }
     if (check.type === "link") return linkResult(check, items[i], value).ok;
-    if (check.preview && SIGNED_BINS.includes(value)) return value === items[i].bin && signs[i] === items[i].sign;
+    if (signBinsOf(check).includes(value)) return value === items[i].bin && signFits(i, signs[i]);
     return value === items[i].bin || Boolean(items[i].also?.includes(value));
   };
-  const needsSign = (i) => Boolean(check.preview) && SIGNED_BINS.includes(answers[i]) && !signs[i];
+  const needsSign = (i) => signBinsOf(check).includes(answers[i]) && !signs[i];
   const isAnswered = (i) => (check.type === "link" ? linkAnswered(check, answers[i]) : clean(answers[i]) !== "" && !needsSign(i));
   // An item is graded when its answer hasn't changed since the last check.
   const gradedState = (i) => {
@@ -328,7 +354,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
       correct,
       required: items.length,
       completed: correct === items.length,
-      response: { level, set: setIndex, setTitle: set.title, firstCheck, answers, ...(check.preview ? { signs } : {}) },
+      response: { level, set: setIndex, setTitle: set.title, firstCheck, answers, ...(signBinsOf(check).length ? { signs } : {}) },
     });
     setSaving(false);
   }
@@ -491,7 +517,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
     if (gradedState(i) === "right") {
       return (
         <>
-          <p className="go1-pip-line"><strong>Yes!</strong> <code>{item.sign && SIGNED_BINS.includes(item.bin) ? `${item.sign} ${item.text}` : item.text}</code> is {labelChip(binById[item.bin])}</p>
+          <p className="go1-pip-line"><strong>Yes!</strong> <code>{signs[i] && signBinsOf(check).includes(item.bin) ? `${signs[i]} ${item.text}` : item.text}</code> is {labelChip(binById[item.bin])}</p>
           <p className="go1-pip-line">{item.why}</p>
         </>
       );
@@ -501,16 +527,19 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
     // The right label is never named.
     const chosen = binById[answers[i]];
     // Build the class: the right place, but the wrong sign.
-    if (check.preview && answers[i] === item.bin && SIGNED_BINS.includes(item.bin)) {
+    if (answers[i] === item.bin && signBinsOf(check).includes(item.bin)) {
       const given = signs[i];
+      const kind = kindOf(item);
+      const signWhy = check.preview ? SIGN_WHY[kind][given] : FAMILY_SIGN_WHY[kind][given];
+      const signAsk = check.preview ? SIGN_ASK[kind] : FAMILY_SIGN_ASK[kind];
       return (
         <>
           <p className="go1-pip-line">
             <code>{item.text}</code> is in the right place, but <code>{given} {item.text}</code> has the wrong sign.
           </p>
-          <p className="go1-pip-why"><strong>Why not {SIGN_WORD[given]}:</strong> {SIGN_WHY[item.bin][given]}</p>
+          <p className="go1-pip-why"><strong>Why not {SIGN_WORD[given]}:</strong> {signWhy}</p>
           {storyQuote(i) && <p className="go1-pip-line go1-pip-teach"><strong>The story says:</strong> {storyQuote(i)}</p>}
-          <p className="go1-pip-more"><strong>Ask yourself:</strong> {SIGN_ASK[item.bin]}</p>
+          <p className="go1-pip-more"><strong>Ask yourself:</strong> {signAsk}</p>
           <p className="go1-pip-more">Keep this in mind for the next set.</p>
         </>
       );
@@ -709,13 +738,16 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
   }
 
   // Polymorphism (rename, editor "override"): the parent's box on top, a box per subclass under
-  // it, each showing the parent's line to match. After a check, each part lights up.
+  // it, each with its own line to fix. After a check, each part lights up, and the app runs the
+  // call on every subclass (box.run) so the learner sees each answer it its own way. A line
+  // that isn't an override yet says so, never what the right line is.
   function renderOverrides() {
     const info = items.map(overrideInfo);
     const parent = items.map((box) => box.context.match(/(\w+)'s /)?.[1]).find(Boolean) ?? "Parent";
     const parentLines = [...new Set(info.map((x) => x.parentLine).filter(Boolean))];
+    const runOrder = items.map((box, i) => (box.run ? i : -1)).filter((i) => i >= 0);
     return (
-      <div className="go4-poly">
+      <div className={`go4-poly ${graded ? "is-running" : ""}`}>
         <div className="go4-poly-parent">
           <div className="go4-seal-name"><code>{parent}</code></div>
           <ul className="go4-seal-part">
@@ -729,7 +761,8 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
             return (
               <div
                 key={`${setIndex}-${i}`}
-                className={`go4-poly-kid ${state ? `is-${state}` : ""} ${graded && pipFocus === i ? "is-selected" : ""}`}
+                className={`go4-poly-kid ${state ? `is-${state}` : ""} ${graded && pipFocus === i ? "is-selected" : ""} ${graded && box.run ? "is-run" : ""}`}
+                style={{ "--kid": Math.max(0, runOrder.indexOf(i)) }}
                 onClick={() => state && setWhy(i)}
               >
                 <div className="go4-poly-head">
@@ -739,9 +772,6 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
                     {parent}
                   </span>
                 </div>
-                {parentLine
-                  ? <p className="go4-poly-target">Overrides <code>{parentLine}</code></p>
-                  : <p className="go4-poly-target is-own">{child}'s own method. It overrides nothing.</p>}
                 <label className="go1-rename-name">
                   <span className="go1-sr-only">{child}'s method line</span>
                   <input
@@ -756,10 +786,14 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
                   {state && <span className="go1-mark" aria-hidden="true">{state === "right" ? "✓" : "✗"}</span>}
                 </label>
                 {graded && parentLine && <RuleList rules={overrideRules(answers[i], parentLine)} label="Compared with the parent's line" />}
+                {graded && box.run && <PolyRun child={child} run={box.run} ok={state === "right"} />}
               </div>
             );
           })}
         </div>
+        {graded && runOrder.length > 0 && runOrder.every((i) => gradedState(i) === "right") && (
+          <p className="go4-poly-run-foot" style={{ "--kid": runOrder.length }}>One call, a different answer from each subclass. That's polymorphism.</p>
+        )}
       </div>
     );
   }
@@ -1017,6 +1051,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
 
       {!graded && demoVariant && (
         <DragDemo
+          id={concept.id}
           variant={demoVariant}
           kind={check.type === "link" ? linkTypes(check, set).filter((type) => type !== "none").at(-1) : undefined}
           labels={bins.map((bin) => ({ label: bin.label, tone: bin.tone }))}
@@ -1039,7 +1074,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
           locked={locked}
           disabled={saving}
           onPlace={(i, bin) => answer(i, bin)}
-          signBins={check.preview ? SIGNED_BINS : []}
+          signBins={signBinsOf(check)}
           signs={signs}
           onSign={giveSign}
           onInspect={setWhy}

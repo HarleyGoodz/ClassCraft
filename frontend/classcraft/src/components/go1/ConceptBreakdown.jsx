@@ -12,12 +12,13 @@
  * lesson (see lessons.jsx): { activityKey, concepts, stories, eyebrow, title, intro, Blueprint }.
  * Used by Classes and Objects (GO1) and Class Construction (GO2).
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import LessonFeedback from "../LessonFeedback";
 import ConceptStory from "./ConceptStory";
 import ConceptCheck from "./ConceptCheck";
 import { allSeen, markSeen, readSeen } from "./scenarioSeen";
 import { getConceptProgress, getConceptSummary } from "../../questionBank/conceptProgress";
+import { withDefinition } from "../../questionBank/definitions";
 import "../../css/concept_breakdown.css";
 
 const titleIn = (concepts, id) => concepts.find((c) => c.id === id)?.title ?? id;
@@ -131,6 +132,9 @@ function ConceptView({ lesson, concept, progress, onOpen, onBack, onChecked }) {
   const missing = concept.requires.filter((id) => !progress[id]?.passed);
   const row = progress[concept.id];
   const checkRef = useRef(null);
+  // Every scenario starts with the concept's definition (and, for relationships, a step that
+  // places the symbol), so it can't be skipped like the line under the title.
+  const stories = useMemo(() => withDefinition(concept, lesson.stories[concept.id]), [concept, lesson.stories]);
 
   return (
     <article className="go1-concept" aria-labelledby="go1-concept-title">
@@ -159,7 +163,7 @@ function ConceptView({ lesson, concept, progress, onOpen, onBack, onChecked }) {
 
       <ConceptStory
         key={concept.id}
-        stories={lesson.stories[concept.id]}
+        stories={stories}
         onSeen={(which) => markSeen(lesson.activityKey, concept.id, which)}
         onDone={() => checkRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
       />

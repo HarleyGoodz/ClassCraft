@@ -169,9 +169,13 @@ function placeSlots(drawn, boxes) {
 // Keeps a dragged box's centre inside the canvas.
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-export default function UmlDiagram({ w, h, classes, links, animate = false, onPick, onHover, onMoveClass, renderSlot, onRemove, onFlip, picked = null, title, members = false, sx = 1, sy = 1 }) {
+export default function UmlDiagram({ w, h, classes, links, animate = false, known = null, onPick, onHover, onMoveClass, renderSlot, onRemove, onFlip, picked = null, title, members = false, sx = 1, sy = 1 }) {
   const boxes = Object.fromEntries(classes.map((c) => [c.id ?? c.name, boxOf(c, members, sx, sy)]));
   const drawn = links.map((link, i) => ({ link, i, g: link && link.type !== "none" ? geometry(link, boxes) : null }));
+  // known: { classes, links, key } from the step before. Those stay still; the new lines draw
+  // one after another from the start, without waiting for boxes that are already there.
+  const isKnownLink = (link) => Boolean(known && link && known.links.has(known.key(link)));
+  const freshOrder = new Map(drawn.filter(({ link }) => link && !isKnownLink(link)).map(({ i }, n) => [i, n]));
   const slots = renderSlot ? placeSlots(drawn, boxes) : {};
   // The × and ⇄ bubbles sit on the badge's top corners, or the bottom ones when this line's
   // number boxes are above it.
@@ -186,8 +190,8 @@ export default function UmlDiagram({ w, h, classes, links, animate = false, onPi
       {drawn.map(({ link, i, g }) => {
         if (!g) return null;
         const ghost = link.state === "ghost";
-        const state = [link.state ? `is-${link.state}` : "", link.focus ? "is-focus" : "", picked === i ? "is-picked" : ""].join(" ");
-        const delay = { "--d": `${0.35 + i * 0.45}s` };
+        const state = [link.state ? `is-${link.state}` : "", link.focus ? "is-focus" : "", picked === i ? "is-picked" : "", isKnownLink(link) ? "is-known" : ""].join(" ");
+        const delay = { "--d": known ? `${0.1 + (freshOrder.get(i) ?? 0) * 0.45}s` : `${0.35 + i * 0.45}s` };
         const badge = link.badge && (
           <g className={`uml-badge ${link.badgeState ? `is-${link.badgeState}` : ""}`}>
             <rect x={g.badgePoint.x - 11} y={g.badgePoint.y - 10} width={22} height={20} />
@@ -280,7 +284,7 @@ export default function UmlDiagram({ w, h, classes, links, animate = false, onPi
           },
         };
         return (
-          <g key={c.id ?? c.name} className={`uml-class ${c.state ? `is-${c.state}` : ""} ${drag ? "is-draggable" : ""}`} data-class={c.name} style={{ "--d": `${0.08 * k}s` }} {...drag}>
+          <g key={c.id ?? c.name} className={`uml-class ${c.state ? `is-${c.state}` : ""} ${drag ? "is-draggable" : ""} ${known?.classes.has(c.id ?? c.name) ? "is-known" : ""}`} data-class={c.name} style={{ "--d": `${0.08 * k}s` }} {...drag}>
             <rect x={left} y={top} width={c.width} height={c.height} />
             <line className="uml-divider" x1={left} y1={top + NAME_H} x2={left + c.width} y2={top + NAME_H} />
             <line className="uml-divider" x1={left} y1={top + NAME_H + c.attrH} x2={left + c.width} y2={top + NAME_H + c.attrH} />

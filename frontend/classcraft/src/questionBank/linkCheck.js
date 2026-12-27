@@ -104,6 +104,38 @@ export function readLink(link) {
   return `Composition: ${an(part)} belongs to its ${whole} and is deleted with it (filled diamond at ${whole}).${nums}`;
 }
 
+// The same reading as short labelled rows, for the note beside a diagram when a line is
+// selected: { kind, title, rows: [[label, text]] }. It only names this line's own kind.
+export function describeLink(link) {
+  const { a, b, type, end, ma, mb, label } = link;
+  if (type === "none") return { kind: "", title: `${a}   ${b}`, rows: [["line", "none: the story never connects them"]] };
+  const named = label ? [["label", label]] : [];
+  if (type === "inheritance") {
+    const [child, parent] = end === "a" ? [b, a] : [a, b];
+    return {
+      kind: "inheritance", title: `${child} → ${parent}`,
+      rows: [["symbol", `hollow triangle at ${parent}`], ["means", `${an(child)} is a kind of ${parent}`], ["gets", `everything ${parent} has`], ...named],
+    };
+  }
+  const counts = [];
+  if (mb) counts.push([`each ${a}`, `has ${many(mb, b)}`]);
+  if (ma) counts.push([`each ${b}`, `has ${many(ma, a)}`]);
+  if (type === "association") {
+    return { kind: "association", title: `${a} — ${b}`, rows: [["symbol", "none, a plain line"], ["means", "they work together"], ...named, ...counts] };
+  }
+  const [whole, part] = end === "b" ? [b, a] : [a, b];
+  const filled = type === "composition";
+  return {
+    kind: type, title: `${whole} — ${part}`,
+    rows: [
+      ["symbol", `${filled ? "filled" : "hollow"} diamond at ${whole}`],
+      ["means", `${an(part)} is part of ${an(whole)}`],
+      [`if ${whole} goes`, filled ? `its ${plural(part)} go too` : `${an(part)} lives on`],
+      ...named, ...counts,
+    ],
+  };
+}
+
 // The correct line of a pair, in the shape readLink and the diagrams take.
 export const pairLink = (pair) => ({
   a: pair.a, b: pair.b, type: pair.type, end: pair.end,

@@ -1823,6 +1823,36 @@
 
 .sc-vis.is-private { color: var(--cc-err); }
 .sc-vis.is-public { color: var(--cc-ok); }
+.sc-vis.is-protected { color: var(--cc-warn); }
+.sc-vis.is-package { color: var(--cc-info); }
+
+/* Access with several callers: pick who runs the lines. */
+.sc-access-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.sc-access-pick-btn {
+  padding: 0.3rem 0.55rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: var(--cc-radius);
+  background: transparent;
+  color: var(--cc-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.sc-access-pick-btn code { color: inherit; font-size: 0.8rem; }
+.sc-access-pick-btn:hover { border-color: var(--cc-blue-line); }
+.sc-access-pick-btn.is-on {
+  border-color: var(--cc-lime);
+  background: color-mix(in srgb, var(--cc-lime) 10%, transparent);
+  color: var(--cc-ink);
+}
+.sc-access-note {
+  color: var(--cc-muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
 
 /* pairs */
 .sc-pairs {
@@ -6111,3 +6141,535 @@
 .go3-dslot.is-active .go3-dslot-x { border-color: var(--cc-white); }
 .go3-dslot.is-filled input { padding-right: 12px; }
 .go3-line-x.is-flip:hover, .go3-line-x.is-flip:focus-visible { background: color-mix(in srgb, var(--go1-class) 75%, var(--cc-white)); }
+
+/* Inheritance family with visibility: a placed member wraps instead of being cut off, since the
+   + - # buttons take part of the narrow class box. */
+.go1-fam-body .go1-dsigned .go1-dchip code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* The deck demo, drawn like the real deck: piles with a tone header, key and count; the card in
+   the middle; the word landing in the pile as a chip. */
+.go3-demo-deckpile-body { fill: color-mix(in srgb, var(--tone) 9%, var(--cc-panel)); stroke: var(--tone); stroke-width: 1.5; }
+.go3-demo-deckpile-head { fill: var(--tone); }
+.go3-demo-deckpile-key { fill: rgb(0 0 0 / 18%); }
+.go3-demo-deckpile-keytext { text-anchor: middle; font-size: 9px !important; font-weight: 700; fill: #0b1220 !important; }
+.go3-demo-deckpile-name { font-family: var(--cc-font-body) !important; font-size: 10px !important; font-weight: 800; fill: #0b1220 !important; }
+.go3-demo-deckpile-count { fill: #0b1220; }
+.go3-demo-deckpile-n { text-anchor: middle; font-size: 9px !important; font-weight: 700; fill: var(--tone) !important; }
+.go3-demo-deckpile-empty { font-family: var(--cc-font-body) !important; font-size: 9px !important; fill: var(--cc-muted) !important; }
+.go3-demo-landed-chip { animation: go3-demo-appear 3.2s ease-in-out infinite; }
+.go3-demo-landed-chip rect { fill: color-mix(in srgb, var(--tone) 22%, transparent); stroke: var(--tone); stroke-width: 1.2; }
+.go3-demo-landed-chip text { text-anchor: middle; font-family: var(--cc-font-body) !important; font-size: 9px !important; font-weight: 600; fill: var(--cc-ink) !important; }
+.go3-demo-deckcard rect { fill: #18223b; stroke: color-mix(in srgb, var(--cc-lime) 45%, var(--cc-line)); }
+.go3-demo-deckcard.is-moving rect { stroke: var(--cc-lime); }
+.go3-demo-deckcard text { text-anchor: middle; font-family: var(--cc-font-body) !important; }
+.go3-demo-deckcard-n { font-size: 7px !important; letter-spacing: 0.08em; fill: var(--cc-muted) !important; }
+.go3-demo-deckcard-word { font-size: 15px !important; font-weight: 700; fill: var(--cc-white) !important; }
+.go3-demo-deckcard-word.is-small { font-size: 11px !important; }
+.go3-demo-deckcard-hint { font-size: 7.5px !important; fill: var(--cc-muted) !important; }
+@media (prefers-reduced-motion: reduce) {
+  .go3-demo-landed-chip { animation: none; opacity: 1; }
+}
+
+/* "Show me how" waits at its first frame until it is on screen (DragDemo.jsx). */
+.go3-demo.is-waiting *,
+.go3-demo.is-waiting *::before,
+.go3-demo.is-waiting *::after {
+  animation-play-state: paused !important;
+}
+
+/* The visibility key (the lesson's first step): symbol, name, meaning. */
+.sc-signs.is-key td:first-child { width: 14%; }
+.sc-signs.is-key td:nth-child(2) { width: 26%; font-weight: 700; color: var(--cc-ink); }
+.sc-signs.is-key td { vertical-align: middle; }
+
+/* ---------- define: the concept's definition, the first step of every scenario ---------- */
+.sc-define {
+  display: grid;
+  gap: 0.85rem;
+  width: min(100%, 760px);
+  margin: 0 auto;
+  text-align: left;
+}
+.sc-define-term {
+  margin: 0;
+  color: var(--cc-lime);
+  font-family: var(--cc-font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+.sc-define-text {
+  margin: 0;
+  color: var(--cc-ink);
+  font-size: 1.02rem;
+  line-height: 1.65;
+}
+.sc-define-points {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cc-text);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+.sc-define-points li {
+  padding-left: 0.8rem;
+  border-left: 2px solid var(--cc-line-3);
+}
+.sc-define-points strong { color: var(--cc-ink); }
+.sc-define-rule {
+  padding: 0.75rem 0.95rem;
+  border: 1px solid color-mix(in srgb, var(--cc-warn) 45%, var(--cc-line));
+  border-radius: var(--cc-radius);
+  background: color-mix(in srgb, var(--cc-warn) 8%, transparent);
+}
+.sc-define-rule-head {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--cc-warn);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sc-define-rule p { margin: 0; color: var(--cc-ink); line-height: 1.55; }
+.sc-define-rule .sc-define-tip { margin-top: 0.4rem; color: var(--cc-text); font-size: 0.9rem; }
+.sc-define-tip strong { color: var(--cc-warn); }
+.sc-define-example {
+  margin: 0;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--cc-line-3);
+}
+.sc-define-example > figcaption {
+  margin-bottom: 0.5rem;
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ---------- place: click the class that gets the symbol ---------- */
+.sc-place {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+.sc-place-row {
+  display: flex;
+  align-items: center;
+  width: min(100%, 560px);
+}
+.sc-place-class {
+  flex: none;
+  min-width: 130px;
+  padding: 0.85rem 1rem;
+  border: 1.5px solid var(--go1-class, var(--cc-blue));
+  border-radius: 4px;
+  background: var(--cc-panel);
+  color: var(--cc-ink);
+  font: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.sc-place-class code { font-weight: 700; }
+.sc-place-class:hover:not(:disabled) { box-shadow: 0 0 0 3px var(--cc-blue-tint-2); }
+.sc-place-class.is-right { border-color: var(--cc-ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-ok) 25%, transparent); }
+.sc-place-class.is-wrong { border-color: var(--cc-err); animation: sc-place-shake 0.3s; }
+.sc-place-class:disabled { cursor: default; }
+.sc-place-line {
+  flex: 1;
+  height: 2px;
+  background: var(--cc-wire, var(--cc-muted));
+}
+.sc-place-sym {
+  width: 1.6rem;
+  color: var(--cc-ink);
+  font-size: 1.9rem;
+  line-height: 1;
+  text-align: center;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.sc-place-sym.is-on { opacity: 1; transform: scale(1); }
+@keyframes sc-place-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* define: the kind of relationship, a worked example, and the quick comparison */
+.sc-define-term { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
+.sc-define-badge {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid currentColor;
+  border-radius: var(--cc-radius-pill);
+  font-family: var(--cc-font-body);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.sc-define-badge.is-ok { color: var(--cc-ok); background: var(--cc-ok-bg); }
+.sc-define-badge.is-info { color: var(--cc-info); background: var(--cc-blue-tint); }
+.sc-define-badge.is-err { color: var(--cc-err); background: var(--cc-err-bg); }
+.sc-define-compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.sc-define-compare caption {
+  margin-bottom: 0.35rem;
+  color: var(--cc-faint);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-align: left;
+  text-transform: uppercase;
+}
+.sc-define-compare th,
+.sc-define-compare td {
+  padding: 0.4rem 0.7rem;
+  border-bottom: 1px solid var(--cc-line);
+  color: var(--cc-text);
+  text-align: left;
+}
+.sc-define-compare th { color: var(--cc-muted); font-size: 0.78rem; font-weight: 600; }
+.sc-define-compare tr.is-this td { color: var(--cc-ink); font-weight: 700; background: color-mix(in srgb, var(--cc-lime) 8%, transparent); }
+.sc-define-this { color: var(--cc-lime); font-size: 0.78rem; font-weight: 600; }
+
+/* define, kept short: the symbol rule is one line */
+.sc-define { gap: 0.7rem; }
+.sc-define-text { font-size: 1.05rem; line-height: 1.5; }
+p.sc-define-rule { margin: 0; padding: 0.5rem 0.8rem; color: var(--cc-ink); line-height: 1.5; }
+p.sc-define-rule strong { color: var(--cc-warn); }
+p.sc-define-rule .sc-define-tip { color: var(--cc-muted); font-size: 0.9rem; }
+
+/* ---------- define: read as a short paragraph, the diagram and one question ---------- */
+.sc-define { gap: 0.9rem; animation: sc-define-in 0.4s ease both; }
+.sc-define.is-still { animation: none; }
+@keyframes sc-define-in { from { opacity: 0; } to { opacity: 1; } }
+.sc-define-text { max-width: 62ch; font-size: 1.08rem; line-height: 1.6; }
+.sc-define-spot { color: var(--cc-text); }
+.sc-define-keys { display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0; }
+.sc-define-keys div { display: flex; align-items: baseline; gap: 0.45rem; }
+.sc-define-keys dt { font-family: var(--cc-mono, monospace); color: var(--cc-ink); font-weight: 700; }
+.sc-define-keys dd { margin: 0; color: var(--cc-text); font-size: 0.93rem; }
+.sc-define .sc-define-example { margin: 0.2rem 0 0; padding: 0; border: 0; }
+.sc-define .sc-define-example > figcaption {
+  margin: 0; text-align: left;
+  color: var(--cc-ink); font-size: 1rem; font-weight: 400; letter-spacing: 0; text-transform: none;
+}
+.sc-define-ask {
+  margin: 0; padding-left: 0.8rem; border-left: 2px solid var(--cc-lime);
+  color: var(--cc-text); font-size: 0.95rem; line-height: 1.5;
+}
+
+/* A diagram step that adds to the one before: what was already there doesn't animate again. */
+.uml-diagram.is-anim .uml-class.is-known,
+.uml-diagram.is-anim .uml-link.is-known .uml-line,
+.uml-diagram.is-anim .uml-link.is-known .uml-symbol,
+.uml-diagram.is-anim .uml-link.is-known .uml-mult,
+.uml-diagram.is-anim .uml-link.is-known .uml-label {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  animation: none;
+}
+
+.sc-diagram .sc-box-tip.is-empty { visibility: hidden; }
+
+.sc-define-text strong { color: var(--cc-lime); font-weight: 700; }
+.sc-define-compare caption { text-align: left; color: var(--cc-ink); font-size: 1rem; font-weight: 700; text-transform: none; letter-spacing: 0; margin-bottom: 0.4rem; }
+.sc-define .sc-define-text { max-width: none; }
+
+
+/* The story's steps stacked in one spot: the box keeps the height of its tallest step. */
+.go1-story-stack { display: grid; }
+.go1-story-stack > * { grid-area: 1 / 1; min-width: 0; }
+.go1-story-scene.go1-story-stack { place-items: center; }
+.go1-story-layer { display: grid; place-items: center; width: 100%; }
+.go1-story-stack > .is-ghost { visibility: hidden; pointer-events: none; animation: none; }
+.sc-define .sc-define-example > figcaption { margin-bottom: 0.9rem; }
+
+/* vismap: the explanation sits beside the map, not under it, so the step stays short. When
+   there is no room for both, it wraps under the map. */
+.sc-vismap {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1rem 1.25rem;
+  max-width: 100%;
+}
+.sc-vismap > .sc-vm-hint { flex: 1 0 100%; text-align: center; }
+.sc-vismap > .sc-vm-map { flex: 0 0 auto; }
+.sc-vismap > .sc-vm-notes { flex: 1 1 240px; max-width: 300px; min-width: 220px; margin-top: 1.6rem; display: grid; }
+.sc-vm-notes > .sc-vm-explain { grid-area: 1 / 1; animation: none; }
+.sc-vm-notes > .sc-vm-explain.is-ghost { visibility: hidden; }
+.sc-vm-notes > .sc-vm-explain.is-on { animation: go1-in 0.3s ease-out; }
+
+
+/* The card a class-box line shows when selected: its kind and name, then labelled rows. */
+.sc-box-tip.has-card { text-align: left; }
+.sc-line-card { display: grid; gap: 0.45rem; min-width: 210px; }
+.sc-line-head { display: flex; align-items: baseline; gap: 0.5rem; margin: 0; }
+.sc-line-kind { color: var(--cc-muted); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.sc-line-head code { padding: 0; background: none; color: var(--cc-ink); font-weight: 700; font-size: 0.95rem; }
+.sc-line-card dl, .sc-vm-facts { display: grid; gap: 0.3rem; margin: 0; }
+.sc-line-card dl > div, .sc-vm-facts > div { display: grid; grid-template-columns: 6.2rem 1fr; gap: 0.6rem; align-items: baseline; }
+.sc-line-card dt, .sc-vm-facts dt { color: var(--cc-muted); font-size: 0.8rem; font-weight: 600; }
+.sc-line-card dd, .sc-vm-facts dd { margin: 0; color: var(--cc-text); font-size: 0.88rem; line-height: 1.4; }
+.sc-line-card dl > div.is-private dt { color: #ff8f86; }
+.sc-line-card dl > div.is-public dt { color: #a8ea7f; }
+.sc-line-card dl > div.is-protected dt { color: #ffcf6b; }
+.sc-line-card dl > div.is-package dt { color: #8fb0ff; }
+.sc-line-card dl > div:is(.is-private, .is-public, .is-protected, .is-package) dt { font-family: var(--cc-font-mono, monospace); }
+.sc-vm-facts > div { grid-template-columns: 4.6rem 1fr; }
+.sc-vm-lead strong { font-size: 1rem; }
+
+/* Side explanations drawn as a UML note: a plain box with a folded top-right corner. */
+.sc-note {
+  --fold: 14px;
+  position: relative;
+  padding: 0.7rem 1.6rem 0.75rem 0.9rem;
+  border: 1px solid var(--cc-line-3, #3a4a66);
+  border-left-width: 1px;
+  border-radius: 0;
+  background: #121a29;
+  clip-path: polygon(0 0, calc(100% - var(--fold)) 0, 100% var(--fold), 100% 100%, 0 100%);
+}
+.sc-note::after {
+  content: "";
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: var(--fold);
+  height: var(--fold);
+  border-left: 1px solid var(--cc-line-3, #3a4a66);
+  border-bottom: 1px solid var(--cc-line-3, #3a4a66);
+  background: #1b2538;
+}
+.sc-vm-explain.sc-note { border-left: 1px solid var(--cc-line-3, #3a4a66); background: #121a29; gap: 0.5rem; }
+.sc-note-title { margin: 0; font-family: var(--cc-font-mono, monospace); color: var(--cc-ink); font-size: 0.95rem; }
+.sc-note-title b { color: var(--vm); font-size: 1.05rem; margin-right: 0.15rem; }
+.sc-note dl { display: grid; gap: 0.3rem; margin: 0; }
+.sc-note dl > div { display: grid; grid-template-columns: max-content 1fr; gap: 0.6rem; align-items: baseline; }
+.sc-note dt { min-width: 4.2rem; color: var(--cc-muted); font-family: var(--cc-font-mono, monospace); font-size: 0.78rem; font-weight: 400; }
+.sc-note dd { margin: 0; color: var(--cc-text); font-size: 0.88rem; line-height: 1.45; }
+.sc-line-card.sc-note { min-width: 230px; }
+.sc-line-kind { color: var(--cc-muted); font-family: var(--cc-font-mono, monospace); font-size: 0.78rem; font-weight: 400; letter-spacing: 0; text-transform: none; }
+.sc-line-card.sc-note dl > div:is(.is-private, .is-public, .is-protected, .is-package) dt { font-size: 0.82rem; }
+.sc-note, .sc-note dd, .sc-note dt, .sc-note-title { text-align: left; }
+
+/* Polymorphism check, after Check: the parent's line sends the call, then card by card the call
+   slides in and hits that card's line. An override runs its own way (steps type out, the answer
+   counts up); a line that isn't one shakes the call off. --kid is the card's turn. */
+.go4-poly-kid { --at: calc(var(--kid, 0) * 1s + 0.45s); }
+.go4-poly.is-running .go4-poly-pline code { animation: go4-send 0.7s ease-out both; }
+.go4-poly-kid.is-run.is-right .go1-rename-name { animation: go4-hit 0.7s ease-out both; animation-delay: calc(var(--at) + 0.35s); }
+.go4-poly-kid.is-run.is-wrong .go1-rename-name { animation: go4-shake 0.45s ease both; animation-delay: calc(var(--at) + 0.35s); }
+
+.go4-kid-run {
+  display: grid; gap: 0.4rem; padding: 0.55rem 0.7rem 0.7rem;
+  border-top: 1px dashed var(--cc-wire); background: color-mix(in srgb, var(--cc-sunken) 70%, transparent);
+}
+.go4-kid-call {
+  justify-self: start; padding: 0.12rem 0.45rem; border: 1px solid var(--cc-line-3, #3a4a66); border-radius: 3px;
+  background: var(--cc-surface); color: var(--cc-ink); font-size: 0.8rem; font-weight: 700;
+  opacity: 0; animation: go4-call-in 0.4s cubic-bezier(.2,.9,.3,1.2) forwards; animation-delay: var(--at);
+}
+.go4-kid-call span { color: var(--cc-lime); font-size: 0.65rem; margin-right: 0.1rem; }
+.go4-kid-run.is-off .go4-kid-call { animation: go4-call-in 0.4s cubic-bezier(.2,.9,.3,1.2) forwards, go4-call-off 0.5s ease forwards; animation-delay: var(--at), calc(var(--at) + 0.45s); }
+
+.go4-kid-miss {
+  margin: 0; color: var(--cc-muted); font-size: 0.8rem; line-height: 1.4;
+  opacity: 0; animation: go4-fade 0.35s ease forwards; animation-delay: calc(var(--at) + 0.9s);
+}
+.go4-kid-miss span { color: var(--cc-err); font-weight: 700; margin-right: 0.15rem; }
+.go4-poly-run-foot {
+  grid-column: 1 / -1; margin: 0.25rem 0 0; color: var(--cc-lime); font-size: 0.9rem; font-weight: 600; text-align: center;
+  opacity: 0; animation: go4-fade 0.5s ease forwards; animation-delay: calc(var(--kid) * 1s + 2.2s);
+}
+
+@keyframes go4-send { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cc-lime) 60%, transparent); color: var(--cc-lime); } 100% { box-shadow: 0 0 0 10px transparent; } }
+@keyframes go4-hit { 0% { background: transparent; } 30% { background: color-mix(in srgb, var(--cc-ok) 28%, transparent); } 100% { background: color-mix(in srgb, var(--cc-ok) 8%, transparent); } }
+@keyframes go4-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-4px); background: color-mix(in srgb, var(--cc-err) 22%, transparent); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+@keyframes go4-call-in { from { opacity: 0; transform: translateY(-10px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes go4-call-off { to { opacity: 0.55; border-color: var(--cc-err); text-decoration: line-through; text-decoration-color: var(--cc-err); } }
+@keyframes go4-grow { to { transform: scaleY(1); } }
+@keyframes go4-fade { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+@keyframes go4-type { to { clip-path: inset(0 0 0 0); } }
+@keyframes go4-out { 0% { opacity: 0; transform: scale(0.7); } 70% { opacity: 1; transform: scale(1.1); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .go4-poly-kid .go1-rename-name, .go4-poly-pline code, .go4-kid-run *, .go4-kid-run *::before, .go4-kid-run *::after, .go4-poly-run-foot {
+    animation: none !important; opacity: 1 !important; transform: none !important; clip-path: none !important;
+  }
+}
+/* Class-box line cards: all stacked in one cell, only the picked one shown. */
+.sc-tip-stack { display: grid; align-items: center; }
+.sc-tip-stack > * { grid-area: 1 / 1; margin: 0; }
+.sc-tip-stack > .is-ghost { visibility: hidden; }
+.sc-tip-stack > .is-on { animation: go1-in 0.25s ease-out; }
+.sc-tip-stack .sc-line-card { width: 100%; box-sizing: border-box; }
+
+/* The object the call runs on. Times, from --at: object in +0.15s, button pressed +0.5s,
+   field j lights +0.8s + j × 0.3s, the sum types out after the fields, the answer after that. */
+.go4-kid-run {
+  --t-fields: calc(var(--at) + 0.8s);
+  --t-work: calc(var(--t-fields) + var(--fields) * 0.3s);
+  --t-out: calc(var(--t-work) + var(--work) * 0.6s + 0.1s);
+}
+.go4-obj {
+  position: relative; opacity: 0; animation: go4-obj-in 0.45s cubic-bezier(.25,1.4,.5,1) forwards; animation-delay: calc(var(--at) + 0.15s);
+}
+.go4-obj.sc-thing { width: 100%; box-sizing: border-box; box-shadow: 0 6px 14px rgb(0 0 0 / 30%); }
+.go4-obj.sc-thing.is-compact { padding: 0.55rem 0.65rem 0.6rem; font-size: 0.85em; }
+.go4-kid-run.is-off .go4-obj { animation: go4-obj-in 0.45s cubic-bezier(.25,1.4,.5,1) forwards, go4-obj-off 0.5s ease forwards; animation-delay: calc(var(--at) + 0.15s), calc(var(--at) + 0.75s); }
+
+/* The method button gets pressed by the call; a non-override bounces it. */
+.go4-obj-btn { cursor: default; animation: go4-press 0.4s ease forwards; animation-delay: calc(var(--at) + 0.5s); }
+.go4-kid-run.is-off .go4-obj-btn { animation: go4-bounce 0.45s ease forwards; animation-delay: calc(var(--at) + 0.5s); }
+.go4-obj-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.5rem; margin-top: 0.15rem; }
+.go4-obj-work {
+  flex: 1 1 0; min-width: 0; white-space: normal; overflow-wrap: anywhere;
+  padding: 0; background: none; color: inherit; font-size: 0.74rem; opacity: 0.92;
+  clip-path: inset(0 100% 0 0); animation: go4-type 0.5s steps(16, end) forwards; animation-delay: var(--t-work);
+}
+
+/* Each field it uses lights up in turn; a value the call changes swaps to its new value. */
+.go4-kid-run.is-ok .go4-obj-field { animation: go4-field 0.6s ease; animation-delay: calc(var(--t-fields) + var(--f) * 0.3s); }
+.go4-obj-swap { display: inline-grid; justify-items: end; }
+.go4-obj-swap > * { grid-area: 1 / 1; }
+.go4-obj-swap .is-after { opacity: 0; }
+.go4-kid-run.is-ok .go4-obj-swap .is-before { animation: go4-swap-out 0.3s ease forwards; animation-delay: var(--t-out); }
+.go4-kid-run.is-ok .go4-obj-swap .is-after { color: var(--hi); animation: go4-swap-in 0.35s ease forwards; animation-delay: var(--t-out); }
+
+/* The answer it gives back pops off the object. */
+.go4-obj-out {
+  position: absolute; right: 0.5rem; bottom: -0.7rem; padding: 0.12rem 0.55rem; border-radius: 999px;
+  background: var(--cc-lime); color: #10140a; font-family: var(--cc-font-mono, monospace); font-size: 0.8rem; font-weight: 800;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 35%); opacity: 0;
+  animation: go4-out 0.45s cubic-bezier(.2,.9,.3,1.3) forwards; animation-delay: var(--t-out);
+}
+.go4-obj-out::before { content: "returns "; font-weight: 600; opacity: 0.7; }
+.go4-kid-run.is-ok:has(.go4-obj-out) { padding-bottom: 1.2rem; }
+
+/* A shape: its drawing with its sizes. area() fills it, other calls trace its edge. */
+.go4-obj.is-shape {
+  display: grid; justify-items: center; gap: 0.2rem; padding: 0.45rem 0.5rem 0.55rem;
+  border: 1px solid var(--cc-line-3, #3a4a66); border-radius: 6px; background: #121a29;
+}
+.go4-obj-name { color: var(--cc-muted); font-family: var(--cc-font-mono, monospace); font-size: 0.7rem; }
+.go4-obj-name u { text-underline-offset: 2px; }
+.go4-obj-svg { width: 100%; max-width: 170px; height: auto; overflow: visible; }
+.go4-obj-edge { fill: none; stroke: #8fb0ff; stroke-width: 2; }
+.go4-obj-fill { fill: color-mix(in srgb, var(--cc-ok) 45%, transparent); transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); }
+.go4-kid-run.is-ok .go4-obj-fill { animation: go4-grow 0.8s ease-out forwards; animation-delay: var(--t-work); }
+.go4-obj-trace { fill: none; stroke: var(--cc-ok); stroke-width: 3.5; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.go4-kid-run.is-ok .go4-obj-trace { animation: go4-trace 0.9s ease-in-out forwards; animation-delay: var(--t-work); }
+.go4-obj-mark path { fill: none; stroke: var(--cc-muted); stroke-width: 1.2; stroke-dasharray: 3 2; }
+.go4-obj-mark text { fill: var(--cc-ink); font-family: var(--cc-font-mono, monospace); font-size: 11px; font-weight: 700; text-anchor: middle; }
+.go4-kid-run.is-ok .go4-obj-mark text { animation: go4-mark 0.6s ease; animation-delay: calc(var(--t-fields) + var(--f) * 0.3s); }
+.go4-obj.is-shape .go4-obj-btn { border-color: #3d7bd9; background: #1d3b6e; color: #e6f0ff; }
+.go4-obj.is-shape .go4-obj-work { color: var(--cc-text); }
+.go4-obj.is-shape .go4-obj-foot { justify-content: center; }
+
+/* A pet: its face and name; speak() makes a speech bubble. */
+.go4-obj.is-pet {
+  display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0.65rem;
+  border: 1px solid var(--cc-line-3, #3a4a66); border-radius: 10px; background: #121a29;
+}
+.go4-obj-face {
+  display: grid; place-items: center; flex: 0 0 auto; width: 52px; height: 52px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #2c3b57, #19233a); font-size: 1.9rem; line-height: 1;
+}
+.go4-kid-run.is-ok .go4-obj-face { animation: go4-talk 0.5s ease 2; animation-delay: var(--t-out); }
+.go4-obj-pet-side { display: grid; justify-items: start; gap: 0.25rem; }
+.go4-obj-tag { padding: 0.05rem 0.4rem; border-radius: 3px; background: #f6f0e1; color: #2c2618; font-size: 0.72rem; font-weight: 700; }
+.go4-kid-run.is-ok .go4-obj-tag { animation: go4-field 0.6s ease; animation-delay: var(--t-fields); }
+.go4-obj.is-pet .go4-obj-btn { border-color: #3d7bd9; background: #1d3b6e; color: #e6f0ff; }
+.go4-obj-bubble {
+  position: absolute; top: -0.9rem; left: 2.9rem; padding: 0.2rem 0.55rem; border-radius: 10px 10px 10px 2px;
+  background: #fff; color: #1a1f2b; font-size: 0.85rem; font-weight: 800; box-shadow: 0 4px 10px rgb(0 0 0 / 35%);
+  opacity: 0; transform-origin: bottom left; animation: go4-out 0.45s cubic-bezier(.2,.9,.3,1.3) forwards; animation-delay: var(--t-out);
+}
+.go4-kid-run.is-ok:has(.go4-obj-bubble) { padding-top: 1.2rem; }
+.go4-kid-run.is-ok:has(.go4-obj-bubble) .go4-kid-call { margin-bottom: 0.7rem; }
+
+@keyframes go4-obj-in { from { opacity: 0; transform: translateY(-8px) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes go4-obj-off { to { opacity: 0.55; filter: grayscale(0.7); } }
+@keyframes go4-press { 0% { transform: none; } 35% { transform: scale(0.88); background: var(--hi, var(--cc-lime)); border-color: var(--hi, var(--cc-lime)); color: #1d1a05; } 100% { background: var(--hi, var(--cc-lime)); border-color: var(--hi, var(--cc-lime)); color: #1d1a05; } }
+@keyframes go4-bounce { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); border-color: var(--cc-err); color: var(--cc-err); } 50% { transform: translateX(4px); } 75% { transform: translateX(-2px); } 100% { border-color: var(--cc-err); color: var(--cc-err); } }
+@keyframes go4-field { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 2px var(--hi, var(--cc-lime)); background: color-mix(in srgb, var(--hi, var(--cc-lime)) 26%, transparent); } }
+@keyframes go4-swap-out { to { opacity: 0; transform: translateY(-6px); } }
+@keyframes go4-swap-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes go4-trace { to { stroke-dashoffset: 0; } }
+@keyframes go4-mark { 30% { fill: var(--cc-lime); font-size: 13px; } }
+@keyframes go4-talk { 0%, 100% { transform: none; } 30% { transform: rotate(-8deg) scale(1.06); } 60% { transform: rotate(6deg); } }
+/* Diagram scenes: the diagram, with the picked line's note in a column on its side. */
+.sc-diagram { display: flex; align-items: center; justify-content: center; gap: 1rem 1.25rem; width: 100%; max-width: 960px; box-sizing: border-box; }
+.sc-diagram-figure { flex: 1 1 0; min-width: 0; max-width: 700px; }
+.sc-diagram .sc-diagram-notes { flex: 0 0 270px; width: 270px; max-width: 270px; margin: 0; text-align: left; }
+.sc-diagram-notes > .sc-tip-empty { color: var(--cc-muted); font-size: 0.88rem; line-height: 1.5; }
+.sc-diagram-notes > .sc-tip-empty.is-blank { visibility: hidden; }
+@media (max-width: 720px) {
+  .sc-diagram { flex-direction: column; }
+  .sc-diagram .sc-diagram-notes { flex-basis: auto; width: 100%; max-width: 320px; }
+}
+.sc-diagram-notes .sc-line-head { flex-direction: column; align-items: flex-start; gap: 0.1rem; }
+/* Diagram notes: each label sits above its value, so long labels ("if Playlist goes") don't squeeze the text. */
+.sc-diagram-notes .sc-note { padding: 0.8rem 1.4rem 0.85rem 1rem; }
+.sc-diagram-notes .sc-note dl { gap: 0.55rem; }
+.sc-diagram-notes .sc-note dl > div { display: grid; grid-template-columns: 1fr; gap: 0.1rem; }
+.sc-diagram-notes .sc-note dt { min-width: 0; font-size: 0.72rem; letter-spacing: 0.02em; }
+.sc-diagram-notes .sc-note dd { font-size: 0.9rem; line-height: 1.4; }
+.sc-diagram-notes .sc-line-head { padding-bottom: 0.45rem; border-bottom: 1px dashed var(--cc-line-3, #3a4a66); }
+/* A "how to draw it" page with a diagram gets more room, so the diagram stays big beside its note. */
+.sc-define:has(.sc-diagram) { width: min(100%, 940px); }
+/* Note labels (symbol:, means: …) stand out from their values. */
+.sc-note dl > div:not([class*="is-"]) dt { color: #8fb0ff; font-weight: 700; }
+.sc-diagram-notes .sc-note dt { font-size: 0.76rem; }
+/* Access: the picked member is outlined inside the object's edge (never past it), and its
+   "used / blocked" tag sits in a fixed slot under the object. */
+.sc-access-obj { display: flex; flex-direction: column; align-items: stretch; gap: 0.4rem; }
+.sc-access-member.is-target { outline-offset: -2px; }
+.sc-access-slot { min-height: 1.6rem; margin: 0; line-height: 1.3; text-align: center; }
+.sc-access-slot .sc-access-pin { display: inline-block; margin: 0; padding: 0.15rem 0.55rem; animation: sc-pop 0.3s ease-out; }
+.sc-access-slot .sc-access-pin code { padding: 0; background: none; color: inherit; font-size: 0.72rem; }
+.sc-access-slot.is-ok .sc-access-pin { background: var(--cc-ok); color: #0b1220; }
+.sc-access-slot.is-blocked .sc-access-pin { background: var(--cc-err); color: #0b1220; }
+.sc-access.has-item .sc-access-slot .sc-access-pin { display: inline-block; width: auto; margin: 0; }
+
+/* Diagram side column before a line is picked: an empty dashed note with the hint. */
+.sc-diagram-notes > .sc-tip-empty:not(.is-blank) {
+  display: grid; place-items: center; min-height: 7rem; padding: 1rem; box-sizing: border-box;
+  border: 1px dashed var(--cc-line-3, #3a4a66); text-align: center; font-size: 0.85rem;
+}
+.sc-diagram { gap: 1rem; }
+.sc-diagram .sc-diagram-notes { flex-basis: 250px; width: 250px; max-width: 250px; }
+/* Diagram: centred until the first click on a line; then the note column grows in and the
+   diagram glides left. The note keeps its width while the column opens, so it doesn't reflow. */
+.sc-diagram { gap: 0; transition: gap 0.45s ease; }
+.sc-diagram.is-open { gap: 1rem; }
+.sc-diagram .sc-diagram-notes {
+  flex: 0 0 0; width: 0; max-width: 0; overflow: hidden; opacity: 0;
+  transition: flex-basis 0.45s ease, width 0.45s ease, max-width 0.45s ease, opacity 0.3s ease 0.15s;
+}
+.sc-diagram.is-open .sc-diagram-notes { flex-basis: 250px; width: 250px; max-width: 250px; opacity: 1; }
+.sc-diagram-notes > * { width: 250px; box-sizing: border-box; }
+.sc-diagram-hint { margin: 0.6rem 0 0; color: var(--cc-muted); font-size: 0.85rem; text-align: center; transition: opacity 0.25s ease; }
+.sc-diagram-hint.is-gone { opacity: 0; }
+@media (max-width: 720px) {
+  .sc-diagram .sc-diagram-notes { transition: none; }
+  .sc-diagram.is-open .sc-diagram-notes { flex-basis: auto; width: 100%; max-width: 320px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-diagram, .sc-diagram .sc-diagram-notes { transition: none; }
+}
+/* The diagram keeps the width it has when the note is open, so opening only slides it left. */
+.sc-diagram .sc-diagram-figure { flex: 0 0 auto; width: min(700px, calc(100% - 266px)); max-width: none; }
+@media (max-width: 720px) { .sc-diagram .sc-diagram-figure { width: 100%; } }
