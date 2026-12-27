@@ -15,21 +15,16 @@
  * The examples are made up (never from the check's sets), so the demo shows the move, not an answer.
  * shape (optional): how a UML line is built, as labelled pieces ([[text, what it is], …] per
  * line), shown under the animation with shapeNote above it.
- * It plays by itself when a check opens, for as long as it takes to read (its caption and shape,
- * at least one whole loop of the animation); then it fades out and folds into a "Show me how"
- * button, which plays it again. "Hide" folds it at once. Each check (prop id) plays it by itself
- * once per visit, not again for every set. With reduced motion it shows the end state.
+ * It stays open, playing in a loop, until the learner closes it with "Hide"; then it folds into a
+ * "Show me how" button, which opens it again. A check (prop id) closed once stays closed for the
+ * rest of the visit, not reopened for every set. With reduced motion it shows the end state.
  * Styles: concept_breakdown.css (.go3-demo).
  */
 import { useEffect, useId, useRef, useState } from "react";
 
-// The checks whose demo already played in this visit (by the check's id): it plays by itself
-// once when a check opens, then folds into "Show me how" until the page is opened again.
+// The checks whose demo the learner closed in this visit (by the check's id): they stay folded
+// into "Show me how" until the page is opened again.
 const played = new Set();
-const LOOP_MS = 3200; // one loop of the animation (concept_breakdown.css)
-const FADE_MS = 400;
-const MS_PER_WORD = 280; // reading time per word of the caption
-const MS_PER_PIECE = 450; // reading time per labelled piece of a shape
 
 function Pointer() {
   return <path className="go3-demo-hand" d="M0 0 L0 16 L4 12 L7 19 L10 18 L7 11 L12 11 Z" />;
@@ -151,23 +146,26 @@ function MultDemo() {
   );
 }
 
-// A card dealt in the middle, dragged into the first pile; its count goes up.
 // The deck as the check draws it: with two piles, one on each side of the card (with three or
-// more, the card above a row of piles). The card is dragged into the first pile: the pile's
+// four, the card above a row of piles). The card is dragged into the first pile: the pile's
 // "Nothing yet" gives way to the word as a chip, its count goes up, and the next card is dealt.
 function DeckDemo({ labels, list }) {
   const pair = labels.length === 2;
-  const piles = labels.slice(0, pair ? 2 : 3);
+  const piles = labels.slice(0, pair ? 2 : 4);
   const first = piles[0].label;
   const word = list ? "a line" : "a word";
   const next = list ? "next line" : "next word";
-  const keys = pair ? ["←", "→"] : ["1", "2", "3"];
+  // Two piles have no key badge (the arrows were dropped); a row of piles is numbered.
+  const keys = pair ? null : piles.map((_, k) => String(k + 1));
+  const four = piles.length === 4;
 
   // Where each pile sits: [x, y, width, height].
   const spots = pair
     ? [[4, 14, 112, 104], [244, 14, 112, 104]]
-    : piles.map((_, k) => [6 + k * 118, 68, 112, 58]);
-  const card = pair ? [122, 18, 116, 96] : [110, 4, 140, 56];
+    : piles.map((_, k) => (four ? [4 + k * 108, 68, 104, 58] : [6 + k * 118, 68, 112, 58]));
+  // Four piles need a wider drawing, so their names fit.
+  const width = four ? 440 : 360;
+  const card = pair ? [122, 18, 116, 96] : [width / 2 - 70, 4, 140, 56];
   const [cx, cy, cw, ch] = card;
 
   const pile = ({ label, tone }, k) => {
@@ -177,9 +175,9 @@ function DeckDemo({ labels, list }) {
       <g key={label} className={`go3-demo-deckpile tone-${tone}`}>
         <rect className="go3-demo-deckpile-body" x={x} y={y} width={w} height={h} rx="7" />
         <path className="go3-demo-deckpile-head" d={`M${x} ${y + head} V${y + 7} Q${x} ${y} ${x + 7} ${y} H${x + w - 7} Q${x + w} ${y} ${x + w} ${y + 7} V${y + head} Z`} />
-        <rect className="go3-demo-deckpile-key" x={x + 6} y={y + head / 2 - 7} width="14" height="14" rx="3" />
-        <text className="go3-demo-deckpile-keytext" x={x + 13} y={y + head / 2 + 3.5}>{keys[k]}</text>
-        <text className="go3-demo-deckpile-name" x={x + 25} y={y + head / 2 + 3.5}>{clip(label, 12)}</text>
+        {keys && <rect className="go3-demo-deckpile-key" x={x + 6} y={y + head / 2 - 7} width="14" height="14" rx="3" />}
+        {keys && <text className="go3-demo-deckpile-keytext" x={x + 13} y={y + head / 2 + 3.5}>{keys[k]}</text>}
+        <text className="go3-demo-deckpile-name" x={x + (keys ? 25 : 9)} y={y + head / 2 + 3.5}>{clip(label, four ? 10 : 12)}</text>
         <rect className="go3-demo-deckpile-count" x={x + w - 22} y={y + head / 2 - 7} width="17" height="14" rx="7" />
         {k === 0 ? (
           <>
@@ -202,7 +200,7 @@ function DeckDemo({ labels, list }) {
   };
 
   return (
-    <svg viewBox="0 0 360 132" className="go3-demo-svg" role="img" aria-label={`A pointer drags the card into the ${first} pile: it shows there as a chip, the pile's count goes up, and the next card comes.`}>
+    <svg viewBox={`0 0 ${width} 132`} className="go3-demo-svg" style={four ? { width: "min(100%, 440px)" } : undefined} role="img" aria-label={`A pointer drags the card into the ${first} pile: it shows there as a chip, the pile's count goes up, and the next card comes.`}>
       {piles.map(pile)}
       <g className="go3-demo-deckcard">
         <rect x={cx} y={cy} width={cw} height={ch} rx="8" />
@@ -210,7 +208,7 @@ function DeckDemo({ labels, list }) {
         <text className="go3-demo-deckcard-n go3-demo-now" x={cx + cw / 2} y={cy + (pair ? 18 : 13)}>CARD 2 OF 8</text>
         <text className="go3-demo-deckcard-word go3-demo-was" x={cx + cw / 2} y={cy + (pair ? 50 : 34)}>{word}</text>
         <text className="go3-demo-deckcard-word go3-demo-now" x={cx + cw / 2} y={cy + (pair ? 50 : 34)}>{next}</text>
-        <text className="go3-demo-deckcard-hint" x={cx + cw / 2} y={cy + ch - (pair ? 12 : 8)}>{pair ? "Drag or flick it · ← →" : "Drag it · keys 1–3"}</text>
+        <text className="go3-demo-deckcard-hint" x={cx + cw / 2} y={cy + ch - (pair ? 12 : 8)}>{pair ? "Drag or flick it" : `Drag it · keys 1–${piles.length}`}</text>
       </g>
       {/* The card being carried, as a small copy of it */}
       <Carry from={[cx + cw / 2 - 40, cy + (pair ? 34 : 18)]} to={[spots[0][0] + 6, spots[0][1] + (pair ? 30 : 24)]} hand={[52, 18]}>
@@ -370,15 +368,13 @@ const CAPTIONS = {
 
 export default function DragDemo({ id = null, variant = "kind", kind = "association", labels = [], list = false, code = false, shape = null, shapeNote = "" }) {
   const [hidden, setHidden] = useState(() => id !== null && played.has(id));
-  const [fading, setFading] = useState(false);
   // It waits, paused at its start, until it is on screen: scrolled down to, or brought there by
   // "Check yourself". Then it plays from the start.
-  const [seen, setSeen] = useState(false);
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined");
   const figureRef = useRef(null);
   useEffect(() => {
     const el = figureRef.current;
     if (hidden || seen || !el) return undefined;
-    if (typeof IntersectionObserver === "undefined") { setSeen(true); return undefined; }
     const watch = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
     }, { threshold: 0.6 });
@@ -387,27 +383,14 @@ export default function DragDemo({ id = null, variant = "kind", kind = "associat
   }, [hidden, seen]);
   const typeCaption = code ? "click a box and type the UML line the box asks for. Leave the lines that are already right as they are." : CAPTIONS.type;
   const caption = variant === "type" ? typeCaption : CAPTIONS[variant] ?? CAPTIONS.kind;
-  // How long it stays up: time to read it, rounded up to whole loops of the animation.
-  const words = `${caption} ${shapeNote}`.split(/\s+/).length;
-  const pieces = (shape ?? []).flat().filter(([, label]) => label).length;
-  const showMs = Math.ceil(Math.max(LOOP_MS, words * MS_PER_WORD + pieces * MS_PER_PIECE) / LOOP_MS) * LOOP_MS;
+  // Only the learner closes it.
   const fold = () => {
     if (id !== null) played.add(id);
     setHidden(true);
-    setFading(false);
   };
-  // It plays by itself: once the animation has run (and there was time to read it), it fades
-  // out and folds away. "Hide" folds it at once.
-  useEffect(() => {
-    if (hidden || !seen) return undefined;
-    const fadeTimer = window.setTimeout(() => setFading(true), showMs);
-    const foldTimer = window.setTimeout(fold, showMs + FADE_MS);
-    return () => { window.clearTimeout(fadeTimer); window.clearTimeout(foldTimer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hidden, seen, showMs]);
   if (hidden) {
     return (
-      <button type="button" className="go3-demo-show" onClick={() => { setHidden(false); setFading(false); setSeen(true); }}>
+      <button type="button" className="go3-demo-show" onClick={() => { setHidden(false); setSeen(true); }}>
         ▶ Show me how
       </button>
     );
@@ -416,7 +399,7 @@ export default function DragDemo({ id = null, variant = "kind", kind = "associat
   return (
     <figure
       ref={figureRef}
-      className={`go3-demo is-${variant} ${fading ? "is-fading" : ""} ${seen ? "" : "is-waiting"}`}
+      className={`go3-demo is-${variant} ${seen ? "" : "is-waiting"}`}
     >
       {variant === "mult" && <MultDemo />}
       {variant === "kind" && <KindDemo kind={kind} />}
@@ -426,7 +409,10 @@ export default function DragDemo({ id = null, variant = "kind", kind = "associat
       {variant === "type" && <TypeDemo code={code} method={Boolean(shape) && shape.length === 1 && shape[0].some(([text]) => text === "(")} />}
       {variant === "sign" && <SignDemo />}
       <figcaption>
-        <strong>How it works:</strong> {caption}
+        <span><strong>How it works:</strong> {caption}</span>
+        <button type="button" className="go3-demo-hide" onClick={fold} aria-label="Hide the example">
+          ✕ Hide
+        </button>
       </figcaption>
       {shape && (
         <div className="go3-demo-shape">
@@ -445,9 +431,6 @@ export default function DragDemo({ id = null, variant = "kind", kind = "associat
           </div>
         </div>
       )}
-      <button type="button" className="go3-demo-hide" onClick={fold} aria-label="Hide the example">
-        ✕ Hide
-      </button>
     </figure>
   );
 }
