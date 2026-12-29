@@ -398,3 +398,270 @@
     transition: none;
   }
 }
+
+/* ==================================================================
+   Start page: one UML class box. Name on top, then the attributes
+   compartment (how it works + progress), then the operations
+   compartment (practice focus + start()).
+   ================================================================== */
+.cdc-header {
+  text-align: left;
+}
+
+.cdc-header h1 {
+  margin: 0 0 0.25rem;
+}
+
+.cdc-header p {
+  margin: 0 0 2rem;
+  max-width: 640px;
+  color: var(--cc-muted);
+  line-height: 1.5;
+}
+
+.cdc-header .cdc-progress-error {
+  margin: -1rem 0 1.5rem;
+}
+
+.cdc-box {
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface);
+  color: var(--cc-text);
+  font-family: var(--cc-font-mono);
+  text-align: left;
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.cdc-box:hover {
+  border-color: var(--cc-lime);
+  box-shadow: 6px 6px 0 var(--cc-lime);
+}
+
+.app-shell main .cdc-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.7rem 1.2rem 0.8rem;
+  background: var(--cc-blue);
+  color: var(--cc-white);
+  font-family: var(--cc-font-mono);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.cdc-box:hover .cdc-head {
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+}
+
+.cdc-stereo {
+  font-size: 0.7rem;
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+.cdc-name {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* attributes: steps on the left, progress on the right, in one compartment */
+.cdc-attrs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem 2rem;
+  padding: 1rem 1.2rem;
+}
+
+.cdc-steps,
+.cdc-stats {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.cdc-steps li {
+  transition: color 0.12s ease, transform 0.12s ease;
+}
+
+.cdc-box:hover .cdc-steps li {
+  color: var(--cc-ink);
+  transform: translateX(4px);
+}
+
+.cdc-box:hover .cdc-steps li:nth-child(2) { transition-delay: 30ms; }
+.cdc-box:hover .cdc-steps li:nth-child(3) { transition-delay: 60ms; }
+.cdc-box:hover .cdc-steps li:nth-child(4) { transition-delay: 90ms; }
+.cdc-box:hover .cdc-steps li:nth-child(5) { transition-delay: 120ms; }
+
+.cdc-progress-box {
+  min-width: 0;
+}
+
+.cdc-count {
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 0.8rem;
+}
+
+.cdc-count strong {
+  color: var(--cc-lime);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.cdc-meter {
+  display: grid;
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  gap: 3px;
+  margin: 0.4rem 0 0.7rem;
+}
+
+.cdc-meter > span {
+  height: 8px;
+  background: var(--cc-line-2);
+}
+
+.cdc-meter > .is-on {
+  background: var(--cc-lime);
+}
+
+.cdc-stats {
+  gap: 0.4rem;
+  color: var(--cc-muted);
+  font-size: 0.8rem;
+}
+
+/* operations: focus choices on the left, start() on the right */
+.cdc-ops {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.8rem 1.5rem;
+  padding: 0.9rem 1.2rem 1rem;
+  border-top: 1px solid var(--cc-line-2);
+}
+
+.cdc-modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.cdc-modes legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--cc-muted);
+  font-size: 0.72rem;
+}
+
+.cdc-modes label {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--cc-line-2);
+  color: var(--cc-text);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: border-color 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+
+.cdc-modes label:hover {
+  border-color: var(--cc-line-3);
+  color: var(--cc-ink);
+}
+
+.cdc-modes label:has(input:checked) {
+  border-color: var(--cc-lime);
+  background: rgb(198 241 58 / 8%);
+  color: var(--cc-lime);
+}
+
+.cdc-modes input {
+  margin: 0;
+  accent-color: var(--cc-lime);
+}
+
+.cdc-start {
+  display: grid;
+  justify-items: end;
+  gap: 0.4rem;
+  min-width: 12rem;
+}
+
+.cdc-box .cdc-availability {
+  margin: 0;
+  color: var(--cc-muted);
+  font-size: 0.74rem;
+}
+
+/* + start(): solid lime, lifts on hover */
+.cdc-op {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 1rem;
+  border: 1px solid var(--cc-lime);
+  border-radius: var(--cc-radius);
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+  font-family: var(--cc-font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.cdc-op:hover:not(:disabled) {
+  box-shadow: 4px 4px 0 var(--cc-ink);
+  transform: translate(-2px, -2px);
+}
+
+.cdc-op:active:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}
+
+.cdc-op:focus-visible {
+  outline: 2px solid var(--cc-ink);
+  outline-offset: 2px;
+}
+
+.cdc-op:disabled {
+  border-color: var(--cc-line-3);
+  background: var(--cc-surface-3);
+  color: var(--cc-faint);
+  cursor: not-allowed;
+}
+
+@media (max-width: 800px) {
+  .cdc-attrs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cdc-start {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cdc-box,
+  .cdc-steps li,
+  .cdc-op {
+    transition: none;
+    transform: none;
+  }
+}

@@ -35,6 +35,7 @@ import BuildBoard from "./BuildBoard";
 import SortDeck from "./SortDeck";
 import { linkFeedback } from "./linkFeedback";
 import DragDemo from "./DragDemo";
+import LineGlyph from "./LineGlyph";
 import PolyRun from "./PolyRun";
 import { dropAt, swallowNextClick, trackDrag } from "./dragDrop";
 import { fitProblems, fitsLoosely, lineProblems, nameProblems, nameRules, nearlySpelled } from "./pipFeedback";
@@ -68,38 +69,13 @@ const KIND_HELP = {
   none: "not connected",
 };
 
-// A small picture of one line type, with its symbol at the chosen end. len: the width drawn
-// (a long line in the pair row, a short one on the buttons).
-function LineGlyph({ type, end, len = 120 }) {
-  const y = 10;
-  const atLeft = end === "a";
-  const L = len - 3;
-  let symbol = null;
-  let x1 = 3;
-  let x2 = L;
-  if (type === "inheritance") {
-    symbol = atLeft
-      ? <polygon points={`3,${y} 15,${y - 6} 15,${y + 6}`} />
-      : <polygon points={`${L},${y} ${L - 12},${y - 6} ${L - 12},${y + 6}`} />;
-    if (atLeft) x1 = 15; else x2 = L - 12;
-  } else if (type === "aggregation" || type === "composition") {
-    symbol = atLeft
-      ? <polygon points={`3,${y} 10,${y - 5} 17,${y} 10,${y + 5}`} />
-      : <polygon points={`${L},${y} ${L - 7},${y - 5} ${L - 14},${y} ${L - 7},${y + 5}`} />;
-    if (atLeft) x1 = 17; else x2 = L - 14;
-  }
-  const mid = len / 2;
-  return (
-    <svg className={`go3-glyph is-${type || "empty"}`} viewBox={`0 0 ${len} 20`} aria-hidden="true">
-      <line x1={x1} y1={y} x2={x2} y2={y} />
-      {symbol}
-      {type === "none" && <path d={`M${mid - 5} 5 L${mid + 5} 15 M${mid + 5} 5 L${mid - 5} 15`} />}
-    </svg>
-  );
-}
 
 // The common multiplicities, offered as chips to click or drag (any other range is typed).
-const MULT_CHIPS = [["1", "exactly one"], ["0..1", "zero or one"], ["*", "any number"], ["1..*", "at least one"]];
+// The "Show me how" demo's kind: the last one offered, or "mixed" when free drawing offers both a
+// diamond and a triangle (they go at different ends of the drag).
+const demoKind = (kinds, draw) =>
+  draw && kinds.includes("inheritance") && kinds.some((type) => type === "aggregation" || type === "composition") ? "mixed" : kinds.at(-1);
+const MULT_CHIPS = [["1", "exactly one"], ["0..1", "zero or one"], ["0..*", "zero or more"], ["1..*", "at least one"]];
 
 // A multiplicity in words ("exactly one", "2 to 4"), or null when it isn't one.
 function multWords(raw) {
@@ -265,11 +241,24 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
   const [multSide, setMultSide] = useState("a"); // link: the multiplicity box a clicked chip fills
   const [multDrag, setMultDrag] = useState(null); // link: { value, x, y, over, side } while a chip is dragged
   const multDragged = useRef(false);
+  const [drawPick, setDrawPick] = useState(null); // link, set.draw: the kind of line the next one drawn gets
 
   const bins = check.type === "sort" ? setBins(check, set) : [];
   const binById = Object.fromEntries(bins.map((bin) => [bin.id, bin]));
 
   const clean = (value) => String(value ?? "").trim();
+  // link: a check whose tray has no "No line" piece reads a connection left empty as no line.
+  const emptyIsNone = check.type === "link" && !linkTypes(check, set).includes("none");
+  const linkValue = (value) => (emptyIsNone && !parseLink(value).type ? encodeLink({ type: "none" }) : value);
+  // link, set.draw: the learner draws each line from one class to another; nothing is shown
+  // first. A pair the story never names (unlisted) counts in the score only once it has a line.
+  const draw = check.type === "link" && Boolean(set.draw);
+  const isDrawn = (i) => Boolean(parseLink(answers[i]).type);
+  const counts = (i) => !(draw && items[i]?.unlisted && !isDrawn(i));
+  const drawKinds = draw ? linkTypes(check, set).filter((type) => type !== "none") : [];
+  const drawKind = drawKinds.includes(drawPick) ? drawPick : drawKinds[0];
+  // Picking a kind sets the next line drawn; lines already drawn keep theirs (remove one and draw
+  // it again to change it).
   // How typed answers are compared: as written (trimmed), or as code, ignoring spaces.
   const normal = (value) => (check.match === "code" ? clean(value).replace(/\s+/g, "") : clean(value));
   // Lenient line checks (check.lenient): spaces are already ignored; a ; at the end and the
@@ -296,24 +285,25 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
       return exactRight(i, value) || looseRight(i, value)
         || (check.rules === "class-name" && (fitsLoosely(value, items[i].accept) || nearlySpelled(value, items[i].accept)));
     }
-    if (check.type === "link") return linkResult(check, items[i], value).ok;
+    if (check.type === "link") return linkResult(check, items[i], linkValue(value)).ok;
     if (signBinsOf(check).includes(value)) return value === items[i].bin && signFits(i, signs[i]);
     return value === items[i].bin || Boolean(items[i].also?.includes(value));
   };
   const needsSign = (i) => signBinsOf(check).includes(answers[i]) && !signs[i];
-  const isAnswered = (i) => (check.type === "link" ? linkAnswered(check, answers[i]) : clean(answers[i]) !== "" && !needsSign(i));
+  const isAnswered = (i) => (check.type === "link" ? linkAnswered(check, linkValue(answers[i])) : clean(answers[i]) !== "" && !needsSign(i));
   // An item is graded when its answer hasn't changed since the last check.
   const gradedState = (i) => {
-    if (!graded || graded[i] === undefined || graded[i] !== answers[i]) return null;
+    if (!graded || !(i in graded) || graded[i] !== (answers[i] ?? "")) return null;
     return isRightAnswer(i, answers[i]) ? "right" : "wrong";
   };
   const locked = () => graded !== null; // one check per set: then everything locks
 
   const allAnswered = items.every((_, i) => isAnswered(i));
-  const changedSinceCheck = !graded || items.some((_, i) => graded[i] !== answers[i]);
-  const rightCount = graded ? items.filter((_, i) => gradedState(i) === "right").length : 0;
+  const changedSinceCheck = !graded || items.some((_, i) => graded[i] !== (answers[i] ?? ""));
+  const rightCount = graded ? items.filter((_, i) => counts(i) && gradedState(i) === "right").length : 0;
   const wrongCount = graded ? items.filter((_, i) => gradedState(i) === "wrong").length : 0;
-  const allRight = Boolean(graded) && rightCount === items.length;
+  const scoredCount = items.filter((_, i) => counts(i)).length;
+  const allRight = Boolean(graded) && items.every((_, i) => gradedState(i) === "right");
   const unanswered = items.filter((_, i) => !isAnswered(i)).length;
 
   function answer(i, value) {
@@ -336,24 +326,29 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
   }
 
   async function runCheck() {
-    const correct = items.filter((_, i) => isRightAnswer(i, answers[i])).length;
+    const scored = items.map((_, i) => i).filter(counts);
+    const correct = scored.filter((i) => isRightAnswer(i, answers[i])).length;
+    const allOk = items.every((_, i) => isRightAnswer(i, answers[i]));
     const firstCheck = graded === null;
-    const counts = level === "standard"; // every standard check counts toward the streak
-    setFirstTryWin(counts && correct === items.length);
-    setStreakBroken(counts && correct < items.length && streak > 0);
+    const forStreak = level === "standard"; // every standard check counts toward the streak
+    setFirstTryWin(forStreak && allOk);
+    setStreakBroken(forStreak && !allOk && streak > 0);
     setWasUnlocked(hardUnlocked);
-    setGraded({ ...answers });
+    // Every item is graded, also one left empty (a link check reads an empty connection as no line).
+    setGraded(Object.fromEntries(items.map((_, i) => [i, answers[i] ?? ""])));
     setWhy(null);
     setFocusCard(null);
     if (check.type === "link") {
-      const firstWrong = items.findIndex((_, i) => !isRightAnswer(i, answers[i]));
-      if (firstWrong >= 0) setSelected(firstWrong);
+      // Drawing freely, a line that is missing has nothing to select: start with a drawn one.
+      const wrong = items.map((_, i) => i).filter((i) => !isRightAnswer(i, answers[i]));
+      const firstWrong = draw ? (wrong.find(isDrawn) ?? wrong[0]) : wrong[0];
+      if (firstWrong !== undefined) setSelected(firstWrong);
     }
     setSaving(true);
     await onChecked({
       correct,
-      required: items.length,
-      completed: correct === items.length,
+      required: scored.length,
+      completed: allOk,
       response: { level, set: setIndex, setTitle: set.title, firstCheck, answers, ...(signBinsOf(check).length ? { signs } : {}) },
     });
     setSaving(false);
@@ -463,8 +458,10 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
   }
 
   const coached = ["sort", "rename", "link"].includes(check.type); // Pip explains these checks
-  const itemText = (i) => (check.type === "link" ? `${items[i].a} – ${items[i].b}` : items[i].text ?? (clean(answers[i]) || items[i].given));
-  const wrongItems = graded && coached ? items.map((_, i) => i).filter((i) => gradedState(i) === "wrong") : [];
+  // Drawing freely, a missing line isn't named: that would say where it goes.
+  const itemText = (i) => (check.type === "link" ? (draw && !isDrawn(i) ? "a missing line" : `${items[i].a} – ${items[i].b}`) : items[i].text ?? (clean(answers[i]) || items[i].given));
+  const wrongItems = graded && coached ? items.map((_, i) => i).filter((i) => gradedState(i) === "wrong")
+    .sort((x, y) => (draw ? Number(isDrawn(y)) - Number(isDrawn(x)) : 0)) : [];
   // Pip talks about the item the learner selected, or else the first one to fix.
   // On a diagram check, Pip follows the line selected on the canvas.
   const pipFocus = check.type === "link"
@@ -482,11 +479,11 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
       return <p className="go1-pip-score">You changed some answers. Press <strong>Check again</strong> when you're ready.</p>;
     }
     if (allRight) {
-      return <p className="go1-pip-score is-ok"><strong>All {items.length} correct!</strong> {concept.summary}{streakNote}</p>;
+      return <p className="go1-pip-score is-ok"><strong>All {scoredCount} correct!</strong> {concept.summary}{streakNote}</p>;
     }
     return (
       <p className="go1-pip-score is-warn">
-        <strong>{rightCount} of {items.length} correct.</strong>{" "}
+        <strong>{rightCount} of {scoredCount} correct.</strong>{" "}
         {wrongCount === 1 ? "One was wrong. Here's why." : `${wrongCount} were wrong. Let's go through why, one at a time.`}{" "}
         Then try a different set.
         {hasHard && !hardUnlocked && streakBroken && !saving && (
@@ -563,6 +560,17 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
   // out the correct line.
   function pipSaysLink(i) {
     const pair = items[i];
+    // Drawing freely: a line that should be there but isn't. Pip doesn't say between which classes.
+    if (draw && gradedState(i) === "wrong" && !isDrawn(i)) {
+      const missing = items.filter((_, k) => gradedState(k) === "wrong" && !isDrawn(k)).length;
+      return (
+        <>
+          <p className="go1-pip-line">{missing === 1 ? "One line is missing." : `${missing} lines are missing.`}</p>
+          <p className="go1-pip-line go1-pip-teach"><strong>Ask yourself:</strong> Read each sentence again. Which two classes does a verb join?</p>
+          <p className="go1-pip-more">Fix it in your head, and try it on the next set.</p>
+        </>
+      );
+    }
     const correct = readLink(pairLink(pair));
     if (gradedState(i) === "right") {
       return (
@@ -574,7 +582,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
     }
     // Wrong: the part that is off, the learner's own line read back, the story's sentence about
     // the pair, and a question aimed at their choice. The correct line is never shown.
-    const fb = linkFeedback(check, set, pair, answers[i]);
+    const fb = linkFeedback(check, set, pair, linkValue(answers[i]));
     return (
       <>
         <p className="go1-pip-line"><span className="go1-pip-rule">{fb.part}</span> {withCode(fb.drawn)}</p>
@@ -828,7 +836,13 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
     const value = v[side].trim();
     const cls = pair[side];
     const other = pair[side === "a" ? "b" : "a"];
-    const st = gradedState(i);
+    // Graded, each box shows its own result: on a wrong line, the right number stays green.
+    const lineState = gradedState(i);
+    const sideOk = () => {
+      const r = linkResult(check, pair, linkValue(answers[i]));
+      return r.typeOk && (side === "a" ? r.aOk : r.bOk);
+    };
+    const st = lineState === "wrong" && value ? (sideOk() ? "right" : "wrong") : lineState;
     const active = selected === i && multSide === side && !locked(i);
     const target = multDrag?.over === i && multDrag.side === side;
     const bad = value && !multWords(value);
@@ -837,7 +851,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
         <div
           className={`go3-dslot ${value ? "is-filled" : ""} ${active ? "is-active" : ""} ${target ? "is-target" : ""} ${bad ? "is-bad" : ""} ${st ? `is-${st}` : ""}`}
           data-mult-slot={`${i}:${side}`}
-          title={bad ? "Not a multiplicity yet. Use 1, 0..1, *, 1..* or a range like 2..4." : `How many ${cls} one ${other} has`}
+          title={bad ? "Not a multiplicity yet. Use 1, 0..1, 0..*, 1..* or a range like 2..4." : `How many ${cls} one ${other} has`}
         >
           <input
             type="text"
@@ -952,35 +966,82 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
   const linkDiagram = check.type === "link" ? set.pairs.map((pair, i) => {
     const v = parseLink(answers[i]);
     const st = gradedState(i);
+    // Drawing freely: only the lines the learner drew, with no number badge; boxes for the
+    // multiplicity at their ends when the check asks for it.
+    if (draw) {
+      if (!v.type) return null;
+      return { a: pair.a, b: pair.b, type: v.type, end: v.end, bare: true, slots: asksMult(check, v.type), removable: i === linkSel && !locked(i), flippable: i === linkSel && DIRECTIONAL.includes(v.type) && !locked(i), state: st ?? undefined, ariaLabel: `The line between ${pair.a} and ${pair.b}. Select it to remove it.` };
+    }
     const base = {
-      a: pair.a, b: pair.b, badge: String(i + 1), badgeState: st ?? (isAnswered(i) ? "done" : undefined),
+      a: pair.a, b: pair.b, badge: String(i + 1), badgeState: st ?? (linkAnswered(check, answers[i]) ? "done" : undefined),
       ariaLabel: `Line ${i + 1}: ${pair.a} and ${pair.b}. Select to edit it.`,
     };
     if (!v.type || v.type === "none") return { ...base, type: "association", state: "ghost" };
     const mult = asksMult(check, v.type);
     return { ...base, type: v.type, end: v.end, slots: mult, removable: i === linkSel && !linkFixedType(check, set) && !locked(i), flippable: i === linkSel && DIRECTIONAL.includes(v.type) && !locked(i), state: st ?? undefined };
-  }).map((link, i) => (kindDrag?.over === i || multDrag?.over === i ? { ...link, focus: true } : link)) : [];
-  const canDragKinds = check.type === "link" && !linkFixedType(check, set);
-  const multAsked = check.type === "link" && asksMult(check, linkFixedType(check, set) ?? parseLink(answers[linkSel]).type ?? "association");
+  }).map((link, i) => (link && (kindDrag?.over === i || multDrag?.over === i) ? { ...link, focus: true } : link)) : [];
+  const canDragKinds = check.type === "link" && !linkFixedType(check, set) && !draw;
+  // Drawing freely: a line from class a to class b (either way round). It selects the line.
+  function connect(a, b) {
+    const i = items.findIndex((p) => (p.a === a && p.b === b) || (p.a === b && p.b === a));
+    if (i < 0 || locked(i) || saving) return;
+    setSelected(i);
+    // A diamond goes where the drag started (from the whole to the part); a triangle where it
+    // ends (from the child onto the parent).
+    const at = drawKind === "inheritance" ? b : a;
+    if (!isDrawn(i)) answer(i, encodeLink({ type: drawKind, end: items[i].a === at ? "a" : "b" }));
+  }
+  // Drawing freely, the number tray stays while any kind of line takes numbers.
+  const multAsked = check.type === "link" && (draw
+    ? drawKinds.some((type) => asksMult(check, type))
+    : asksMult(check, linkFixedType(check, set) ?? parseLink(answers[linkSel]).type ?? "association"));
 
   // link: the selected line, to the right of the tray's pieces: its story when the set has one,
   // else which pair it is and what is drawn on it so far.
   let lineNote = null;
-  if (check.type === "link" && items[linkSel]) {
-    const pair = items[linkSel];
+  if (draw) {
+    const shown = isDrawn(linkSel) ? items[linkSel] : null;
+    const st = shown ? gradedState(linkSel) : null;
+    // Both texts sit in the same place, the one not shown kept invisible, so the bar keeps one
+    // height and the diagram below never moves.
+    lineNote = (
+      <p className="go3-mtray-note go3-note-stack">
+        <span className={shown ? "is-ghost" : ""} aria-hidden={shown ? true : undefined}>Drag from one class onto another. No line where the story never links them.</span>
+        <span className={shown ? "" : "is-ghost"} aria-hidden={shown ? undefined : true}>
+          {shown && <><code>{shown.a}</code> — <code>{shown.b}</code> · {LINK_LABEL[parseLink(answers[linkSel]).type]}{!locked(linkSel) && " · × removes it"}</>}
+          {st && <span className="go1-mark" aria-hidden="true"> {st === "right" ? "✓" : "✗"}</span>}
+        </span>
+      </p>
+    );
+  } else if (check.type === "link" && items[linkSel]) {
+    // The note for line k with a given kind (null: nothing drawn yet), and its mark.
+    const noteFor = (k, type, end, mark) => {
+      const pair = items[k];
+      return (
+        <>
+          <strong>Line {k + 1}:</strong>{" "}
+          {pair.note || (
+            <>
+              <code>{pair.a}</code> — <code>{pair.b}</code>
+              {" · "}
+              {type ? <span className="go3-mtray-kind"><LineGlyph type={type} end={end ?? defaultEnd(type)} len={28} /> {LINK_LABEL[type]}</span> : emptyIsNone ? "empty: no line" : "no line yet"}
+            </>
+          )}
+          {mark && <span className="go1-mark" aria-hidden="true"> {mark}</span>}
+        </>
+      );
+    };
     const v = parseLink(answers[linkSel]);
     const st = gradedState(linkSel);
+    // Every note this bar can show sits in the same place, all but one invisible, so the bar
+    // has the height of the longest and the diagram below never moves.
+    const kinds = [...linkTypes(check, set), null];
     lineNote = (
-      <p className="go3-mtray-note">
-        <strong>Line {linkSel + 1}:</strong>{" "}
-        {pair.note || (
-          <>
-            <code>{pair.a}</code> — <code>{pair.b}</code>
-            {" · "}
-            {v.type ? <span className="go3-mtray-kind"><LineGlyph type={v.type} end={v.end ?? defaultEnd(v.type)} len={28} /> {LINK_LABEL[v.type]}</span> : "no line yet"}
-          </>
-        )}
-        {st && <span className="go1-mark" aria-hidden="true"> {st === "right" ? "✓" : "✗"}</span>}
+      <p className="go3-mtray-note go3-note-stack">
+        {items.flatMap((_, k) => kinds.map((type) => (
+          <span key={`${k}-${type}`} className="is-ghost" aria-hidden="true">{noteFor(k, type, null, "✓")}</span>
+        )))}
+        <span>{noteFor(linkSel, v.type, v.end, st ? (st === "right" ? "✓" : "✗") : null)}</span>
       </p>
     );
   }
@@ -988,7 +1049,8 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
   // "Show me how": which move this check is answered with.
   let demoVariant = null;
   if (check.type === "link") {
-    if (canDragKinds) demoVariant = "kind";
+    if (draw) demoVariant = "wire";
+    else if (canDragKinds) demoVariant = "kind";
     else if (asksMult(check, linkFixedType(check, set) ?? "association")) demoVariant = "mult";
   } else if (check.type === "sort") {
     demoVariant = check.preview ? "preview" : check.board === "bins" ? "bins" : "deck";
@@ -1047,20 +1109,22 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
         </div>
       </div>
 
-      {set.story && <p className="go1-check-story">{set.story}</p>}
-
+      {/* "Show me how" first, then the story, then the board. */}
       {!graded && demoVariant && (
         <DragDemo
           id={concept.id}
           variant={demoVariant}
-          kind={check.type === "link" ? linkTypes(check, set).filter((type) => type !== "none").at(-1) : undefined}
+          kind={check.type === "link" ? demoKind(linkTypes(check, set).filter((type) => type !== "none"), draw) : undefined}
           labels={bins.map((bin) => ({ label: bin.label, tone: bin.tone }))}
           list={check.layout === "list"}
           code={check.match === "code"}
+          blank={!!set.blank}
           shape={check.shape ?? null}
           shapeNote={check.shapeNote ?? ""}
         />
       )}
+
+      {set.story && <p className="go1-check-story">{set.story}</p>}
 
       {check.type === "sort" && (check.preview || check.board === "bins") && (
         <BuildBoard
@@ -1084,11 +1148,6 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
 
       {check.type === "sort" && !check.preview && check.board !== "bins" && (
         <>
-          <p className="go1-check-how go1-check-how--block">
-            Each {check.layout === "list" ? "line" : "word"} is dealt as a card. Drag it into the right pile{bins.length === 2 ? ", flick it left or right," : ""} or use the keys.
-            Select a {check.layout === "list" ? "line" : "word"} to sort it again.
-          </p>
-
           {check.layout === "list" ? (
             <ul className="go1-lines">
               {items.map((item, i) => (
@@ -1124,21 +1183,21 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
 
       {check.type === "rename" && check.editor === "sign" && (
         <>
-          <p className="go1-check-how go1-check-how--block">{check.how}</p>
+          {check.how && <p className="go1-check-how go1-check-how--block">{check.how}</p>}
           {renderSignClass()}
         </>
       )}
 
       {check.type === "rename" && check.editor === "override" && (
         <>
-          <p className="go1-check-how go1-check-how--block">{check.how}</p>
+          {check.how && <p className="go1-check-how go1-check-how--block">{check.how}</p>}
           {renderOverrides()}
         </>
       )}
 
       {check.type === "rename" && !check.editor && (
         <>
-          <p className="go1-check-how go1-check-how--block">{set.how ?? check.how}</p>
+          {(set.how ?? check.how) && <p className="go1-check-how go1-check-how--block">{set.how ?? check.how}</p>}
           <ul className={`go1-rename ${check.layout === "wide" ? "is-wide" : ""}`}>
             {items.map((box, i) => {
               const state = gradedState(i);
@@ -1194,7 +1253,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
 
       {check.type === "link" && (
         <>
-          <p className="go1-check-how go1-check-how--block">{check.how}</p>
+          {check.how && <p className="go1-check-how go1-check-how--block">{check.how}</p>}
           <div className={`go3-editor ${kindDrag || multDrag ? "is-dragging" : ""}`} ref={editorRef} >
             <figure className="go3-canvas">
               <figcaption className="go3-canvas-bar">
@@ -1210,7 +1269,15 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
                       : DIRECTIONAL.includes(kindDrag.type)
                         ? `Drop it nearer the ${kindDrag.type === "inheritance" ? "parent" : "whole"}: the ${kindDrag.type === "inheritance" ? "triangle" : "diamond"} goes there.`
                         : `Drop it on line ${kindDrag.over + 1}.`
-                    : canDragKinds
+                    : draw
+                      ? drawKinds.some((type) => DIRECTIONAL.includes(type))
+                        ? !drawKinds.includes("inheritance")
+                          ? "Pick a kind, then drag from one class onto another. A diamond goes at the class you start from."
+                          : drawKinds.some((type) => type === "aggregation" || type === "composition")
+                            ? "Pick a kind, then drag: from the whole onto the part, or from the child onto the parent."
+                            : "Pick a kind, then drag from one class onto another. For inheritance, drag from the child onto the parent."
+                        : "Drag from one class onto another to draw a line."
+                      : canDragKinds
                       ? "Drag a line onto a numbered connection. Drag a box to move it."
                       : "Select a line or its number to edit it. Drag a box to move it."}
                 </span>
@@ -1218,6 +1285,33 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
                   <button type="button" className="go3-canvas-reset" onClick={() => setMoved({})}>Reset layout</button>
                 )}
               </figcaption>
+              {draw && (
+                <div className="go3-tray" role="group" aria-label="Drawing lines">
+                  <span className="go3-tray-label">Draw a line</span>
+                  {drawKinds.length === 1 ? (
+                    <span className="go3-piece is-static">
+                      <LineGlyph type={drawKind} end={defaultEnd(drawKind)} len={40} />
+                      <span className="go3-piece-name">{LINK_LABEL[drawKind]}</span>
+                      <span className="go3-piece-help">{KIND_HELP[drawKind]}</span>
+                    </span>
+                  ) : drawKinds.map((type) => (
+                    <button
+                      key={type}
+                      type="button"
+                      className={`go3-piece is-pick ${drawKind === type ? "is-on" : ""}`}
+                      aria-pressed={drawKind === type}
+                      onClick={() => setDrawPick(type)}
+                      disabled={saving || Boolean(graded)}
+                      title={`Draw the next line as ${LINK_LABEL[type].toLowerCase()}`}
+                    >
+                      <LineGlyph type={type} end={defaultEnd(type)} len={40} />
+                      <span className="go3-piece-name">{LINK_LABEL[type]}</span>
+                      <span className="go3-piece-help">{KIND_HELP[type]}</span>
+                    </button>
+                  ))}
+                  {lineNote}
+                </div>
+              )}
               {canDragKinds && (
                 <div className="go3-tray" role="group" aria-label="Line kinds: drag one onto a connection">
                   <span className="go3-tray-label">Drag a line</span>
@@ -1263,7 +1357,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
                       <code>{value}</code>
                     </button>
                   ))}
-                  {!canDragKinds && lineNote}
+                  {!canDragKinds && !draw && lineNote}
                 </div>
               )}
               <UmlDiagram
@@ -1276,7 +1370,8 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
                 links={linkDiagram}
                 onPick={setSelected}
                 picked={selected}
-                onMoveClass={moveClass}
+                onMoveClass={draw ? undefined : moveClass}
+                onConnect={draw && !graded ? connect : undefined}
                 renderSlot={renderSlot}
                 onRemove={(i) => { setSelected(i); answer(i, encodeLink({})); }}
                 onFlip={(i) => { setSelected(i); const v = parseLink(answers[i]); setLink(i, { end: v.end === "a" ? "b" : "a" }); }}
@@ -1303,12 +1398,12 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
       {graded && !changedSinceCheck && !coached && (
         allRight ? (
           <LessonFeedback tone="ok">
-            <strong>All {items.length} correct.</strong> {concept.summary}
+            <strong>All {scoredCount} correct.</strong> {concept.summary}
             {streakNote}
           </LessonFeedback>
         ) : (
           <LessonFeedback tone="warn">
-            <strong>{rightCount} of {items.length} correct.</strong> Select one marked ✗ to see why, then try a different set.
+            <strong>{rightCount} of {scoredCount} correct.</strong> Select one marked ✗ to see why, then try a different set.
           </LessonFeedback>
         )
       )}

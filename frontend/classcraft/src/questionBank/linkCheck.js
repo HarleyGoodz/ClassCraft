@@ -42,6 +42,18 @@ export function normMult(value) {
   return s;
 }
 
+/**
+ * Testing-only answer keys: a multiplicity with the other ways of writing it that count the same
+ * (normMult): "0..* (same as *, 0..n, n)", "1 (same as 1..1)".
+ */
+export function multAnswer(value) {
+  const m = normMult(value);
+  const same = m === "*" ? ["0..*", "*", "0..n", "n"] : /^\d+$/.test(m) ? [m, `${m}..${m}`] : [String(value)];
+  const main = String(value);
+  const rest = same.filter((form) => form !== main);
+  return rest.length ? `${main} (same as ${rest.join(", ")})` : main;
+}
+
 // Is a multiplicity written in a form UML allows? (1, 0..1, *, 1..*, 2..4)
 export const validMult = (value) => /^(\d+|\*|\d+\.\.(\d+|\*))$/.test(normMult(value));
 

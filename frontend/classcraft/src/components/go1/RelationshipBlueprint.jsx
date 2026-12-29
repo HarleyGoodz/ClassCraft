@@ -44,11 +44,11 @@ export default function RelationshipBlueprint({ progress, focusId, nextId, onFoc
   });
   const links = [
     line("inheritance", { a: "Student", b: "Person", type: "inheritance", end: "b" }),
-    line("association", { a: "Student", b: "Course", type: "association", ma: num("*"), mb: num("1..*"), badgeAt: 0.36 }),
+    line("association", { a: "Student", b: "Course", type: "association", ma: num("0..*"), mb: num("1..*"), badgeAt: 0.36 }),
     line("multiplicity", { a: "Student", b: "Course", type: "association", badgeOnly: true, badgeAt: 0.64 }),
-    line("aggregation", { a: "School", b: "Student", type: "aggregation", end: "a", ma: num("1"), mb: num("*") }),
+    line("aggregation", { a: "School", b: "Student", type: "aggregation", end: "a", ma: num("1"), mb: num("0..*") }),
     line("whole-part", { a: "School", b: "Department", type: "composition", end: "a", ma: num("1"), mb: num("1..*") }),
-    line("connect-classes", { a: "Course", b: "Department", type: "association", ma: num("*"), mb: num("1") }),
+    line("connect-classes", { a: "Course", b: "Department", type: "association", ma: num("0..*"), mb: num("1") }),
   ];
   // The multiplicity badge highlights the numbers' line too.
   if (focusId === "multiplicity") links[1].focus = true;

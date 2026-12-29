@@ -70,8 +70,9 @@ export const PIP_TOURS = {
     title: "Skill Development",
     steps: [
       { mood: "happy", text: "Skill Development! Time to practice what you learned." },
-      { target: ".experience-grid", mood: "normal", text: "There are four activities, roughly from easiest to hardest. Each card shows how many questions are left." },
-      { target: ".experience-grid > :first-child .practice-mode-options", mood: "thinking", text: "Practice focus picks your questions: new ones, all of them, or the ones you scored under 80% on." },
+      { target: ".experience-grid", mood: "normal", text: "There are three activities, from one class, to connecting classes, to a whole diagram." },
+      { target: ".experience-grid > :first-child", mood: "thinking", text: "All three are guided: I walk you through each part. Get three right in a row to open their Challenge mode." },
+      { target: ".experience-grid .practice-mode-options", mood: "thinking", text: "On the other cards, Practice focus picks your questions: new ones, all of them, or the ones you scored under 80% on." },
       { target: ".experience-grid > :first-child .practice-button", mood: "normal", text: "Press Practice to start. Every answer is saved, so you can see your progress on the Dashboard." },
       { mood: "happy", text: "Your first try at each scenario is the one that counts toward the 80% target. Take your time!" },
     ],
@@ -80,36 +81,65 @@ export const PIP_TOURS = {
   "/skill-development/class-diagram-formation": {
     title: "Class Diagram Formation",
     steps: [
-      { target: ".cdf-top-header", mood: "normal", text: "Read the scenario first. It tells you what belongs in this class." },
-      { target: ".cdf-workspace-layout", mood: "thinking", text: "Drag each piece from the bank into the right compartment. Watch the + and - visibility symbols!" },
-      { target: ".cdf-action-bar", mood: "happy", text: "Press Check to get feedback, then move on to the next scenario." },
+      { target: ".gf-scenario", mood: "normal", text: "Read the scenario first. I'll highlight the words you need, one part at a time." },
+      { target: ".gf-box", mood: "thinking", text: "Type each part into the class box: the class name, then each attribute, then each method." },
+      { target: ".gf-pip-panel", mood: "happy", text: "You get one Check per box, so take your time. If it's off, I'll tell you which rule it broke." },
     ],
   },
 
-  "/skill-development/class-relationships": {
-    title: "Class Relationships",
+  // Shown once, the first time a learner opens Challenge mode; the page itself has no Pip.
+  "/skill-development/class-diagram-formation/challenge": {
+    title: "Challenge mode",
     steps: [
-      { target: ".cdf-top-header", mood: "normal", text: "Read how these two classes are connected in the scenario." },
-      { target: ".connector-bank", mood: "thinking", text: "Pick a relationship here and drag or tap it into the gap between the classes." },
-      { target: ".cdf-action-bar", mood: "happy", text: "Check your answer when you're ready. Hoo!" },
+      { mood: "surprised", text: "Welcome to Challenge mode! This time I won't guide you. You build the whole class yourself." },
+      { target: ".gf-scenario", mood: "normal", text: "Read the scenario. There are no highlights here: find the class, its attributes and its methods on your own." },
+      { target: ".gf-box", mood: "thinking", text: "Type the class name, then press + Attribute or + Method for each line. Only add what the class really has: extra lines cost points." },
+      { target: ".cdf-btn-check", mood: "normal", text: "You get one Check per scenario. After it the class locks, so read it over before you check." },
+      { mood: "happy", text: "I'll only point out what's wrong, never the answer. Good luck, mage! Hoo!" },
     ],
   },
 
-  "/skill-development/multiplicity": {
-    title: "Multiplicity",
+  "/skill-development/relationships-multiplicity": {
+    title: "Relationships & Multiplicity",
     steps: [
-      { target: ".cdf-top-header", mood: "normal", text: "Look for words like 'one', 'many', or 'at least one' in the scenario." },
-      { target: ".multiplicity-bank", mood: "thinking", text: "Drag the right notation onto each end of the line. Each end gets its own." },
-      { target: ".cdf-action-bar", mood: "happy", text: "Then press Check. I believe in you!" },
+      { target: ".gf-scenario", mood: "normal", text: "Read the scenario first. I'll highlight the words for each part: the line, its symbol, then the numbers." },
+      { target: ".rg-tray", mood: "thinking", text: "Drag a line onto the dashed line. Next you'll place its diamond or triangle, then a number at each end." },
+      { target: ".gf-pip-panel", mood: "happy", text: "You get one Check per part. If it's off, I'll ask you a question about your choice. Hoo!" },
+    ],
+  },
+
+  // Shown once, the first time a learner opens Challenge mode; the page itself has no Pip.
+  "/skill-development/relationships-multiplicity/challenge": {
+    title: "Challenge mode",
+    steps: [
+      { mood: "surprised", text: "Welcome to Challenge mode! This time I won't guide you. Three or four classes, every link on your own." },
+      { target: ".gf-scenario", mood: "normal", text: "Read the scenario. There are no highlights here: find how each pair of classes is linked yourself." },
+      { target: ".rmx-palette", mood: "thinking", text: "Pick a line, then drag from one class onto another to draw it. Only link the classes the story links. Then fill the box at each end." },
+      { target: ".cdf-btn-check", mood: "normal", text: "You get one Check per scenario. After it the links lock, so look them over first." },
+      { mood: "happy", text: "I'll only point out what's wrong, never the answer. Good luck, mage! Hoo!" },
     ],
   },
 
   "/skill-development/oop-class-modeling": {
     title: "OOP-Based Class Modeling",
     steps: [
-      { target: ".cdf-top-header", mood: "surprised", text: "This one puts it all together! Read the scenario carefully." },
-      { target: ".oop-workspace", mood: "thinking", text: "Drag pieces into the classes, connect them with a relationship, and click a visibility symbol to change it." },
-      { target: ".cdf-action-bar", mood: "happy", text: "Check when you're done. I'll show you exactly what to fix." },
+      { target: ".gf-scenario", mood: "normal", text: "This one puts the pillars together. I'll highlight the words for each part." },
+      { target: ".og-diagram", mood: "thinking", text: "Drag each member into its class and pick + - or #. Then the line, and last «abstract» or a number." },
+      { target: ".og-steps", mood: "normal", text: "When a part shows an OOP pillar, I'll ask which one it is before we go on." },
+      { target: ".gf-pip-panel", mood: "happy", text: "You get one Check per part. If it's off, I'll ask you a question about your choice. Hoo!" },
+    ],
+  },
+
+  // Shown once, the first time a learner opens Challenge mode; the page itself has no Pip.
+  "/skill-development/oop-class-modeling/challenge": {
+    title: "Challenge mode",
+    steps: [
+      { mood: "surprised", text: "Welcome to Challenge mode! No highlights this time. You model both classes on your own." },
+      { target: ".oc-tray", mood: "thinking", text: "Not every member belongs. Drag the ones that do into their class, then click ? to set + - #." },
+      { target: ".og-diagram", mood: "normal", text: "Tick «abstract» on a class that is only a general idea. Drag a line onto the gap, and type the number if it needs one." },
+      { target: ".oc-pillars", mood: "thinking", text: "Then pick the OOP pillar each part shows. Some parts aren't a pillar at all." },
+      { target: ".cdf-btn-check", mood: "normal", text: "You get one Check per scenario. After it the board locks, so look it over first." },
+      { mood: "happy", text: "I'll only point out what's wrong, never the answer. Good luck, mage! Hoo!" },
     ],
   },
 

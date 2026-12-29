@@ -142,102 +142,86 @@ export default function ClassDiagramConstruction() {
 
       {/* ===== Main content ===== */}
       <main className="cdc-page">
-        <div className="cdc-hero">
-          {/* Left: what this is */}
-          <div className="cdc-hero-intro">
-            <h1 className="cdc-title">
-              Independent Class Diagram Construction
-            </h1>
-            <p className="cdc-subtitle">
-              Construct complete UML class diagrams from unfamiliar, increasingly
-              complex problem scenarios — without system guidance. When you ask for
-              feedback, Pip compares your diagram with the scenario and points
-              out elements that are missing or need another look.
-            </p>
-            <p className="cdc-hint">
-              Goal: model at least <strong>80%</strong> of the required diagram
-              elements in each scenario.
-            </p>
-          </div>
-
-          {/* Right: choose a focus and start */}
-          <div className="cdc-hero-panel">
+        <header className="cdc-header">
+          <h1>Class Diagram Construction</h1>
+          <p>Build full class diagrams on your own, then get feedback.</p>
           {progressError && <p className="cdc-progress-error" role="alert">{progressError}</p>}
+        </header>
 
-          <fieldset className="cdc-practice-modes">
-            <legend>Practice focus</legend>
-            <label>
-              <input
-                type="radio"
-                name="cdc-practice-mode"
-                value="unmastered"
-                checked={practiceMode === "unmastered"}
-                onChange={() => setPracticeMode("unmastered")}
-              />
-              New and incomplete
-            </label>
-            {masteredIds.size > 0 && (
+        {/* One UML class box: name, attributes (how it works + progress), operations (focus + start) */}
+        <article className="cdc-box">
+          <h2 className="cdc-head">
+            <span className="cdc-stereo" aria-hidden="true">«class diagram»</span>
+            <span className="cdc-name">Build on your own</span>
+          </h2>
+
+          <div className="cdc-attrs">
+            <ol className="cdc-steps" aria-label="How it works">
+              <li>- Read the scenario</li>
+              <li>- Add a class box for each class</li>
+              <li>- Fill in attributes and methods</li>
+              <li>- Draw the lines and numbers</li>
+              <li>- Get feedback</li>
+            </ol>
+
+            <div className="cdc-progress-box" aria-label="Your progress">
+              <p className="cdc-count">
+                <strong>{completedCount}</strong> / {CDC_SCENARIOS.length} scenarios at {TARGET_FIRST_ATTEMPT_ACCURACY}%+
+              </p>
+              <div className="cdc-meter" role="img" aria-label={`${completedCount} of ${CDC_SCENARIOS.length} scenarios at ${TARGET_FIRST_ATTEMPT_ACCURACY}% or higher`} style={{ "--n": CDC_SCENARIOS.length }}>
+                {CDC_SCENARIOS.map((scenario) => (
+                  <span key={scenario.id} className={masteredIds.has(String(scenario.id)) ? "is-on" : ""} />
+                ))}
+              </div>
+              <ul className="cdc-stats">
+                <li>- tried: {scenarios.filter((scenario) => scenario.attempts > 0).length} of {CDC_SCENARIOS.length}</li>
+                <li>- below {TARGET_FIRST_ATTEMPT_ACCURACY}%: {belowTargetIds.size}</li>
+                <li>- goal: {TARGET_FIRST_ATTEMPT_ACCURACY}% of each diagram</li>
+                <li>- {completedCount > 0 ? "✓ Architect badge earned" : `Architect badge: reach ${TARGET_FIRST_ATTEMPT_ACCURACY}% once`}</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="cdc-ops">
+            <fieldset className="cdc-modes">
+              <legend>Practice focus</legend>
               <label>
-                <input
-                  type="radio"
-                  name="cdc-practice-mode"
-                  value="include-mastered"
-                  checked={practiceMode === "include-mastered"}
-                  onChange={() => setPracticeMode("include-mastered")}
-                />
-                Include completed scenarios
+                <input type="radio" name="cdc-practice-mode" value="unmastered" checked={practiceMode === "unmastered"} onChange={() => setPracticeMode("unmastered")} />
+                New and incomplete
               </label>
-            )}
-            <label>
-              <input
-                type="radio"
-                name="cdc-practice-mode"
-                value="below-80"
-                checked={practiceMode === "below-80"}
-                onChange={() => setPracticeMode("below-80")}
-              />
-              Focus on scenarios with an attempt below {TARGET_FIRST_ATTEMPT_ACCURACY}%
-            </label>
-          </fieldset>
-
-          <p className="cdc-availability" aria-live="polite">
-            {loadingProgress ? "Loading your progress..." : `${availableScenarios.length} scenarios available`}
-          </p>
-          {!loadingProgress && availableScenarios.length === 0 && (
-            <p className="cdc-empty-state">
-              {practiceMode === "below-80"
-                ? `No scenarios have an attempt below ${TARGET_FIRST_ATTEMPT_ACCURACY}% yet. Try another practice focus.`
-                : "All scenarios are completed. Include completed scenarios to keep practicing."}
-            </p>
-          )}
-
-          <button
-            type="button"
-            className="cdc-start-button"
-            onClick={handleStart}
-            disabled={loadingProgress || availableScenarios.length === 0}
-          >
-            Start
-          </button>
+              {completedCount > 0 && (
+                <label>
+                  <input type="radio" name="cdc-practice-mode" value="include-mastered" checked={practiceMode === "include-mastered"} onChange={() => setPracticeMode("include-mastered")} />
+                  Include completed
+                </label>
+              )}
+              <label>
+                <input type="radio" name="cdc-practice-mode" value="below-80" checked={practiceMode === "below-80"} onChange={() => setPracticeMode("below-80")} />
+                Below {TARGET_FIRST_ATTEMPT_ACCURACY}%
+              </label>
+            </fieldset>
+            <div className="cdc-start">
+              <p className="cdc-availability" aria-live="polite">
+                {loadingProgress
+                  ? "Loading your progress..."
+                  : availableScenarios.length === 0
+                    ? practiceMode === "below-80"
+                      ? `No scenarios below ${TARGET_FIRST_ATTEMPT_ACCURACY}% yet.`
+                      : "All done. Pick Include completed."
+                    : `${availableScenarios.length} scenarios available`}
+              </p>
+              <button
+                type="button"
+                className="cdc-op"
+                onClick={handleStart}
+                disabled={loadingProgress || availableScenarios.length === 0}
+                aria-label="Start"
+              >
+                + start()
+              </button>
+            </div>
           </div>
-        </div>
-
-        {/* ===== Overall progress ===== */}
-        <section className="cdc-progress" aria-labelledby="cdc-progress-title">
-          <div className="cdc-progress-head">
-            <h2 id="cdc-progress-title">Your progress</h2>
-            <p>
-              <strong>{completedCount}</strong> of {CDC_SCENARIOS.length} at {TARGET_FIRST_ATTEMPT_ACCURACY}% or higher
-            </p>
-          </div>
-          <div className="cdc-progress-bar" aria-hidden="true">
-            <span style={{ width: `${(completedCount / CDC_SCENARIOS.length) * 100}%` }} />
-          </div>
-          <p className="cdc-progress-hint">
-            Reach {TARGET_FIRST_ATTEMPT_ACCURACY}% in any scenario to earn the <strong>Architect</strong> badge.
-          </p>
-
-        </section>
+        </article>
       </main>
     </div>
   );

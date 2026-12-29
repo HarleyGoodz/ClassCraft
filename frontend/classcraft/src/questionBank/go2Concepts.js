@@ -55,7 +55,6 @@ const BASE_CONCEPTS = [
       fieldLabel: "Attribute line",
       lenient: true,
       prompt: "Write each attribute in UML.",
-      how: "Each box tells you the visibility, the name and the type. Open Show me how to see the order they go in.",
       shapeNote: "Write the parts in this order:",
       shape: [ATTR_SHAPE],
       sets: [
@@ -125,7 +124,6 @@ const BASE_CONCEPTS = [
       fieldLabel: "Method line",
       lenient: true,
       prompt: "Write each method in UML.",
-      how: "Each box tells you every part of the operation. Open Show me how to see the order they go in.",
       shapeNote: "Write the parts in this order (no parameters: empty ( ) ):",
       shape: [METHOD_SHAPE],
       sets: [
@@ -194,7 +192,6 @@ const BASE_CONCEPTS = [
       layout: "wide",
       fieldLabel: "UML line",
       prompt: "Fix the broken lines.",
-      how: "Each box says what the line should be. Fix the part that's off. Lines that are already right stay as they are.",
       shapeNote: "A correct line is built like this:",
       shape: [ATTR_SHAPE, METHOD_SHAPE],
       sets: [
@@ -256,6 +253,8 @@ const BASE_CONCEPTS = [
     title: "Build the class",
     summary: "Read the story, then build the whole class box: its name, attributes and methods.",
     requires: ["attribute-notation", "method-notation", "fix-line"],
+    // Practised in Skill Development instead of a "Check yourself" here (the check below is kept, unused).
+    practice: { path: "/skill-development/class-diagram-formation", activity: "Class Diagram Formation", does: "build whole class boxes from a story: the name, then each attribute and method" },
     check: {
       type: "sort",
       layout: "list",

@@ -7,7 +7,7 @@
  * once every concept is passed.
  */
 import { useEffect, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
 import { storedUsername } from "../utils/storedSession";
 import "../css/class_objects.css";
@@ -71,7 +71,9 @@ export default function ClassObjects() {
   const conceptsLeft = go1.total - go1.passed;
   // The open concept (null = the concept list). While one is open, the top bar goes back to
   // the list and the topic pager is hidden (the concept has its own Previous/Next).
-  const [openId, setOpenId] = useState(null);
+  // Pip can send a learner straight to one concept (state.openConcept, from guided Formation).
+  const location = useLocation();
+  const [openId, setOpenId] = useState(() => location.state?.openConcept ?? null);
   const conceptOpen = openId !== null;
 
   useEffect(() => {

@@ -1,0 +1,289 @@
+/*
+ * oop_guided.css: guided OOP-Based Class Modeling (OOPModelingGuided.jsx) and its Challenge.
+ * The stage, Pip, the dialogue box and the highlights come from formation_guided.css; the tray,
+ * the line and its number from relationships_guided.css. This file adds the two UML classes
+ * with their compartments, the strip of steps, and the tray's member and «abstract» pieces.
+ */
+
+/* The tray: the member to place and the three visibility symbols, or two wide pieces. */
+.oop-guided .rg-pieces.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.oop-guided .rg-piece.is-member { border-style: dashed; border-color: var(--gf-spot); }
+.og-member-piece, .og-stereo-piece {
+  font-family: var(--cc-font-mono);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--cc-ink);
+  background: none;
+  border: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* A UML class: the name, then attributes, then methods. Each compartment keeps room for every
+ * member of its kind (set by --attrs / --methods), so both classes are the same height. */
+.og-diagram { align-items: stretch; }
+.og-diagram .rg-gap { align-self: center; }
+.og-class {
+  --og-line: 1.45rem;
+  display: grid;
+  grid-template-rows: auto auto auto;
+  align-content: start;
+  border: 2px solid var(--cc-wire);
+  border-radius: var(--cc-radius);
+  background: var(--cc-sunken);
+  font-family: var(--cc-font-mono);
+  font-size: 0.82rem;
+  color: var(--cc-ink);
+  min-width: 0;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.og-class.is-target { cursor: pointer; }
+.og-class.is-target:hover { border-color: var(--gf-spot); }
+.og-name {
+  display: grid;
+  justify-items: center;
+  padding: 0.3rem 0.4rem;
+  font-weight: 700;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.og-name.is-ok { background: var(--cc-ok-bg); }
+.og-name.is-wrong { background: var(--cc-err-bg); }
+.og-stereo { font-size: 0.72rem; font-weight: 400; color: var(--cc-muted); min-height: 1em; }
+.og-stereo.is-off { visibility: hidden; }
+.og-italic { font-style: italic; }
+.og-part {
+  margin: 0;
+  padding: 0.2rem 0.4rem;
+  list-style: none;
+  border-top: 1px solid var(--cc-wire);
+  display: grid;
+  align-content: start;
+  gap: 0.1rem;
+}
+.og-attrs { min-height: calc(var(--attrs) * var(--og-line) + 0.4rem); }
+.og-methods { min-height: calc(var(--methods) * var(--og-line) + 0.4rem); }
+.og-member {
+  height: calc(var(--og-line) - 0.1rem);
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0 0.3rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  animation: rg-drop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.og-vis { display: inline-block; min-width: 0.8em; font-weight: 800; }
+.og-member.is-draft { border: 1px dashed var(--gf-spot); color: var(--gf-spot); cursor: default; }
+.og-member.is-ok { background: var(--cc-ok-bg); border-color: var(--cc-ok-line); }
+.og-member.is-wrong { background: var(--cc-err-bg); border-color: var(--cc-err-line); }
+.og-member.is-viewing { outline: 2px solid var(--gf-spot); }
+
+/* The strip of steps: every part of the question, in order. Checked ones open Pip's notes. */
+.og-steps { display: flex; flex-wrap: nowrap; gap: 0.3rem; overflow: hidden; }
+.og-step {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 1.7rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0 0.4rem;
+  border: 1px dashed var(--cc-line-3);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+  color: var(--cc-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.og-step.is-now { border: 1px solid var(--gf-spot); color: var(--gf-spot); }
+.og-step.is-gone { visibility: hidden; }
+.og-step.is-done { cursor: pointer; border-style: solid; color: var(--cc-ink); }
+.og-step.is-ok { background: var(--cc-ok-bg); border-color: var(--cc-ok-line); }
+.og-step.is-wrong { background: var(--cc-err-bg); border-color: var(--cc-err-line); }
+.og-step.is-ok span { color: var(--cc-ok); font-weight: 800; }
+.og-step.is-wrong span { color: var(--cc-err); font-weight: 800; }
+.og-step.is-viewing { outline: 2px solid var(--gf-spot); outline-offset: 1px; }
+
+.oop-guided .rg-value code { font-family: var(--cc-font-mono); background: none; border: 0; padding: 0; color: inherit; }
+.oop-guided .gf-row { min-height: 2.25rem; }
+.oop-guided .gf-input, .oop-guided .gf-check { height: 2.25rem; }
+.oop-guided .rg-board { gap: 0.65rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .og-member { animation: none; }
+}
+
+/* The board never grows with what is in it: long member lines are cut, not widened. The middle
+ * column is a little wider than in the other guided activities so two classes fit. */
+.oop-guided .rg-board { contain: inline-size; }
+.oop-guided .gf-stage { grid-template-columns: minmax(200px, 1fr) minmax(0, 680px) minmax(300px, 1fr); }
+@media (max-width: 1100px) { .oop-guided .gf-stage { grid-template-columns: 150px minmax(0, 1fr); } }
+.oop-guided .og-diagram { grid-template-columns: minmax(0, 1fr) minmax(70px, 0.55fr) minmax(0, 1fr); }
+.oop-guided .og-part, .oop-guided .og-member { min-width: 0; }
+/* Shorter tray and name box, so the board fits without scrolling. */
+.oop-guided .rg-pieces { grid-auto-rows: 5.2rem; }
+.oop-guided .og-name { padding: 0.15rem 0.4rem 0.25rem; }
+.oop-guided .rg-board { gap: 0.55rem; padding: 0.7rem 0.9rem 0.8rem; }
+/* Room for the longest member lines and five members in one class. */
+.oop-guided .og-class { --og-line: 1.3rem; font-size: 0.76rem; }
+.oop-guided .rg-pieces { grid-auto-rows: 4.8rem; }
+.oop-guided .rg-pieces.is-member { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr)); }
+.oop-guided .og-member-piece { font-size: 0.85rem; overflow-wrap: normal; word-break: normal; }
+.og-step-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.og-step > span[aria-label] { flex: none; }
+
+/* ---- Challenge mode (OOPChallenge.jsx): amber, every member in one tray ---- */
+.oc-tray { min-height: 0; }
+.oc-pieces { display: flex; flex-wrap: wrap; gap: 0.4rem; min-height: 4.4rem; align-content: flex-start; }
+.oc-piece {
+  padding: 0.35rem 0.6rem;
+  border: 1px solid var(--cc-line-2);
+  border-radius: var(--cc-radius);
+  background: var(--cc-sunken);
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: grab;
+  touch-action: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.oc-piece:hover:not(:disabled) { border-color: var(--ch); transform: translateY(-2px); }
+.oc-piece.is-picked { border-color: var(--ch); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ch) 35%, transparent); }
+/* A placed member keeps its place in the tray, so the others never move. */
+.oc-piece.is-gone { visibility: hidden; }
+.oc-piece:disabled:not(.is-gone) { cursor: default; opacity: 0.55; transform: none; }
+.oop-guided .oc-lines { grid-auto-rows: 3rem; }
+.oop-guided .oc-lines .rg-piece { grid-auto-flow: column; align-items: center; justify-content: center; gap: 0.5rem; }
+.oop-guided.is-challenge .og-class.is-target:hover { border-color: var(--ch); }
+
+/* A placed member: its visibility (click to change), its text (drag it to the other class), ✕. */
+.oc-member { cursor: default; padding: 0 0.15rem; gap: 0.25rem; }
+.oc-member-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; cursor: grab; touch-action: none; }
+.oc-vis, .oc-x {
+  flex: none;
+  min-width: 1.3rem;
+  height: 1.1rem;
+  padding: 0 0.2rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: 4px;
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font: inherit;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+.oc-vis.is-unset { border: 1px dashed var(--ch); color: var(--ch); }
+.oc-vis:hover:not(:disabled), .oc-x:hover { border-color: var(--ch); color: var(--ch); }
+.oc-vis:disabled { cursor: default; border-color: transparent; background: none; }
+.oc-x { font-weight: 400; color: var(--cc-muted); border-color: transparent; background: none; }
+
+/* «abstract» on a class: a dim toggle until it is ticked. */
+.oc-stereo {
+  padding: 0 0.35rem;
+  border: 1px dashed var(--cc-line-3);
+  border-radius: 999px;
+  background: none;
+  color: var(--cc-muted);
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 400;
+  opacity: 0.6;
+  cursor: pointer;
+}
+.oc-stereo:hover:not(:disabled) { opacity: 1; border-color: var(--ch); color: var(--ch); }
+.oc-stereo.is-on { opacity: 1; border: 1px solid transparent; color: var(--cc-ink); }
+.oc-stereo:disabled { cursor: default; }
+.oc-stereo:disabled:not(.is-on) { visibility: hidden; }
+.oc-board .rx-gap { cursor: default; }
+/* The members and the lines side by side, so the board fits above the bottom bar. */
+.oc-trays { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.oop-guided .oc-lines { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 2.2rem; gap: 0.35rem; }
+.oop-guided .oc-lines .rg-piece { padding: 0 0.4rem; }
+.oop-guided .oc-lines .rg-piece-name { font-size: 0.78rem; }
+.oop-guided .oc-lines .rg-mini { width: 34px; }
+.oc-pieces { min-height: 4.75rem; gap: 0.35rem; }
+.oc-piece { padding: 0.3rem 0.5rem; font-size: 0.76rem; }
+.oop-guided.is-challenge .og-name { padding: 0.1rem 0.4rem 0.2rem; }
+@media (max-width: 900px) { .oc-trays { grid-template-columns: minmax(0, 1fr); } }
+
+/* Challenge: the pillar for each kind of part, in the right-hand column until Check. */
+.oc-pillars {
+  display: grid;
+  gap: 0.55rem;
+  margin-top: -15px;
+  padding: 0.8rem 0.85rem 0.9rem;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface-2);
+  font-family: var(--sans);
+}
+.oc-pillars .rg-tray-label { margin-bottom: 0.1rem; }
+.oc-pillar-row { display: grid; gap: 0.25rem; }
+.oc-pillar-part { color: var(--cc-text); font-size: 0.84rem; }
+.oc-pillar-part code { font-size: 0.8rem; }
+.oc-pillar-pick {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 0.55rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: 4px;
+  background: var(--cc-surface);
+  color: var(--cc-ink);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.oc-pillar-pick.is-unset { color: var(--cc-faint); font-weight: 400; border-style: dashed; }
+.oc-pillar-pick:hover,
+.oc-pillar-pick:focus-visible { border-color: var(--ch); outline: none; }
+.oc-pillar-pick option { background: var(--cc-surface); color: var(--cc-ink); font-weight: 400; }
+
+/* ---- Practice with Pip: a tidier board ----
+   The diagram sits on the grid strip of the Relationships practice (relationships_guided.css),
+   the + - # pieces are one line each, the steps take the room their names need, and nothing in
+   the tray or the row can push past the board's edge, whatever the font. */
+.oop-guided:not(.is-challenge) .rg-board > .og-diagram {
+  margin-inline: -0.9rem;
+  padding: 0.6rem 0.9rem;
+  border-block: 1px solid var(--cc-line-3);
+  background-color: var(--cc-surface);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--cc-info) 7%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--cc-info) 7%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.oop-guided:not(.is-challenge) .og-class { background: var(--cc-surface); }
+.oop-guided:not(.is-challenge) .rg-pieces { grid-auto-rows: 4.6rem; }
+.oop-guided .rg-piece { min-width: 0; overflow: hidden; }
+.oop-guided .rg-piece-help { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* + - #: the symbol, its name and what it means, stacked tight. */
+.oop-guided .rg-pieces.is-member .rg-piece:not(.is-member) { row-gap: 0.05rem; padding: 0.3rem 0.5rem; }
+.oop-guided .rg-pieces.is-member .rg-piece:not(.is-member) .rg-chip-num { line-height: 1.1; }
+.oop-guided .rg-pieces.is-member { grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); }
+/* Steps: as wide as their names, the long ones cut only when they must be. */
+.oop-guided .og-step { flex: 1 1 auto; }
+.oop-guided .gf-row .gf-input-wrap { min-width: 0; }
+.oop-guided .gf-row .rg-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---- A checked step: plain, with a coloured border and the word, as in Connecting Classes ---- */
+.og-step.is-done { gap: 0.45rem; background: var(--cc-sunken); }
+.og-step.is-ok, .og-step.is-wrong { background: var(--cc-sunken); }
+.og-step.is-done .og-step-text { color: var(--cc-ink); font-weight: 700; }
+.og-step.is-viewing { outline: 0; border-color: var(--cc-lime); }
+/* Checked pills, more visible */
+.og-step.is-done { border: 2px solid var(--gf-result); background: color-mix(in srgb, var(--gf-result) 7%, var(--cc-sunken)); animation: gf-checked 0.9s ease-out; }
+.og-step.is-done.is-viewing { border-color: var(--cc-lime); }

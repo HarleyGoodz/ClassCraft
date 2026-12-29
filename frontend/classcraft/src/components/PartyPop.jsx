@@ -8,6 +8,7 @@
  * sound still play.
  *
  * Usage: <PartyPop active={celebrate} onDone={() => setCelebrate(false)} />
+ * message={null}: confetti and sound only, for a page that shows its own celebration.
  */
 import { useEffect, useRef } from "react";
 import { launchConfetti } from "../utils/confetti";
@@ -38,7 +39,7 @@ export default function PartyPop({ active, message = "You got it right!", onDone
   return (
     <div className="party-pop" role="status" aria-live="polite">
       <canvas ref={canvasRef} className="party-pop-canvas" aria-hidden="true" />
-      <p className="party-pop-message">{message}</p>
+      {message && <p className="party-pop-message">{message}</p>}
     </div>
   );
 }

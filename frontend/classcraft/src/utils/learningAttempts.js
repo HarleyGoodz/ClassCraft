@@ -1,13 +1,12 @@
 import { supabase } from "./supabase";
 import { SCENARIOS as formationQuestions } from "../questionBank/classDiagramFormation.jsx";
-import { RELATIONSHIP_SCENARIOS } from "../questionBank/classRelationships.jsx";
-import { MULTIPLICITY_SCENARIOS } from "../questionBank/multiplicity.jsx";
-import { OOP_SCENARIOS } from "../questionBank/oopClassModeling.jsx";
 import { CDC_SCENARIOS } from "../questionBank/classDiagramConstruction.jsx";
-import { CHALLENGE_SCENARIOS } from "../questionBank/relationshipChallenge.js";
 import { FORMATION_CHALLENGE_SCENARIOS } from "../questionBank/formationChallenge.js";
-import { MULTIPLICITY_CHALLENGE_SCENARIOS } from "../questionBank/multiplicityChallenge.js";
+import { RM_CHALLENGE_KEY, RM_CHALLENGE_SCENARIOS } from "../questionBank/relationshipsMultiplicityChallenge.js";
 import { OOP_CHALLENGE_SCENARIOS } from "../questionBank/oopChallenge.js";
+import { GUIDED_FORMATION_KEY } from "../questionBank/formationGuided.js";
+import { RM_GUIDED_KEY, RM_KEY, RM_SCENARIOS } from "../questionBank/relationshipsMultiplicity.js";
+import { OOP_GUIDED_KEY, OOP_GUIDED_SCENARIOS, OOP_KEY } from "../questionBank/oopModelingGuided.js";
 import { GO1_ACTIVITY_KEY, GO1_CONCEPTS } from "../questionBank/go1Concepts.js";
 import { GO2_ACTIVITY_KEY, GO2_CONCEPTS } from "../questionBank/go2Concepts.js";
 import { GO3_ACTIVITY_KEY, GO3_CONCEPTS } from "../questionBank/go3Concepts.js";
@@ -18,16 +17,14 @@ const ATTEMPT_CACHE_KEY_PREFIX = "classcraft:learning-attempts:v1";
 
 export const LEARNING_ACTIVITIES = [
   { key: "class-diagram-formation", label: "Class Diagram Formation" },
-  { key: "class-relationships", label: "Class Relationships" },
-  { key: "multiplicity", label: "Multiplicity" },
+  { key: RM_KEY, label: "Relationships & Multiplicity" },
   { key: "oop-class-modeling", label: "OOP-Based Class Modeling" },
   { key: "class-diagram-construction", label: "Class Diagram Construction" },
   { key: "class-diagram-formation-challenge", label: "Class Diagram Formation (Challenge)" },
-  { key: "class-relationships-challenge", label: "Class Relationships (Challenge)" },
-  { key: "multiplicity-challenge", label: "Multiplicity (Challenge)" },
+  { key: RM_CHALLENGE_KEY, label: "Relationships & Multiplicity (Challenge)" },
   { key: "oop-class-modeling-challenge", label: "OOP-Based Class Modeling (Challenge)" },
   // GO1 concept checks (Learn the Basics > Classes and Objects). Kept last so the dashboard's
-  // Skill Development cards (the first four) stay the same.
+  // Skill Development cards (the first three) stay the same.
   { key: GO1_ACTIVITY_KEY, label: "Learn the Basics: The Parts of a Class (GO1)" },
   { key: GO2_ACTIVITY_KEY, label: "Learn the Basics: Writing a Class in UML (GO2)" },
   { key: GO3_ACTIVITY_KEY, label: "Learn the Basics: Connecting Classes (GO3)" },
@@ -48,21 +45,14 @@ export function hasAttemptBelowTarget(scenario, target = TARGET_FIRST_ATTEMPT_AC
 
 const SKILL_SCENARIOS = {
   "class-diagram-formation": formationQuestions.map((question) => [question.id, question.title]),
-  "class-relationships": RELATIONSHIP_SCENARIOS.map((question) => [
-    question.id,
-    `${question.classA} — ${question.classB}`,
-  ]),
-  multiplicity: MULTIPLICITY_SCENARIOS.map((question) => [
-    question.id,
-    `${question.classA} — ${question.classB}`,
-  ]),
-  "oop-class-modeling": OOP_SCENARIOS.map((question) => [question.id, question.title]),
+  // Guided by Pip: saved only as finished all right, so it is not in LEARNING_ACTIVITIES (no metrics).
+  [GUIDED_FORMATION_KEY]: formationQuestions.map((question) => [question.id, question.title]),
+  [RM_GUIDED_KEY]: RM_SCENARIOS.map((question) => [question.id, `${question.classA} — ${question.classB}`]),
+  [RM_KEY]: RM_SCENARIOS.map((question) => [question.id, `${question.classA} — ${question.classB}`]),
+  [OOP_GUIDED_KEY]: OOP_GUIDED_SCENARIOS.map((question) => [question.id, `${question.classA} — ${question.classB}`]),
+  [OOP_KEY]: OOP_GUIDED_SCENARIOS.map((question) => [question.id, `${question.classA} — ${question.classB}`]),
   "class-diagram-formation-challenge": FORMATION_CHALLENGE_SCENARIOS.map((question) => [question.id, question.title]),
-  "class-relationships-challenge": CHALLENGE_SCENARIOS.map((question) => [
-    question.id,
-    `${question.title}: ${question.classes.join(" — ")}`,
-  ]),
-  "multiplicity-challenge": MULTIPLICITY_CHALLENGE_SCENARIOS.map((question) => [
+  [RM_CHALLENGE_KEY]: RM_CHALLENGE_SCENARIOS.map((question) => [
     question.id,
     `${question.title}: ${question.classes.join(" — ")}`,
   ]),
@@ -108,6 +98,30 @@ export async function recordLearningAttempt({
   });
   await cacheAttemptsForCurrentUser([savedAttempt], true);
   return savedAttempt;
+}
+
+/**
+ * Testing only: deletes the signed-in user's tries in these activities (the server allows it
+ * while classcraft.testing.attempt-reset-enabled is on), and drops them from this browser's
+ * cached progress too. Returns how many the server deleted.
+ */
+export async function resetLearningAttempts(activityKeys) {
+  const query = activityKeys.map((key) => `activityKey=${encodeURIComponent(key)}`).join("&");
+  const result = await requestLearningAttempts(`/api/learning-attempts?${query}`, { method: "DELETE" });
+  try {
+    const { data } = await supabase.auth.getSession();
+    const userId = data.session?.user?.id;
+    if (userId) {
+      setCachedLearningAttempts(
+        userId,
+        getCachedLearningAttempts(userId).filter((attempt) => !activityKeys.includes(attempt.activityKey))
+      );
+      window.dispatchEvent(new CustomEvent(PROGRESS_CHANGED_EVENT, { detail: { userId } }));
+    }
+  } catch (error) {
+    console.warn("Could not update cached learning progress:", error);
+  }
+  return result?.deleted ?? 0;
 }
 
 export async function loadLearningAttempts() {
@@ -168,7 +182,8 @@ function setCachedLearningAttempts(userId, attempts) {
       completed: attempt.completed,
       createdAt: attempt.createdAt,
       // GO1 keeps its small response (set, level, firstCheck): the harder-sets streak reads it.
-      ...([GO1_ACTIVITY_KEY, GO2_ACTIVITY_KEY, GO3_ACTIVITY_KEY, GO4_ACTIVITY_KEY].includes(attempt.activityKey) ? { submittedResponse: attempt.submittedResponse } : {}),
+      // Guided Formation and Relationships keep their per-part results: Pip's adaptive help reads them.
+      ...([GO1_ACTIVITY_KEY, GO2_ACTIVITY_KEY, GO3_ACTIVITY_KEY, GO4_ACTIVITY_KEY, GUIDED_FORMATION_KEY, RM_GUIDED_KEY, OOP_GUIDED_KEY].includes(attempt.activityKey) ? { submittedResponse: attempt.submittedResponse } : {}),
     }));
     localStorage.setItem(getAttemptCacheKey(userId), JSON.stringify(cacheableAttempts));
   } catch (error) {

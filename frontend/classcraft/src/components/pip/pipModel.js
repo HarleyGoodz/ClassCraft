@@ -211,6 +211,10 @@ export function createPipScene(canvas) {
   let hopT = -1;
   let cheerT = -1;
   let flyT = -1;
+  // Hovering (off by default): Pip stays aloft beside the page, beating its left wing.
+  let hovering = false;
+  // Pointing (off by default): the wand held out level, to the right, at what Pip talks about.
+  let pointing = false;
   let flyDur = 0.6;
   let flyDir = 1;
   let sparkAcc = 0;
@@ -238,6 +242,7 @@ export function createPipScene(canvas) {
       sway: tilt + breath * 0.025,
       y: 0,
     };
+    if (pointing) tg.wr = -1.05 + talkPulse * 0.08 + (reduced ? 0 : Math.sin(t * 2.2) * 0.04);
     if (cheerT >= 0) {
       cheerT += dt;
       const b = cheerT * 4;
@@ -274,13 +279,20 @@ export function createPipScene(canvas) {
       if (p >= 1) { flyT = -1; hopT = 0; } // little bounce on landing
     }
 
+    let hoverFlap = 0;
+    let hoverLift = 0;
+    if (hovering && !reduced) {
+      hoverFlap = (Math.sin(t * 11) * 0.5 + 0.5) * 0.8;
+      hoverLift = Math.sin(t * 11 - 0.6) * 0.03 + Math.sin(t * 1.6) * 0.05;
+    }
+
     lookCur += (lookX - lookCur) * Math.min(1, dt * 5);
-    dancer.position.set(0, st.y + hop + flyLift, 0);
+    dancer.position.set(0, st.y + hop + flyLift + hoverLift, 0);
     dancer.rotation.set(flyLean, lookCur * 0.45, st.sway);
     const sq = talkPulse * 0.025 - stretch;
     body.scale.set(1 + sq * 0.6, 1 - sq, 1 + sq * 0.6);
     beak.rotation.x = -(mouthOpen ? 0.55 : 0) * (0.4 + talkPulse * 0.6);
-    wingL.rotation.z = -(0.2 + st.wl + flap * 1.5);
+    wingL.rotation.z = -(0.2 + st.wl + flap * 1.5 + hoverFlap);
     wingR.rotation.z = 2.15 + st.wr + flap * 0.9;
     pencil.rotation.z = Math.PI + 0.5 + talkPulse * 0.12;
     hat.rotation.z = 0.1 + st.hat;
@@ -346,6 +358,10 @@ export function createPipScene(canvas) {
       flyT = 0;
       sparkAcc = 0;
     },
+    /** Keep flapping the left wing (and bobbing) while on: a Pip that hovers beside the page. */
+    hover(on) { hovering = Boolean(on); },
+    /** Hold the wand out to the right, pointing at something beside Pip. */
+    point(on) { pointing = Boolean(on); },
     /** -1 = look left, 0 = straight ahead, 1 = look right. */
     look(x) { lookX = Math.max(-1, Math.min(1, x)); },
     resize,

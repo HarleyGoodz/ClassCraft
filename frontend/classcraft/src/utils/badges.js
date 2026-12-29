@@ -9,6 +9,9 @@ import { GO1_ACTIVITY_KEY } from "../questionBank/go1Concepts.js";
 import { GO2_ACTIVITY_KEY } from "../questionBank/go2Concepts.js";
 import { GO3_ACTIVITY_KEY } from "../questionBank/go3Concepts.js";
 import { GO4_ACTIVITY_KEY } from "../questionBank/go4Concepts.js";
+import { GUIDED_FORMATION_KEY, GUIDED_GOAL, guidedProgress } from "../questionBank/formationGuided.js";
+import { RM_GUIDED_KEY, RM_KEY } from "../questionBank/relationshipsMultiplicity.js";
+import { OOP_GUIDED_KEY } from "../questionBank/oopModelingGuided.js";
 
 export { PROGRESS_CHANGED_EVENT };
 
@@ -16,7 +19,6 @@ const AWARDED_PREFIX = "classcraft:badges-awarded:";
 const LESSONS_PREFIX = "classcraft:lessons-opened:";
 const COMPLETED_PREFIX = "classcraft:lessons-completed:";
 const SEEN_PREFIX = "classcraft:badges-seen:";
-const ACTIVITY_MASTERY_GOAL = 5;
 /** Challenge-mode scenarios at 80%+ needed for a Challenge badge. */
 const CHALLENGE_MASTERY_GOAL = 3;
 const ON_TARGET_GOAL = 5;
@@ -53,17 +55,9 @@ function challengeMastery(activityKey) {
 // [badge id, activity, badge name, activity title]
 const CHALLENGE_BADGES = [
   ["formation-challenger", "class-diagram-formation", "Formation Challenger", "Class Diagram Formation"],
-  ["relationship-challenger", "class-relationships", "Relationship Challenger", "Class Relationships"],
-  ["multiplicity-challenger", "multiplicity", "Multiplicity Challenger", "Multiplicity"],
+  ["connection-challenger", RM_KEY, "Connection Challenger", "Relationships & Multiplicity"],
   ["oop-challenger", "oop-class-modeling", "OOP Challenger", "OOP-Based Class Modeling"],
 ];
-
-function activityMastery(activityKey) {
-  return (stats) => {
-    const done = stats.masteredByActivity[activityKey] ?? 0;
-    return { earned: done >= ACTIVITY_MASTERY_GOAL, progress: [done, ACTIVITY_MASTERY_GOAL] };
-  };
-}
 
 export const BADGES = [
   {
@@ -150,26 +144,20 @@ export const BADGES = [
   {
     id: "formation-adept", group: "mastery", tier: "gold", icon: "classbox",
     name: "Formation Adept",
-    description: `Bring ${ACTIVITY_MASTERY_GOAL} Class Diagram Formation scenarios to ${TARGET_FIRST_ATTEMPT_ACCURACY}%.`,
-    check: activityMastery("class-diagram-formation"),
+    description: `Get ${GUIDED_GOAL} guided Class Diagram Formation questions with Pip right in a row, every part right.`,
+    check: (s) => ({ earned: s.guidedFormation >= GUIDED_GOAL, progress: [s.guidedFormation, GUIDED_GOAL] }),
   },
   {
-    id: "relationship-weaver", group: "mastery", tier: "gold", icon: "link",
-    name: "Relationship Weaver",
-    description: `Bring ${ACTIVITY_MASTERY_GOAL} Class Relationships scenarios to ${TARGET_FIRST_ATTEMPT_ACCURACY}%.`,
-    check: activityMastery("class-relationships"),
-  },
-  {
-    id: "multiplicity-sage", group: "mastery", tier: "gold", icon: "multiplicity",
-    name: "Multiplicity Sage",
-    description: `Bring ${ACTIVITY_MASTERY_GOAL} Multiplicity scenarios to ${TARGET_FIRST_ATTEMPT_ACCURACY}%.`,
-    check: activityMastery("multiplicity"),
+    id: "connection-weaver", group: "mastery", tier: "gold", icon: "link",
+    name: "Connection Weaver",
+    description: `Get ${GUIDED_GOAL} guided Relationships & Multiplicity questions with Pip right in a row, every part right.`,
+    check: (s) => ({ earned: s.guidedRelationships >= GUIDED_GOAL, progress: [s.guidedRelationships, GUIDED_GOAL] }),
   },
   {
     id: "oop-mage", group: "mastery", tier: "gold", icon: "pillars",
     name: "OOP Mage",
-    description: `Bring ${ACTIVITY_MASTERY_GOAL} OOP-Based Class Modeling scenarios to ${TARGET_FIRST_ATTEMPT_ACCURACY}%.`,
-    check: activityMastery("oop-class-modeling"),
+    description: `Get ${GUIDED_GOAL} guided OOP-Based Class Modeling questions with Pip right in a row, every part right.`,
+    check: (s) => ({ earned: s.guidedOop >= GUIDED_GOAL, progress: [s.guidedOop, GUIDED_GOAL] }),
   },
   {
     id: "architect", group: "mastery", tier: "gold", icon: "diagram",
@@ -209,8 +197,7 @@ export const BADGES_BY_ID = new Map(BADGES.map((badge) => [badge.id, badge]));
 
 const PRACTICE_ACTIVITIES = [
   "class-diagram-formation",
-  "class-relationships",
-  "multiplicity",
+  RM_KEY,
   "oop-class-modeling",
   ...CHALLENGE_BADGES.map(([, activity]) => `${activity}-challenge`),
 ];
@@ -223,7 +210,11 @@ function scorePct(score) {
 export function computeBadgeStats(attempts, openedLessons = [], completedLessons = []) {
   // Practice badges are about Skill Development, so the Learn the Basics concept checks
   // (GO1, GO2, GO3, GO4) don't count here.
-  attempts = attempts.filter((attempt) => ![GO1_ACTIVITY_KEY, GO2_ACTIVITY_KEY, GO3_ACTIVITY_KEY, GO4_ACTIVITY_KEY].includes(attempt.activityKey));
+  // Guided Formation has no scores (only "finished all right"), so it only counts for its own badge.
+  const guidedFormation = guidedProgress(attempts);
+  const guidedRelationships = guidedProgress(attempts, RM_GUIDED_KEY);
+  const guidedOop = guidedProgress(attempts, OOP_GUIDED_KEY);
+  attempts = attempts.filter((attempt) => ![GO1_ACTIVITY_KEY, GO2_ACTIVITY_KEY, GO3_ACTIVITY_KEY, GO4_ACTIVITY_KEY, GUIDED_FORMATION_KEY, RM_GUIDED_KEY, OOP_GUIDED_KEY].includes(attempt.activityKey));
   const scenarios = getScenarioMetrics(attempts);
   const masteredByActivity = {};
   PRACTICE_ACTIVITIES.forEach((key) => {
@@ -242,6 +233,9 @@ export function computeBadgeStats(attempts, openedLessons = [], completedLessons
       return firstBelow && s.scoreHistory.slice(1).some((score) => scorePct(score) >= TARGET_FIRST_ATTEMPT_ACCURACY);
     }).length,
     masteredByActivity,
+    guidedFormation,
+    guidedRelationships,
+    guidedOop,
     constructionOnTarget: scenarios.filter(
       (s) => s.activityKey === "class-diagram-construction" &&
         s.scoreHistory.some((score) => scorePct(score) >= TARGET_FIRST_ATTEMPT_ACCURACY)

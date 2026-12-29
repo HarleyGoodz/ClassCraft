@@ -164,7 +164,6 @@ const BASE_CONCEPTS = [
       type: "rename",
       rules: "class-name",
       prompt: "Fix the class names.",
-      how: "Rename every class that breaks a rule. Leave the good ones as they are.",
       sets: [
         {
           title: "School app",
@@ -172,7 +171,7 @@ const BASE_CONCEPTS = [
             { given: "students", context: "One student enrolled in the school", accept: ["Student", "Learner", "Pupil"], okWhy: "Singular and PascalCase: one Student, many objects.", why: "The class describes one of them, so make it singular and start with a capital." },
             { given: "Course", context: "One course, like CS 101", accept: ["Course"], okWhy: "This one was already right: singular, PascalCase and specific.", why: "This name was already right. Put it back." },
             { given: "teacher_record", context: "One teacher, with a name and a subject", accept: ["Teacher", "TeacherRecord", "Instructor", "Professor"], okWhy: "PascalCase, no underscore.", why: "No underscores, and start with a capital. Who is it about?" },
-            { given: "Data", context: "A library member's name and card number", accept: ["LibraryMember", "Member", "Borrower", "Patron", "Cardholder"], okWhy: "Now it says exactly what it is.", why: "Too vague. Whose data is it? Name that kind of person." },
+            { given: "libraryMember", context: "A library member's name and card number", accept: ["LibraryMember", "Member", "Borrower", "Patron", "Cardholder"], okWhy: "PascalCase: every word starts with a capital, the first one too.", why: "Look at the first letter. In a class name, every word starts with a capital, the first one too." },
             { given: "enrollStudent", context: "One sign-up of a student for a course, with its date", accept: ["Enrollment", "Enrolment", "StudentEnrollment", "CourseEnrollment", "Signup", "Registration", "CourseRegistration"], okWhy: "The app remembers each sign-up, so the sign-up itself is the class: Enrollment, not enroll.", why: "“Enroll” is still an action. A class names the thing the action leaves behind, the way pay → Payment and reserve → Reservation. What is one sign-up called?" },
           ],
         },
@@ -182,7 +181,7 @@ const BASE_CONCEPTS = [
             { given: "patients", context: "One patient in the hospital", accept: ["Patient"], okWhy: "Singular and PascalCase.", why: "The class describes one patient: singular, capital first." },
             { given: "medical record", context: "One patient's medical record", accept: ["MedicalRecord", "HealthRecord", "PatientRecord"], okWhy: "The words are joined and each one starts with a capital.", why: "No spaces in a class name. Join the words." },
             { given: "Doctor", context: "One doctor, with a name and a specialty", accept: ["Doctor", "Physician"], okWhy: "This one was already right.", why: "This name was already right. Put it back." },
-            { given: "Info", context: "A nurse's name and shift", accept: ["Nurse"], okWhy: "Now it says exactly who it describes.", why: "Too vague. Whose info is it?" },
+            { given: "nurse", context: "A nurse's name and shift", accept: ["Nurse"], okWhy: "PascalCase: a class name starts with a capital.", why: "Look at the first letter. A class name starts with a capital." },
             { given: "bookAppointment", context: "One visit, with its date and time", accept: ["Appointment", "Booking", "Visit", "Consultation"], okWhy: "The app remembers each visit, so the visit itself is the class: Appointment, not bookAppointment.", why: "“book” is an action. Drop the action and keep the thing that gets booked and remembered, with its date and time. What is it?" },
           ],
         },
@@ -498,7 +497,6 @@ const MORE_SETS = {
       {
         title: "Airline app",
         blank: true,
-        how: "Every box is empty. Name each class from what it describes.",
         boxes: [
           { given: "", context: "One passenger on a flight", accept: ["Passenger", "Traveler", "Traveller", "Flyer"], okWhy: "Singular and PascalCase: one passenger, many objects.", why: "Name the person this box describes." },
           { given: "", context: "One boarding pass: seat, gate, time", accept: ["BoardingPass", "BoardingCard", "Pass"], okWhy: "Two words joined, each starting with a capital.", why: "Name the paper this box describes." },
@@ -510,7 +508,6 @@ const MORE_SETS = {
       {
         title: "Streaming app",
         blank: true,
-        how: "Every box is empty. Name each class from what it describes.",
         boxes: [
           { given: "", context: "One episode of a series", accept: ["Episode"], okWhy: "Singular: the class describes one episode.", why: "Name one part of a series." },
           { given: "", context: "One viewer's account and plan", accept: ["UserAccount", "Account", "User", "Viewer", "Subscriber", "Subscription", "Profile"], okWhy: "It names what the app keeps for each viewer.", why: "Name what the app keeps for each viewer." },
@@ -867,8 +864,8 @@ const EXTRA_SETS = {
         { given: "menuitems", context: "One dish on the menu, with a name and price", accept: ["MenuItem", "Dish", "Meal", "FoodItem"], okWhy: "Singular, and each word starts with a capital.", why: "It describes one dish, and each word should start with a capital." },
         { given: "Table", context: "One table, with a number and a seat count", accept: ["Table"], okWhy: "This one was already right: singular, PascalCase and specific.", why: "This name was already right. Put it back." },
         { given: "Waiter_Info", context: "One waiter, with a name and a shift", accept: ["Waiter", "Server"], okWhy: "No underscore, and it names the person, not the info.", why: "No underscores, and “Info” is vague. Who is it about?" },
-        { given: "Stuff", context: "One ingredient in the kitchen, with its stock level", accept: ["Ingredient", "StockItem", "InventoryItem"], okWhy: "Now it says exactly what one of them is.", why: "Too vague. What kind of thing is one of these?" },
-        { given: "payBill", context: "One payment, with its amount and time", accept: ["Payment", "BillPayment"], okWhy: "The app remembers each payment, so the payment itself is the class.", why: "“pay” is an action. What is the thing the app remembers after it, with an amount and a time?" },
+        { given: "ingredient", context: "One ingredient in the kitchen, with its stock level", accept: ["Ingredient", "StockItem", "InventoryItem"], okWhy: "PascalCase: a class name starts with a capital.", why: "Look at the first letter. A class name starts with a capital." },
+        { given: "payBill", context: "One payment, with its amount and time", accept: ["Payment", "BillPayment", "Bill"], okWhy: "It names the thing the app remembers, with its amount and time, not the action of paying.", why: "“pay” is an action. What is the thing the app remembers after it, with an amount and a time?" },
       ],
     },
     {
@@ -877,7 +874,7 @@ const EXTRA_SETS = {
         { given: "buses", context: "One bus, with a plate number and seats", accept: ["Bus"], okWhy: "Singular and PascalCase.", why: "The class describes one bus: singular, capital first." },
         { given: "Driver", context: "One driver, with a name and a license number", accept: ["Driver"], okWhy: "This one was already right.", why: "This name was already right. Put it back." },
         { given: "bus route", context: "One route, like Cebu to Moalboal", accept: ["BusRoute", "Route"], okWhy: "The words are joined and each one starts with a capital.", why: "No spaces in a class name. Join the words." },
-        { given: "Object", context: "One passenger's ticket, with a seat and a date", accept: ["Ticket"], okWhy: "Now it says what it is.", why: "Too vague: every class makes objects. What is one of these?" },
+        { given: "Tickets", context: "One passenger's ticket, with a seat and a date", accept: ["Ticket"], okWhy: "Singular: the class describes one, and the app makes many objects from it.", why: "The class describes one of them, not the whole group. Is this name one, or many?" },
         { given: "bookSeat", context: "One seat booking, with its date and seat number", accept: ["Booking", "SeatBooking", "Reservation"], okWhy: "The app remembers each booking, so the booking is the class.", why: "“book” is an action. What does the app keep after it, with a date and a seat?" },
       ],
     },

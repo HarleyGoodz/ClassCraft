@@ -39,7 +39,7 @@ const GRID_SELECTOR = ".summary-grid, .topic-grid, .experience-grid";
 const CARD_SELECTOR = ".summary-grid > *, .topic-grid > *, .experience-grid > *";
 // Surfaces that catch the light of the cursor.
 const SPOTLIGHT_SELECTOR =
-  ".summary-card, .topic-button, .experience-card, .cdc-hero-panel, .progress-table-wrapper, .simple-auth-form";
+  ".summary-card, .topic-button, .experience-card, .cdc-box, .progress-table-wrapper, .simple-auth-form";
 const MIN_GAP = 8;
 const BEAM_LENGTH = 26;
 
@@ -106,6 +106,8 @@ export default function DiagramConnectors() {
     const schedule = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        // Watch the grids and cards too: a CSS change can move them without resizing the page.
+        document.querySelectorAll(`${GRID_SELECTOR}, ${CARD_SELECTOR}`).forEach((el) => resizes.observe(el));
         const next = measureLinks();
         const nextSignature = next.map((link) => link.d).join("|");
         if (nextSignature === signature.current) return;
@@ -114,11 +116,13 @@ export default function DiagramConnectors() {
       });
     };
 
+    const resizes = new ResizeObserver(() => schedule());
     schedule();
     const root = document.getElementById("root");
     const mutations = new MutationObserver(schedule);
     mutations.observe(root, { childList: true, subtree: true });
-    const resizes = new ResizeObserver(schedule);
+    // New or edited stylesheets (a hot reload while developing) can move the cards too.
+    mutations.observe(document.head, { childList: true, subtree: true, characterData: true });
     resizes.observe(root);
     window.addEventListener("resize", schedule);
     document.fonts?.ready.then(schedule);

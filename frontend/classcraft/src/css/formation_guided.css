@@ -1,0 +1,960 @@
+/* Guided Class Diagram Formation (FormationGuided.jsx): the class box on the left, Pip flying
+   beside the row being worked on. */
+
+/* The page sits in a centred column and stays within one screen where it can. */
+.class-diagram-formation.formation-guided {
+  max-width: 1320px;
+  margin-inline: auto;
+  padding-top: 1.25rem;
+  padding-bottom: 1.5rem;
+}
+.formation-guided .gf-head { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; margin-top: 0.25rem; }
+.formation-guided .gf-head .cdf-title { margin: 0; font-size: 1.7rem; }
+.gf-tag {
+  display: inline-flex;
+  padding: 0.2rem 0.55rem;
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+  font-family: var(--cc-font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/* The highlighted words: plain until Pip asks about them, then lit; once answered they keep
+   the colour of the result. */
+.formation-guided .gf-scenario { margin: 0.4rem 0 0; font-size: 1rem; line-height: 1.75; }
+.gf-mark {
+  padding: 0.05rem 0.2rem;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  transition: background-color 0.3s ease, color 0.3s ease, box-shadow 0.3s ease;
+}
+.gf-mark.is-plain { background: transparent; }
+.gf-mark.is-active { color: #0b1220; font-weight: 700; animation: gf-glow 1.6s ease-in-out infinite; }
+.gf-mark.is-active.is-class { background: #8fb4ff; }
+.gf-mark.is-active.is-attr { background: #a6e37a; }
+.gf-mark.is-active.is-method { background: #ffd36b; }
+.gf-mark.is-ok { background: color-mix(in srgb, var(--cc-ok) 22%, transparent); box-shadow: inset 0 -2px 0 var(--cc-ok); }
+.gf-mark.is-wrong { background: color-mix(in srgb, var(--cc-err) 22%, transparent); box-shadow: inset 0 -2px 0 var(--cc-err); }
+@keyframes gf-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(255 255 255 / 0%); }
+  50% { box-shadow: 0 0 0 4px rgb(255 255 255 / 18%); }
+}
+
+/* The copy of the highlighted words that floats into the row (animated from the JS). */
+.gf-flyer {
+  position: fixed;
+  z-index: 900;
+  padding: 0.05rem 0.25rem;
+  border-radius: 3px;
+  color: #0b1220;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 45%);
+}
+.gf-flyer.is-class { background: #8fb4ff; }
+.gf-flyer.is-attr { background: #a6e37a; }
+.gf-flyer.is-method { background: #ffd36b; }
+
+/* The class box and Pip's lane side by side. */
+.gf-layout {
+  display: grid;
+  grid-template-columns: minmax(340px, 580px) minmax(340px, 640px);
+  justify-content: center;
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 1rem;
+}
+
+.gf-box { width: 100%; max-width: 580px; margin: 0; animation: gf-in 0.35s ease-out; }
+.gf-box.is-complete { animation: gf-complete 1.4s ease-out; border-color: var(--cc-ok-line); }
+@keyframes gf-complete {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cc-ok) 60%, transparent); }
+  40% { box-shadow: 0 0 0 10px color-mix(in srgb, var(--cc-ok) 0%, transparent), 0 0 32px color-mix(in srgb, var(--cc-ok) 45%, transparent); }
+  100% { box-shadow: 0 1px 3px rgb(0 0 0 / 30%); }
+}
+.formation-guided .gf-section { cursor: default; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem 0.9rem; min-height: 0; }
+.formation-guided .cdf-section-label { margin-bottom: 0.1rem; }
+
+/* One row per part, there from the start: pending rows are dashed slots of the same height. */
+.gf-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.4rem;
+  box-sizing: border-box;
+  margin: 0;
+}
+.gf-row.is-pending { border: 1px dashed var(--cc-line-3); border-radius: var(--cc-radius); opacity: 0.6; }
+.gf-row.is-done { justify-content: space-between; padding: 0 0.6rem; border-radius: var(--cc-radius); }
+.gf-row.is-done code { font-family: var(--cc-font-mono); font-size: 0.95rem; color: var(--cc-ink); overflow-wrap: anywhere; padding: 0; background: none; border: 0; }
+.gf-row.is-ok { background: var(--cc-ok-bg); border: 1px solid var(--cc-ok-line); animation: gf-flash 0.7s ease-out; }
+.gf-row.is-wrong { background: var(--cc-err-bg); border: 1px solid var(--cc-err-line); animation: gf-shake 0.45s ease-in-out; }
+.gf-row.is-wrong code { text-decoration: line-through; text-decoration-color: var(--cc-err); }
+.gf-row-mark { font-weight: 800; display: inline-block; animation: gf-stamp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s backwards; }
+.gf-row.is-ok .gf-row-mark { color: var(--cc-ok); }
+.gf-row.is-wrong .gf-row-mark { color: var(--cc-err); }
+.cdf-uml-class .gf-row.is-done { justify-content: center; gap: 0.6rem; }
+@keyframes gf-flash {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cc-ok) 70%, transparent); filter: brightness(1.5); }
+  100% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--cc-ok) 0%, transparent); filter: none; }
+}
+@keyframes gf-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(2px); }
+}
+@keyframes gf-stamp {
+  from { transform: scale(2.4) rotate(-12deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* The row Pip is asking about: its input glows in the colour of the highlighted words. */
+.gf-row.is-active { animation: gf-in 0.3s ease-out; }
+.gf-input {
+  flex: 1;
+  min-width: 0;
+  height: 2.4rem;
+  box-sizing: border-box;
+  padding: 0 0.7rem;
+  border: 2px solid var(--gf-tone, var(--cc-blue-line));
+  border-radius: var(--cc-radius);
+  background: var(--cc-sunken);
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.95rem;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gf-tone, #8fb4ff) 18%, transparent);
+}
+.gf-row.is-class { --gf-tone: #8fb4ff; }
+.gf-row.is-attr { --gf-tone: #a6e37a; }
+.gf-row.is-method { --gf-tone: #ffd36b; }
+.cdf-uml-class .gf-input { text-align: center; }
+.gf-input:focus { outline: none; border-color: var(--cc-lime); }
+.gf-check { flex: 0 0 auto; height: 2.4rem; }
+.gf-check:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Pip's lane: the owl and its card are placed from the JS (top), and glide between rows. */
+.gf-lane { position: relative; min-width: 0; padding-left: 58px; }
+.gf-owl-spot { position: absolute; left: 0; width: 48px; transition: top 0.65s cubic-bezier(0.5, 0, 0.2, 1); }
+.gf-owl { animation: gf-bob 3s ease-in-out infinite; }
+.gf-owl .pip-icon-wing { transform-box: fill-box; transform-origin: 50% 10%; }
+.gf-owl.is-normal .pip-icon-wing { animation: gf-flap 0.18s ease-in-out 4 alternate; }
+.gf-owl.is-happy { animation: gf-hop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), gf-bob 3s ease-in-out 0.6s infinite; }
+.gf-owl.is-happy .pip-icon-wing { animation: gf-flap 0.15s ease-in-out 6 alternate; }
+.gf-owl.is-puzzled { animation: gf-tilt 1.1s ease-in-out, gf-bob 3s ease-in-out 1.1s infinite; }
+.gf-owl.is-cheer { animation: gf-hop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) 3, gf-bob 3s ease-in-out 1.65s infinite; }
+.gf-owl.is-cheer .pip-icon-wing { animation: gf-flap 0.14s ease-in-out 12 alternate; }
+.gf-owl .pip-icon-wing--right { animation-delay: 0.05s; }
+@keyframes gf-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes gf-hop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  40% { transform: translateY(-14px) scale(1.06); }
+  70% { transform: translateY(0) scale(1.04, 0.94); }
+}
+@keyframes gf-tilt {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-14deg); }
+  60% { transform: rotate(10deg); }
+}
+@keyframes gf-flap {
+  from { transform: rotate(0); }
+  to { transform: rotate(-28deg); }
+}
+
+.gf-pip {
+  position: absolute;
+  left: 58px;
+  right: 0;
+  padding: 0.75rem 0.95rem;
+  border: 1px solid var(--cc-blue-line);
+  border-radius: 12px;
+  background: var(--cc-surface);
+  box-shadow: 0 10px 28px rgb(0 0 0 / 45%);
+  box-sizing: border-box;
+  transition: top 0.55s cubic-bezier(0.5, 0, 0.2, 1);
+}
+/* The tail points at the active row. */
+.gf-pip::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--tail, 28px) - 6px);
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  border-left: 1px solid var(--cc-blue-line);
+  border-bottom: 1px solid var(--cc-blue-line);
+  background: var(--cc-surface);
+  transform: rotate(45deg);
+  transition: top 0.55s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.gf-pip-bubble { color: var(--cc-text); font-size: 0.93rem; line-height: 1.45; animation: gf-in 0.3s ease-out; }
+.gf-pip-bubble p { margin: 0; }
+.gf-pip-line { margin: 0 0 0.55rem; padding: 0 0 0.55rem; border-bottom: 1px dashed var(--cc-line-3); }
+.gf-pip-line.is-ok { color: var(--cc-ok); }
+.gf-pip-line.is-wrong > p:first-child { color: var(--cc-err); }
+.gf-pip-line code { font-family: var(--cc-font-mono); color: var(--cc-ink); padding: 0; background: none; border: 0; }
+.gf-rules-head { margin-top: 0.35rem !important; font-size: 0.8rem; font-weight: 700; color: var(--cc-ink); }
+.gf-rules { margin: 0.3rem 0 0; padding-left: 1.1rem; font-size: 0.8rem; line-height: 1.35; }
+.gf-rules li + li { margin-top: 0.1rem; }
+.gf-pip-ask { color: var(--cc-ink); }
+.gf-said { padding: 0 0.2rem; border-radius: 3px; color: #0b1220; font-weight: 700; }
+.gf-said.is-class { background: #8fb4ff; }
+.gf-said.is-attr { background: #a6e37a; }
+.gf-said.is-method { background: #ffd36b; }
+.gf-pip-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.6rem; }
+.gf-go { animation: gf-pulse 1.6s ease-in-out 0.4s infinite; }
+@keyframes gf-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--cc-lime) 55%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--cc-lime) 0%, transparent); }
+}
+
+/* Typing out: the full text is laid out underneath (hidden), the typed part on top of it, so
+   the card is its final size from the first letter. */
+.gf-type { display: grid; cursor: default; }
+.gf-type:not(.is-done) { cursor: pointer; }
+.gf-type-ghost, .gf-type-live { grid-area: 1 / 1; }
+.gf-type-ghost { visibility: hidden; }
+.gf-type-after { transition: opacity 0.25s ease; }
+.gf-type-after.is-waiting { visibility: hidden; opacity: 0; }
+
+/* Testing-only answer key (SHOW_ANSWER_KEY in FormationGuided.jsx). */
+.gf-answer-key { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1.1rem; max-width: 1244px; margin: 0.9rem auto 0; padding: 0.5rem 0.8rem; border: 1px dashed var(--cc-warn, #ffd36b); border-radius: var(--cc-radius); font-size: 0.85rem; color: var(--cc-text); }
+.gf-answer-key-head { display: inline; font-family: var(--cc-font-mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cc-warn, #ffd36b); }
+.gf-answer-key code { font-family: var(--cc-font-mono); padding: 0; background: none; border: 0; }
+.gf-answer-key code.is-now { color: var(--cc-ink); font-weight: 700; }
+
+@keyframes gf-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Narrow screens: Pip's card goes under the box, with the owl beside it. */
+@media (max-width: 860px) {
+  .gf-layout { grid-template-columns: minmax(0, 560px); }
+  .gf-lane { min-height: 0 !important; }
+  .gf-owl-spot { top: 0 !important; }
+  .gf-pip { position: relative; top: 0 !important; left: 0; }
+  .gf-pip::before { top: 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-mark.is-active, .gf-box, .gf-box.is-complete, .gf-row, .gf-row-mark, .gf-owl, .gf-owl .pip-icon-wing,
+  .gf-pip-bubble, .gf-go { animation: none !important; }
+  .gf-owl-spot, .gf-pip, .gf-pip::before { transition: none; }
+}
+
+/* Read out once, in full, for screen readers (the typed copy is hidden from them). */
+.gf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+
+/* Adaptive help: the rules shown before a kind the learner keeps missing, and the lesson Pip
+   suggests. */
+.gf-boost { margin-top: 0.55rem; padding: 0.45rem 0.6rem; border-left: 3px solid var(--cc-warn, #ffd36b); background: color-mix(in srgb, var(--cc-warn, #ffd36b) 8%, transparent); border-radius: 0 6px 6px 0; }
+.gf-boost .gf-rules-head { margin-top: 0 !important; }
+.gf-review { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-top: 0.6rem; padding-top: 0.55rem; border-top: 1px dashed var(--cc-line-3); font-size: 0.88rem; color: var(--cc-text); }
+.gf-review p { flex: 1 1 220px; margin: 0; }
+.gf-review-btn { flex: 0 0 auto; padding: 0.4rem 0.8rem; font-size: 0.82rem; }
+
+/* Challenge mode (ClassDiagramFormation.jsx) uses this layout too: Pip's card stays at the top
+   of its lane, and the buttons sit under the box and card. */
+.gf-tag.is-challenge { background: var(--cc-warn); color: #1a1205; }
+.gf-lane.is-static .gf-owl-spot { top: 0; }
+.gf-pip.is-static { position: relative; left: 0; }
+.gf-pip-solo { margin: 0; padding: 0; border: 0; }
+.gf-mistakes { margin: 0.45rem 0 0; padding-left: 1.1rem; font-size: 0.88rem; color: var(--cc-text); }
+.gf-mistakes li + li { margin-top: 0.3rem; }
+.gf-mistakes strong { color: var(--cc-ink); }
+.formation-guided .gf-actions { max-width: 1244px; margin: 1.25rem auto 0; }
+.formation-guided.is-typing .gf-section .cdf-type-input { height: 2.4rem; }
+.formation-guided.is-typing .cdf-type-remove { height: 2.4rem; flex-basis: 2.4rem; }
+.formation-guided .gf-scenario { max-width: none; }
+
+/* A note on an accepted answer (e.g. an ID typed as int): String works too. */
+.gf-note { margin-top: 0.3rem !important; color: var(--cc-text); font-size: 0.85rem; }
+.gf-notes { margin-top: 0.6rem; padding-top: 0.5rem; border-top: 1px dashed var(--cc-line-3); }
+
+/* Challenge mode after its one check: the board is read-only until Next. */
+.gf-locked-note { margin-top: 0.55rem !important; color: var(--cc-text); font-size: 0.85rem; }
+.formation-guided.is-typing .cdf-type-input[readonly] { cursor: default; }
+.formation-guided.is-typing .cdf-type-remove:disabled,
+.formation-guided.is-typing .cdf-type-add:disabled,
+.formation-guided.is-typing .cdf-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+
+/* Testing only: the button that shows or hides the answer key. */
+.gf-answer-key-wrap { max-width: 1244px; margin: 0.9rem auto 0; }
+.gf-answer-key-wrap .gf-answer-key { margin-top: 0.5rem; }
+.gf-answer-toggle {
+  padding: 0.35rem 0.75rem;
+  border: 1px dashed var(--cc-warn, #ffd36b);
+  border-radius: var(--cc-radius);
+  background: transparent;
+  color: var(--cc-warn, #ffd36b);
+  font-family: var(--cc-font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+.gf-answer-toggle:hover, .gf-answer-toggle:focus-visible { background: color-mix(in srgb, var(--cc-warn, #ffd36b) 10%, transparent); }
+
+.gf-answer-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+/* ---- Guided page: Pip (left), the class box in the centre, Pip's tour-style dialogue (right) ---- */
+.formation-guided .gf-stage {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 540px) minmax(300px, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+  margin-top: 0.9rem;
+}
+.gf-centre { min-width: 0; display: grid; gap: 0.35rem; }
+.gf-box-wrap { position: relative; }
+.gf-box-wrap .gf-box { max-width: none; }
+.gf-pointer {
+  position: absolute;
+  left: -30px;
+  translate: 0 -50%;
+  font-family: var(--pip-font);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--pip-gold);
+  text-shadow: 0 0 10px rgb(255 211 77 / 55%);
+  transition: top 0.55s cubic-bezier(0.5, 0, 0.2, 1);
+  animation: gf-point 0.9s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes gf-point { to { transform: translateX(6px); } }
+.gf-box-tip { margin: 0; min-height: 1.2em; font-size: 0.78rem; color: var(--cc-muted); text-align: center; transition: opacity 0.3s; }
+.gf-box-tip.is-off { opacity: 0; }
+
+/* The 3D Pip floats level with the row it is talking about. */
+.gf-avatar-wrap {
+  justify-self: end;
+  width: 150px;
+  height: 176px;
+  transform: translateY(clamp(-30px, calc(var(--pip-y, 0px) - 97px), 280px));
+  transition: transform 0.65s cubic-bezier(0.5, 0, 0.2, 1);
+}
+.gf-avatar { display: block; width: 150px; height: 176px; }
+
+/* Checked rows are buttons: click one to see Pip's notes on it again. */
+button.gf-row.is-done { width: 100%; font: inherit; color: inherit; cursor: pointer; text-align: left; transition: box-shadow 0.2s, transform 0.15s; }
+button.gf-row.is-done:hover { transform: translateX(2px); box-shadow: 0 0 0 2px rgb(255 211 77 / 45%); }
+button.gf-row.is-done:focus-visible { outline: 2px solid var(--cc-lime); outline-offset: 2px; }
+button.gf-row.is-viewing { box-shadow: 0 0 0 2px var(--pip-gold), 0 0 16px rgb(255 211 77 / 35%); }
+
+.gf-pip-panel { min-width: 0; max-width: 460px; padding-top: 15px; }
+.gf-dialog.pip-dialog { min-height: 104px; cursor: default; user-select: text; animation: pip-dialog-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; box-shadow: 0 0 0 4px var(--pip-box), 0 10px 28px rgb(0 0 0 / 40%); }
+.gf-dialog .gf-pip-bubble { font-family: var(--pip-font); font-size: 16px; line-height: 1.4; color: var(--pip-box-ink); }
+.gf-dialog .gf-pip-line { border-bottom-color: rgb(255 255 255 / 25%); }
+.gf-dialog .gf-pip-line.is-ok { color: var(--cc-lime, #a6e37a); }
+.gf-dialog .gf-pip-line.is-wrong > p:first-child { color: #ff8f8f; }
+.gf-dialog code { font-family: var(--cc-font-mono); font-size: 0.85em; color: var(--pip-gold); }
+.gf-dialog .gf-rules-head { font-size: 14px; color: var(--pip-gold); }
+.gf-dialog .gf-rules { font-size: 14px; color: rgb(255 255 255 / 85%); }
+.gf-dialog .gf-pip-ask { color: var(--pip-box-ink); }
+.gf-dialog .gf-note { color: rgb(255 255 255 / 75%); font-size: 14px; }
+.gf-dialog .gf-boost { border-left-color: var(--pip-gold); background: rgb(255 211 77 / 8%); font-size: 14px; }
+.gf-dialog .gf-review { border-top-color: rgb(255 255 255 / 25%); font-size: 14px; color: var(--pip-box-ink); }
+.gf-dialog .gf-pip-actions { align-items: center; gap: 8px; }
+.gf-dialog .pip-btn { font-size: 15px; }
+.gf-pip-recall { margin-bottom: 0.4rem !important; color: rgb(255 255 255 / 80%); }
+
+/* Narrower screens: the box on top, then Pip and the dialogue side by side under it. */
+@media (max-width: 1100px) {
+  .formation-guided .gf-stage { grid-template-columns: 110px minmax(0, 1fr); max-width: 700px; margin-inline: auto; }
+  .gf-centre { grid-column: 1 / -1; grid-row: 1; }
+  .gf-pointer { display: none; }
+  .gf-avatar-wrap { justify-self: center; align-self: end; transform: none; width: 110px; height: 130px; }
+  .gf-avatar { width: 110px; height: 130px; }
+  .gf-pip-panel { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gf-pointer, .gf-dialog.pip-dialog { animation: none; }
+  .gf-pointer, .gf-avatar-wrap { transition: none; }
+}
+
+/* ---- Livelier Pip: caret, reactions, sparkles, the lesson card ---- */
+.gf-caret { font-size: 0.9em; }
+.gf-dialog .gf-type-after { animation: none; }
+.gf-dialog .gf-type-after:not(.is-waiting) { animation: gf-rise 0.35s ease-out; }
+@keyframes gf-rise { from { opacity: 0; transform: translateY(6px); } }
+.gf-dialog.is-thinking { animation: pip-dialog-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) backwards, gf-nudge 0.45s ease-in-out 0.3s; }
+@keyframes gf-nudge {
+  0%, 100% { transform: none; }
+  25% { transform: translateX(-5px); }
+  50% { transform: translateX(4px); }
+  75% { transform: translateX(-2px); }
+}
+.gf-dialog.is-happy .pip-name { animation: gf-chip 0.6s ease-out; }
+@keyframes gf-chip { 40% { background: var(--pip-gold); color: var(--pip-box); transform: translateY(-3px); } }
+.gf-dialog .pip-count { transition: color 0.2s; }
+.gf-dialog.is-thinking { border-color: #ffb3b3; }
+.gf-dialog.is-happy { border-color: #d9ffb0; }
+.gf-dialog { transition: border-color 0.3s; }
+
+.gf-problems { margin: 0.3rem 0 0; padding-left: 1.1rem; }
+.gf-problems li + li { margin-top: 0.2rem; }
+.gf-dialog .gf-problems { color: #ffd0d0; font-size: 15px; }
+
+.gf-avatar-bounce { position: relative; width: 100%; height: 100%; }
+.gf-avatar-wrap { animation: gf-float 3.2s ease-in-out infinite; }
+@keyframes gf-float { 50% { translate: 0 -6px; } }
+.gf-sparks { position: absolute; left: 50%; top: 40%; pointer-events: none; }
+.gf-sparks i {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: var(--pip-gold);
+  opacity: 0;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+}
+.gf-sparks.is-on i { animation: gf-spark 0.8s ease-out forwards; }
+.gf-sparks.is-big i { width: 12px; height: 12px; animation-duration: 1.2s; }
+.gf-sparks i:nth-child(1) { --dx: -60px; --dy: -50px; }
+.gf-sparks i:nth-child(2) { --dx: 55px; --dy: -60px; animation-delay: 0.05s; }
+.gf-sparks i:nth-child(3) { --dx: -70px; --dy: 10px; animation-delay: 0.1s; background: #a6e37a; }
+.gf-sparks i:nth-child(4) { --dx: 70px; --dy: 5px; animation-delay: 0.08s; background: #8fb4ff; }
+.gf-sparks i:nth-child(5) { --dx: -20px; --dy: -80px; animation-delay: 0.12s; }
+.gf-sparks i:nth-child(6) { --dx: 25px; --dy: -75px; animation-delay: 0.03s; background: #a6e37a; }
+@keyframes gf-spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4) rotate(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(90deg); }
+}
+
+/* The lesson suggestion: short, with a big gold button. */
+.gf-dialog .gf-review { display: grid; gap: 0.5rem; padding-top: 0.6rem; }
+.gf-dialog .gf-review p { margin: 0; }
+.gf-review-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--pip-font);
+  font-size: 15px;
+  text-align: left;
+  color: var(--pip-box);
+  background: var(--pip-gold);
+  border: 2px solid var(--pip-gold);
+  box-shadow: 4px 4px 0 #b88a00;
+  cursor: pointer;
+  animation: gf-review-glow 1.6s ease-in-out infinite;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.gf-review-btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #b88a00; }
+.gf-review-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #b88a00; }
+.gf-review-btn:focus-visible { outline: 2px solid var(--cc-lime); outline-offset: 3px; }
+.gf-review-icon { font-size: 22px; line-height: 1; }
+.gf-review-text { flex: 1; display: grid; }
+.gf-review-text strong { font-weight: 700; font-size: 16px; }
+.gf-review-text small { font-size: 12px; opacity: 0.75; }
+@keyframes gf-review-glow { 50% { box-shadow: 4px 4px 0 #b88a00, 0 0 18px rgb(255 211 77 / 55%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-avatar-wrap, .gf-sparks i, .gf-review-btn, .gf-dialog.is-thinking, .gf-dialog.is-happy .pip-name, .gf-dialog .gf-type-after:not(.is-waiting) { animation: none; }
+  .gf-caret { display: none; }
+}
+
+/* Pip flies above the class box (his wand may cross into it) rather than behind it. */
+.gf-avatar-wrap { position: relative; z-index: 6; }
+.gf-avatar { pointer-events: none; }
+.gf-dialog .gf-pip-ask code { font-size: 0.8em; padding: 0 0.25rem; border: 1px dashed rgb(255 255 255 / 30%); color: var(--pip-box-ink); }
+
+/* Pip keeps clear of the gold pointer beside the box (his wand would cover it). */
+.gf-avatar-wrap { margin-right: 2.5rem; }
+@media (max-width: 1100px) { .gf-avatar-wrap { margin-right: 0; } }
+
+/* A wider canvas, so the wand held out to the right is never clipped. */
+.gf-avatar-wrap { width: 220px; margin-right: 0.75rem; }
+.gf-avatar { width: 220px; }
+.formation-guided .gf-stage { grid-template-columns: minmax(220px, 1fr) minmax(0, 540px) minmax(300px, 1fr); }
+@media (max-width: 1100px) {
+  .formation-guided .gf-stage { grid-template-columns: 150px minmax(0, 1fr); }
+  .gf-avatar-wrap, .gf-avatar { width: 150px; margin-right: 0; }
+}
+
+/* The canvas also has the tour's .pip-avatar class (170px wide, pip_tutor.css); win over it
+   whatever order the stylesheets load in, so the wand held out is never clipped. */
+.gf-avatar-wrap canvas.pip-avatar.gf-avatar { width: 220px; height: 176px; margin: 0; }
+@media (max-width: 1100px) { .gf-avatar-wrap canvas.pip-avatar.gf-avatar { width: 150px; height: 130px; } }
+
+/* ---- The highlighted box shines: twinkling sparkles round its edge ---- */
+.gf-input-wrap { position: relative; flex: 1; min-width: 0; display: flex; }
+.gf-input-wrap .gf-input { flex: 1; width: 100%; animation: gf-breathe 2.4s ease-in-out infinite; }
+@keyframes gf-breathe {
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--gf-tone, #8fb4ff) 28%, transparent), 0 0 18px color-mix(in srgb, var(--gf-tone, #8fb4ff) 35%, transparent); }
+}
+.gf-glints { position: absolute; inset: 0; pointer-events: none; }
+.gf-glints i {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  background: var(--gf-tone, #8fb4ff);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 3px var(--gf-tone, #8fb4ff));
+  opacity: 0;
+  animation: gf-twinkle 2.2s ease-in-out infinite;
+}
+.gf-glints i:nth-child(1) { left: 4%; top: 0; }
+.gf-glints i:nth-child(2) { left: 30%; top: 100%; animation-delay: 0.35s; background: #fff; }
+.gf-glints i:nth-child(3) { left: 55%; top: 0; animation-delay: 0.8s; }
+.gf-glints i:nth-child(4) { left: 82%; top: 100%; animation-delay: 1.15s; }
+.gf-glints i:nth-child(5) { left: 100%; top: 30%; animation-delay: 1.5s; background: #fff; }
+.gf-glints i:nth-child(6) { left: 0; top: 75%; animation-delay: 1.85s; }
+.gf-glints i:nth-child(7) { left: 70%; top: 0; animation-delay: 0.55s; width: 7px; height: 7px; background: var(--pip-gold); }
+@keyframes gf-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); }
+  15% { opacity: 1; transform: scale(1.1) rotate(45deg); }
+  30% { opacity: 0; transform: scale(0.3) rotate(90deg) translateY(-6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gf-input-wrap .gf-input, .gf-glints i { animation: none; }
+  .gf-glints { display: none; }
+}
+
+/* Bigger, brighter sparkles. */
+.gf-glints { z-index: 2; }
+.gf-glints i { width: 16px; height: 16px; margin: -8px 0 0 -8px; animation-duration: 1.8s; filter: drop-shadow(0 0 5px var(--gf-tone, #8fb4ff)) drop-shadow(0 0 2px #fff); }
+.gf-glints i:nth-child(7) { width: 11px; height: 11px; margin: -5px 0 0 -5px; }
+
+
+/* ---- The highlight matches the Pip tour's spotlight: lime, pulsing to gold ---- */
+.formation-guided { --gf-spot: var(--cc-lime, #c6f13a); }
+.gf-mark.is-active.is-class,
+.gf-mark.is-active.is-attr,
+.gf-mark.is-active.is-method {
+  background: var(--gf-spot);
+  color: var(--cc-on-lime, #0b1220);
+  outline: 2px solid var(--gf-spot);
+  animation: gf-spot-pulse 1.6s ease-in-out infinite;
+}
+@keyframes gf-spot-pulse {
+  50% { background: var(--pip-gold); outline-color: var(--pip-gold); box-shadow: 0 0 14px rgb(255 211 77 / 55%); }
+}
+.gf-flyer.is-class, .gf-flyer.is-attr, .gf-flyer.is-method { background: var(--gf-spot); color: var(--cc-on-lime, #0b1220); }
+.gf-said.is-class, .gf-said.is-attr, .gf-said.is-method { background: var(--gf-spot); color: var(--cc-on-lime, #0b1220); }
+
+/* The box being filled in: same lime outline, pulsing to gold, with lime and gold sparkles. */
+.gf-row.is-active.is-class, .gf-row.is-active.is-attr, .gf-row.is-active.is-method { --gf-tone: var(--gf-spot); }
+.gf-input-wrap .gf-input { border-width: 3px; animation: gf-spot-box 1.6s ease-in-out infinite; }
+@keyframes gf-spot-box {
+  50% { border-color: var(--pip-gold); box-shadow: 0 0 0 4px rgb(255 211 77 / 22%), 0 0 18px rgb(255 211 77 / 35%); }
+}
+.gf-glints i:nth-child(2), .gf-glints i:nth-child(5) { background: var(--pip-gold); }
+.gf-pointer { color: var(--gf-spot); text-shadow: 0 0 10px rgb(198 241 58 / 55%); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-mark.is-active, .gf-input-wrap .gf-input { animation: none; }
+}
+
+/* The lesson suggestion: one line and a plain gold button (no card, no glow). */
+.gf-dialog .gf-review { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.gf-dialog .gf-review p { flex: 1 1 180px; }
+.gf-dialog .gf-review-btn {
+  width: auto;
+  display: inline-block;
+  padding: 4px 12px;
+  font-family: var(--pip-font);
+  font-size: 15px;
+  color: var(--pip-box);
+  background: var(--pip-gold);
+  border: 2px solid var(--pip-gold);
+  box-shadow: none;
+  animation: none;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.gf-dialog .gf-review-btn:hover { transform: none; box-shadow: none; background: #ffe07a; border-color: #ffe07a; }
+.gf-dialog .gf-review-btn:active { transform: translateY(1px); box-shadow: none; }
+
+.gf-review-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ---- A whole class right: the rows light up in a wave, a stamp lands, stars fill ---- */
+.gf-box.is-complete .gf-row.is-done {
+  animation: gf-wave 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 110ms + 80ms);
+}
+@keyframes gf-wave {
+  0% { transform: none; filter: none; }
+  40% { transform: translateY(-4px) scale(1.02); filter: brightness(1.6); box-shadow: 0 0 0 3px var(--cc-lime, #c6f13a), 0 0 22px rgb(198 241 58 / 55%); }
+  100% { transform: none; filter: none; }
+}
+.gf-box.is-complete { border-color: var(--cc-lime, #c6f13a); animation: gf-complete 1.4s ease-out, gf-box-win 2.4s ease-in-out 0.8s 2; }
+@keyframes gf-box-win { 50% { box-shadow: 0 0 0 3px rgb(198 241 58 / 35%), 0 0 30px rgb(198 241 58 / 25%); } }
+
+.gf-stamp {
+  position: absolute;
+  z-index: 4;
+  top: -16px;
+  right: 10px;
+  padding: 4px 12px;
+  font-family: var(--pip-font);
+  font-size: 17px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--cc-on-lime, #0b1220);
+  background: var(--cc-lime, #c6f13a);
+  border: 3px solid #0b1220;
+  box-shadow: 0 0 0 3px var(--cc-lime, #c6f13a), 4px 6px 0 3px rgb(0 0 0 / 45%);
+  transform: rotate(-7deg);
+  pointer-events: none;
+  animation: gf-stamp-in 0.5s cubic-bezier(0.2, 1.8, 0.4, 1) 0.65s backwards;
+}
+.gf-stamp::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border: 3px solid var(--cc-lime, #c6f13a);
+  opacity: 0;
+  animation: gf-stamp-ring 0.6s ease-out 0.85s;
+}
+@keyframes gf-stamp-in {
+  0% { opacity: 0; transform: rotate(-20deg) scale(3); }
+  60% { opacity: 1; transform: rotate(-5deg) scale(0.92); }
+  100% { opacity: 1; transform: rotate(-7deg) scale(1); }
+}
+@keyframes gf-stamp-ring {
+  0% { opacity: 0.9; transform: scale(0.8); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+
+.gf-win { display: grid; gap: 8px; }
+.gf-win-title {
+  display: block;
+  font-size: 26px;
+  line-height: 1.1;
+  color: var(--cc-lime, #c6f13a);
+  text-shadow: 3px 3px 0 #2c3a00;
+  animation: gf-win-title 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s backwards;
+}
+@keyframes gf-win-title { from { opacity: 0; transform: translateY(8px) scale(0.7); } }
+.gf-win-stars { display: flex; gap: 10px; }
+.gf-win-stars i {
+  width: 30px;
+  height: 30px;
+  background: rgb(255 255 255 / 15%);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.gf-win-stars i.is-on { background: var(--pip-gold); animation: gf-star-on 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--i) * 0.15s + 0.5s); }
+.gf-win-stars i.is-new { animation: gf-star-new 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) backwards, gf-star-glow 1.4s ease-in-out 1.6s 3; animation-delay: calc(var(--i) * 0.15s + 0.7s), 1.8s; }
+@keyframes gf-star-on { from { transform: scale(0); } }
+@keyframes gf-star-new {
+  0% { transform: scale(0) rotate(-180deg); background: #fff; }
+  60% { transform: scale(1.5) rotate(10deg); background: #fff; }
+  100% { transform: none; }
+}
+@keyframes gf-star-glow { 50% { filter: drop-shadow(0 0 8px var(--pip-gold)) brightness(1.25); } }
+.gf-win-line { display: block; font-size: 15px; color: rgb(255 255 255 / 88%); }
+
+.gf-dialog.is-win { border-color: var(--cc-lime, #c6f13a); animation: pip-dialog-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) backwards, gf-dialog-win 1.6s ease-in-out 0.4s 2; }
+@keyframes gf-dialog-win { 50% { box-shadow: 0 0 0 4px var(--pip-box), 0 0 26px rgb(198 241 58 / 45%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-box.is-complete, .gf-box.is-complete .gf-row.is-done, .gf-stamp, .gf-stamp::after, .gf-win-title, .gf-win-stars i, .gf-dialog.is-win { animation: none !important; }
+}
+
+/* ---- Challenge mode: same look as the guided page, without Pip ---- */
+.gf-stage.is-plain .gf-stage-spacer { min-width: 0; }
+.is-typing .gf-centre .gf-box { max-width: none; }
+.is-typing .cdf-type-row { position: relative; }
+.is-typing .gf-input-wrap .cdf-type-input { flex: 1; width: 100%; animation: none; }
+.is-typing .gf-glints { display: none; }
+.is-typing .gf-input-wrap:focus-within .gf-glints { display: block; }
+.is-typing .cdf-type-input:focus:not([readonly]) {
+  outline: none;
+  border: 3px solid var(--cc-lime, #c6f13a);
+  --gf-tone: var(--cc-lime, #c6f13a);
+  animation: gf-spot-box 1.6s ease-in-out infinite;
+}
+.is-typing .gf-input-wrap { --gf-tone: var(--cc-lime, #c6f13a); }
+.gf-dialog .gf-locked-note { margin-top: 0.5rem !important; font-size: 14px; color: rgb(255 255 255 / 75%); }
+.gf-dialog .gf-notes { margin-top: 0.6rem; padding-top: 0.5rem; border-top: 1px dashed rgb(255 255 255 / 25%); }
+/* A correct class: the lines light up in a wave, like the guided page. */
+.gf-box.is-complete .cdf-type-row {
+  animation: gf-wave 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation-delay: calc(var(--i, 0) * 110ms + 80ms);
+}
+@media (max-width: 1100px) {
+  .gf-stage.is-plain .gf-stage-spacer { display: none; }
+  .gf-stage.is-plain .gf-pip-panel { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gf-box.is-complete .cdf-type-row, .is-typing .cdf-type-input:focus { animation: none !important; }
+}
+.gf-dialog .gf-pip-line:last-child { border-bottom: 0; margin-bottom: 0; padding-bottom: 0; }
+/* Long challenge classes can scroll: the results box stays in view beside them. */
+.gf-stage.is-plain .gf-pip-panel { position: sticky; top: 1rem; align-self: start; }
+
+/* ---- Challenge mode's own look: amber, a framed brief, a targeted box (no Pip) ---- */
+.formation-guided.is-challenge { --ch: var(--cc-warn, #ffcf6b); --ch-ink: #1a1205; }
+.is-challenge .gf-head { align-items: center; }
+.ch-checks {
+  margin-left: auto;
+  font-family: var(--pip-font);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--ch);
+  border: 2px solid var(--ch);
+  padding: 2px 10px;
+}
+.ch-checks.is-used { color: var(--cc-muted); border-color: var(--cc-line-3); }
+
+.is-challenge .gf-scenario.ch-brief {
+  position: relative;
+  margin: 1.1rem 0 0;
+  padding: 1rem 1.1rem 0.85rem;
+  border: 2px solid color-mix(in srgb, var(--ch) 45%, transparent);
+  border-left: 5px solid var(--ch);
+  background: color-mix(in srgb, var(--ch) 6%, transparent);
+}
+.ch-brief-chip {
+  position: absolute;
+  top: -12px;
+  left: 12px;
+  font-family: var(--pip-font);
+  font-size: 13px;
+  line-height: 1.4;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 1px 8px;
+  color: var(--ch-ink);
+  background: var(--ch);
+}
+
+/* Amber corner brackets round the class box: a target to build in. */
+.is-challenge .gf-box-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  pointer-events: none;
+  --c: var(--ch);
+  background:
+    linear-gradient(var(--c), var(--c)) top left / 22px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) top left / 3px 22px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 22px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) top right / 3px 22px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 22px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom left / 3px 22px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 22px 3px no-repeat,
+    linear-gradient(var(--c), var(--c)) bottom right / 3px 22px no-repeat;
+}
+.is-challenge .gf-stage { margin-top: 1.4rem; }
+
+/* The box being typed in glows amber here (lime is Practice with Pip's colour). */
+.is-challenge .gf-input-wrap { --gf-tone: var(--ch); }
+.is-challenge .cdf-type-input:focus:not([readonly]) { border-color: var(--ch); --gf-tone: var(--ch); animation: ch-spot-box 1.6s ease-in-out infinite; }
+@keyframes ch-spot-box {
+  50% { border-color: #fff1c9; box-shadow: 0 0 0 4px rgb(255 207 107 / 22%), 0 0 18px rgb(255 207 107 / 35%); }
+}
+.is-challenge .gf-glints i:nth-child(7) { background: #fff; }
+.is-challenge .cdf-type-add { border-color: color-mix(in srgb, var(--ch) 45%, transparent); color: var(--ch); }
+.is-challenge .cdf-type-add:hover:not(:disabled) { background: color-mix(in srgb, var(--ch) 10%, transparent); border-style: solid; }
+.is-challenge .gf-dialog .pip-name { color: var(--ch); }
+
+/* "Skip this scenario?" */
+.ch-prompt-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(3 6 12 / 72%);
+  animation: pip-fade 0.2s ease-out;
+}
+.ch-prompt.pip-dialog { width: min(460px, 100%); min-height: 0; cursor: default; user-select: text; animation: pip-dialog-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; border-color: var(--cc-warn, #ffcf6b); }
+.ch-prompt .pip-name { color: var(--cc-warn, #ffcf6b); }
+.ch-prompt-title { margin: 0.2rem 0 0; font-size: 22px; color: var(--cc-warn, #ffcf6b); }
+.ch-prompt-text { margin: 0; font-size: 16px; line-height: 1.45; color: rgb(255 255 255 / 88%); }
+.ch-prompt-skip { color: #1a1205; background: var(--cc-warn, #ffcf6b); border-color: var(--cc-warn, #ffcf6b); }
+.ch-prompt-skip:hover:not(:disabled) { color: #1a1205 !important; background: #ffe2a3; border-color: #ffe2a3 !important; }
+@media (prefers-reduced-motion: reduce) {
+  .ch-prompt-layer, .ch-prompt.pip-dialog, .is-challenge .cdf-type-input:focus { animation: none !important; }
+}
+
+/* The scenario: a plain panel, like the class box (no tint, no thick edge). */
+.is-challenge .gf-scenario.ch-brief {
+  border: 1px solid var(--cc-line-3);
+  border-left: 1px solid var(--cc-line-3);
+  background: var(--cc-sunken, transparent);
+  border-radius: var(--cc-radius);
+  padding: 1.05rem 1.1rem 0.85rem;
+}
+.ch-brief-chip { color: var(--cc-muted); background: var(--cc-bg, #0b1220); border: 1px solid var(--cc-line-3); }
+
+/* Challenge mode: the scenario tag in the Challenge mode colour; no corner brackets. */
+.is-challenge .ch-brief-chip { color: #1a1205; background: var(--cc-warn, #ffcf6b); border-color: var(--cc-warn, #ffcf6b); }
+.is-challenge .gf-box-wrap::before { content: none; }
+
+/* Next / Reset / Check Answers stay on the bottom edge of the screen. */
+.formation-guided.is-challenge { padding-bottom: 6.5rem; }
+.formation-guided.is-challenge .cdf-action-bar.gf-actions {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 800;
+  max-width: none;
+  margin: 0;
+  padding: 0.8rem max(1.5rem, calc((100vw - 1244px) / 2));
+  background: color-mix(in srgb, var(--cc-bg, #0a0f1a) 94%, transparent);
+  border-top: 1px solid var(--cc-line-3);
+  box-shadow: 0 -8px 24px rgb(0 0 0 / 35%);
+  backdrop-filter: blur(6px);
+}
+/* Keep the Ask Pip button clear of the bar on this page. */
+body:has(.formation-guided.is-challenge .gf-actions) .pip-launcher { bottom: 84px; }
+/* No line above the bottom button bar. */
+.formation-guided.is-challenge .cdf-action-bar.gf-actions { border-top: 0; box-shadow: none; }
+
+/* Seamless bottom bar: no background, so the page's mouse effect shows through. */
+.formation-guided.is-challenge .cdf-action-bar.gf-actions { background: transparent; backdrop-filter: none; pointer-events: none; }
+.formation-guided.is-challenge .cdf-action-bar.gf-actions > * { pointer-events: auto; }
+
+/* The scenario panel, on both pages: a plain panel with a tag in the mode's colour. */
+.formation-guided .gf-scenario.ch-brief {
+  position: relative;
+  margin: 1.1rem 0 0;
+  padding: 1.05rem 1.1rem 0.85rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: var(--cc-radius);
+  background: var(--cc-sunken, transparent);
+}
+.formation-guided:not(.is-challenge) .ch-brief-chip { color: var(--cc-on-lime, #0b1220); background: var(--cc-lime, #c6f13a); border-color: var(--cc-lime, #c6f13a); }
+
+
+/* ---- The streak (top bar of Practice with Pip), like Learn the Basics' Standard / Harder switch ---- */
+.gf-level-wrap { display: inline-flex; flex-direction: column; gap: 0.25rem; align-items: flex-end; }
+.gf-level { display: inline-flex; border: 1px solid var(--cc-line-3); }
+.gf-level-btn {
+  padding: 0.25rem 0.7rem;
+  border: 0;
+  border-radius: var(--cc-radius);
+  background: none;
+  color: var(--cc-muted);
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+.gf-level-btn + .gf-level-btn { border-left: 1px solid var(--cc-line-3); }
+.gf-level-btn[aria-pressed="true"] { background: var(--cc-surface-2); color: var(--cc-ink); font-weight: 600; }
+.gf-level-btn:disabled { cursor: default; }
+.gf-level-btn.is-locked { position: relative; display: inline-flex; gap: 0.35rem; align-items: center; color: var(--cc-faint); cursor: help; }
+.gf-level-btn.is-locked svg { fill: none; stroke: currentColor; stroke-width: 1.4; }
+.gf-level-btn.is-locked::after {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--fill);
+  height: 2px;
+  background: var(--cc-warn);
+  transition: width 0.4s ease-out;
+  content: "";
+}
+.gf-level-count { color: var(--cc-warn); font-family: var(--cc-font-mono); font-size: 0.7rem; }
+.gf-level-hint { color: var(--cc-faint); font-size: 0.7rem; }
+.gf-level-btn.is-challenge { color: var(--cc-warn); }
+.gf-level-btn.is-challenge:hover { box-shadow: inset 0 -2px 0 var(--cc-warn); }
+.gf-level-btn:focus-visible { outline: 2px solid var(--cc-lime); outline-offset: 2px; }
+
+/* The answer key (testing only): one part per row, every accepted answer listed. */
+.gf-answer-key { display: block; }
+.gf-answer-list { display: grid; gap: 0.35rem; margin: 0.45rem 0 0; padding: 0; list-style: none; }
+.gf-answer-list li { display: grid; grid-template-columns: 1.6rem 6.5rem minmax(0, 1fr); align-items: baseline; gap: 0.5rem; padding: 0.2rem 0; border-top: 1px dashed color-mix(in srgb, var(--cc-warn, #ffd36b) 25%, transparent); }
+.gf-answer-list li:first-child { border-top: 0; }
+.gf-answer-list li:not(:has(.gf-answer-part)) { grid-template-columns: 1.6rem minmax(0, 1fr); }
+.gf-answer-num { font-family: var(--cc-font-mono); color: var(--cc-muted); }
+.gf-answer-part { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--cc-muted); }
+.gf-answer-options { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; }
+.gf-answer-note { font-size: 0.78rem; font-style: italic; color: var(--cc-muted); }
+.gf-answer-list li.is-now .gf-answer-options code, .gf-answer-list li.is-now .gf-answer-part { color: var(--cc-ink); font-weight: 700; }
+.gf-answer-list li.is-now .gf-answer-num { color: var(--cc-warn, #ffd36b); }
+.gf-answer-options { gap: 0.3rem 0.4rem; }
+.gf-answer-options code { padding: 0.05rem 0.4rem; border: 1px solid var(--cc-line-2); border-radius: 4px; background: var(--cc-surface); white-space: nowrap; }
+.gf-answer-note { align-self: center; }
+
+/* ---- Guided Formation: a checked row looks like the field it was typed in (as in Connecting Classes) ---- */
+.formation-guided:not(.rel-guided) button.gf-row.is-done {
+  justify-content: flex-start;
+  height: 2.4rem;
+  padding: 0 6rem 0 0.7rem;
+  border: 1px solid var(--cc-line-3);
+  border-radius: var(--cc-radius);
+  background: var(--cc-sunken);
+  box-shadow: none;
+  animation: none;
+  transition: border-color 0.15s;
+}
+.formation-guided:not(.rel-guided) .cdf-uml-class button.gf-row.is-done { justify-content: center; padding: 0 6rem; }
+.formation-guided:not(.rel-guided) .gf-row.is-done code { font-weight: 700; }
+.formation-guided:not(.rel-guided) button.gf-row.is-ok { border-color: var(--cc-ok-line); }
+.formation-guided:not(.rel-guided) button.gf-row.is-wrong { border-color: var(--cc-err-line); }
+.formation-guided:not(.rel-guided) button.gf-row.is-done:hover { transform: none; box-shadow: none; border-color: var(--cc-line-2); }
+.formation-guided:not(.rel-guided) button.gf-row.is-viewing { box-shadow: none; border-color: var(--cc-lime); }
+.formation-guided:not(.rel-guided) .gf-row.is-done .gf-row-mark {
+  position: absolute;
+  right: 0.75rem;
+  font-family: var(--cc-font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  animation: none;
+}
+.formation-guided:not(.rel-guided) .cdf-uml-class .gf-row.is-done code { flex: 1; justify-content: center; text-align: center; }
+
+/* ---- Checked rows, more visible: a 2px border in the result colour, a solid badge, and a
+   short flash when the row is first checked ---- */
+.gf-row.is-ok, .og-step.is-ok { --gf-result: var(--cc-ok); }
+.gf-row.is-wrong, .og-step.is-wrong { --gf-result: var(--cc-err); }
+@keyframes gf-checked {
+  0% { background: color-mix(in srgb, var(--gf-result) 30%, var(--cc-sunken)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--gf-result) 40%, transparent); }
+  100% { background: color-mix(in srgb, var(--gf-result) 7%, var(--cc-sunken)); box-shadow: 0 0 0 0 transparent; }
+}
+.formation-guided:not(.rel-guided) button.gf-row.is-done {
+  border: 2px solid var(--gf-result);
+  background: color-mix(in srgb, var(--gf-result) 7%, var(--cc-sunken));
+  animation: gf-checked 0.9s ease-out;
+}
+.formation-guided:not(.rel-guided) button.gf-row.is-done:hover { border-color: var(--gf-result); filter: brightness(1.15); }
+.formation-guided:not(.rel-guided) button.gf-row.is-viewing { border-color: var(--cc-lime); box-shadow: 0 0 0 3px rgb(198 241 58 / 25%); }
+.formation-guided:not(.rel-guided) .gf-row.is-done .gf-row-mark { padding: 2px 7px; }
+@media (prefers-reduced-motion: reduce) {
+  .formation-guided button.gf-row.is-done, .formation-guided .gf-row.is-done code, .gf-row-star { animation: none !important; }
+}
+
+/* The mark on a checked row: a star, the same shape as the stars at the end of a question.
+   Right: a gold star stamped on. Not right: an empty star. */
+.gf-row-star {
+  display: inline-block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  background: rgb(255 255 255 / 16%);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.gf-row-star.is-on,
+.formation-guided .gf-row.is-done .gf-row-mark.gf-row-star.is-on {
+  background: var(--pip-gold);
+  filter: drop-shadow(0 0 4px rgb(255 211 77 / 60%));
+  animation: gf-star-stamp 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) 0.2s backwards;
+}
+@keyframes gf-star-stamp {
+  0% { transform: scale(3) rotate(-30deg); opacity: 0; }
+  55% { transform: scale(0.8) rotate(4deg); opacity: 1; }
+  75% { transform: scale(1.12) rotate(0deg); }
+  100% { transform: scale(1); }
+}
+.og-step .gf-row-star { width: 13px; height: 13px; }

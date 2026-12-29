@@ -125,4 +125,12 @@ export const CLASS_ATTRS = {
   Ward: ["- name : String"],
   Wheel: ["- size : int"],
   Zookeeper: ["- name : String"],
+  // The Relationships & Multiplicity Challenge (relationshipsMultiplicityChallenge.js).
+  BankAccount: ["- balance : double"],
+  EBook: ["- fileSize : int"],
+  Garage: ["- address : String"],
+  MedicalRecord: ["- notes : String"],
+  OrderLine: ["- qty : int"],
+  Professor: ["- name : String"],
+  SavingsAccount: ["- rate : double"],
 };

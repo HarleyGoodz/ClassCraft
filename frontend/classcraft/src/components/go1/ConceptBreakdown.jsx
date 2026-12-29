@@ -13,12 +13,15 @@
  * Used by Classes and Objects (GO1) and Class Construction (GO2).
  */
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import LessonFeedback from "../LessonFeedback";
 import ConceptStory from "./ConceptStory";
 import ConceptCheck from "./ConceptCheck";
 import { allSeen, markSeen, readSeen } from "./scenarioSeen";
 import { getConceptProgress, getConceptSummary } from "../../questionBank/conceptProgress";
 import { withDefinition } from "../../questionBank/definitions";
+import PipAvatar from "../pip/PipAvatar";
+import "../../css/pip_tutor.css";
 import "../../css/concept_breakdown.css";
 
 const titleIn = (concepts, id) => concepts.find((c) => c.id === id)?.title ?? id;
@@ -33,6 +36,33 @@ function suggestedNext(concepts, progress) {
 }
 
 const pad = (n) => String(n).padStart(2, "0");
+
+// A concept practised in Skill Development: in place of "Check yourself", a link to that activity.
+function PracticeLink({ concept }) {
+  const navigate = useNavigate();
+  const { practice } = concept;
+  return (
+    <section className="go1-practice" aria-labelledby={`go1-practice-${concept.id}`}>
+      {/* The same animated 3D Pip as in Skill Development, without its music */}
+      <PipAvatar className="go1-practice-owl" music={false} onReady={(pip) => { pip?.setMood("happy"); pip?.hover(true); }} />
+      <div className="pip-dialog go1-practice-bubble">
+        <div className="pip-dialog-head">
+          <span className="pip-name">PIP</span>
+        </div>
+        <p className="go1-practice-line" id={`go1-practice-${concept.id}`}>
+          Ready to test your skill? Try it in <strong>{practice.activity}</strong>. You&apos;ll {practice.does}. I&apos;ll guide you first.
+        </p>
+        <div className="pip-actions">
+          <span className="pip-actions-spacer" />
+          {/* Same look as the "+ practiceWithPip()" button on the Skill Development page */}
+          <button type="button" className="go1-practice-go" onClick={() => navigate(practice.path)} aria-label={`Practice with Pip in ${practice.activity}`}>
+            + practiceWithPip()
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 // Scenarios watched to the end, across every concept of the lesson.
 function scenarioCount(lesson) {
@@ -166,17 +196,22 @@ function ConceptView({ lesson, concept, progress, onOpen, onBack, onChecked }) {
         stories={stories}
         onSeen={(which) => markSeen(lesson.activityKey, concept.id, which)}
         onDone={() => checkRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        doneLabel={concept.practice ? "Test your skill" : undefined}
       />
 
       <div ref={checkRef} className="go1-check-anchor" />
-      <ConceptCheck
-        key={`check-${concept.id}`}
-        concept={concept}
-        onChecked={onChecked}
-        streak={row.streak}
-        triedSets={row.triedSets}
-        hardUnlocked={row.hardUnlocked}
-      />
+      {concept.practice ? (
+        <PracticeLink concept={concept} />
+      ) : (
+        <ConceptCheck
+          key={`check-${concept.id}`}
+          concept={concept}
+          onChecked={onChecked}
+          streak={row.streak}
+          triedSets={row.triedSets}
+          hardUnlocked={row.hardUnlocked}
+        />
+      )}
 
       {/* Same look as the topic pager (TopicPager), which is hidden while a concept is open. */}
       <nav className="topic-pager go1-concept-pager" aria-label="Concept navigation">

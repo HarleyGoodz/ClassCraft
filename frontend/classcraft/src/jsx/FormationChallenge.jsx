@@ -1,8 +1,8 @@
 /*
  * FormationChallenge.jsx: Class Diagram Formation "Challenge mode"
  * (/skill-development/class-diagram-formation/challenge).
- * Opens after 5 normal Formation scenarios are at 80%+. Runs the normal Formation activity
- * with the harder FORMATION_CHALLENGE_SCENARIOS and challenge scoring.
+ * Opens after the guided set with Pip is finished. Runs the typed Formation board
+ * (ClassDiagramFormationActivity) with the harder FORMATION_CHALLENGE_SCENARIOS.
  */
 import { useLocation } from "react-router-dom";
 import { CHALLENGES } from "../utils/challenges";
