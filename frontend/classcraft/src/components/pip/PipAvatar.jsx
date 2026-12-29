@@ -4,12 +4,14 @@
  * What it does: loads Three.js only when Pip first appears (so it isn't in the main bundle),
  * builds the scene, and hands the controller to the parent through onReady.
  * It also plays Pip's background music (pipMusic.js) for as long as Pip is on screen,
- * including while Pip is talking.
+ * including while Pip is talking (music={false} for a Pip that stays on a page, like guided
+ * Class Diagram Formation).
  */
 import { useEffect, useRef } from "react";
 import { startPipMusic } from "./pipMusic.js";
 
-export default function PipAvatar({ onReady, className = "" }) {
+export default function PipAvatar({ onReady, className = "", music = true }) {
+  const musicRef = useRef(music);
   const canvasRef = useRef(null);
   const onReadyRef = useRef(onReady);
   useEffect(() => { onReadyRef.current = onReady; }, [onReady]);
@@ -20,7 +22,7 @@ export default function PipAvatar({ onReady, className = "" }) {
     const canvas = canvasRef.current;
 
     // Music starts as soon as Pip appears, even if the 3D model can't be drawn.
-    const stopMusic = startPipMusic();
+    const stopMusic = musicRef.current ? startPipMusic() : () => {};
 
     import("./pipModel.js").then(({ createPipScene }) => {
       if (cancelled || !canvas) return;

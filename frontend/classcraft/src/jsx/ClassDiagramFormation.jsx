@@ -1,28 +1,39 @@
 /*
- * ClassDiagramFormation.jsx: a Skill Development activity
- * (/skill-development/class-diagram-formation).
- * Purpose: practice building a class from a written scenario.
- * What it does: learners drag each piece into the right compartment and check their answers.
- * Each drop plays a "ting" that rises as the diagram fills up. Mistakes are only shown after
- * "Check Answers" is pressed, and a correct answer gets a party-pop celebration.
- * Shows their previous attempts.
+ * ClassDiagramFormation.jsx: the typed Class Diagram Formation board, used by Challenge mode
+ * (FormationChallenge.jsx). The normal activity is guided by Pip, one typed part at a time
+ * (FormationGuided.jsx).
+ * Purpose: build a class from a written scenario with no pieces to pick from.
+ * What it does: learners type the class name, add a row for every attribute and method with the
+ * "+ Attribute" / "+ Method" buttons (no rows or hints are given, so the count isn't given away
+ * either), type each line in UML form, then press "Check Answers". Lines that belong to no part
+ * of the class cost a point. One check per scenario: after it the board locks and the only way
+ * on is Next (there is no Previous, so a scenario can't be redone). No guide here: Pip explains
+ * Challenge mode once, in its tour the first time (pipTours.js), and is not on the page. After
+ * the check a results box says what is wrong in a line (the sign, the type, the parameters,
+ * the name), never the answer. An ID typed as a whole number counts, with a note that text
+ * works too. A correct class lights up, gets a "Class built" stamp and a party-pop.
  */
-import { SCENARIOS as SCENARIO_BANK } from "../questionBank/classDiagramFormation.jsx";
-import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
 import { storedUsername } from "../utils/storedSession";
 import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking";
-import { usePointerDragDrop } from "../hooks/usePointerDragDrop.jsx";
-import { useSkillQuestionSet } from "../hooks/useSkillQuestionSet";
-import PreviousAttemptNotice from "../components/PreviousAttemptNotice";
-import ActivityLoadingSkeleton from "../components/ActivityLoadingSkeleton";
-import { GuidedExperiencePrompt, NoSkillQuestions } from "../components/SkillPracticeStatus";
-import AuthFieldHint from "../components/AuthFieldHint";
+// Hidden for now: the "Previously attempted N times" line (PreviousAttemptNotice).
+import { GuidedExperiencePrompt } from "../components/SkillPracticeStatus";
+import "../css/pip_tutor.css";
 import PartyPop from "../components/PartyPop";
-import { playDropTing } from "../utils/practiceSounds";
+import TestAnswerKey from "../components/TestAnswerKey";
+import { challengeAnswer, gradeChallengeLines } from "../utils/formationGrade";
 import ActivityTopBar from "../components/ActivityTopBar";
+import { SkipPrompt } from "../components/guided/GuidedParts";
 import "../css/class_diagram_formation.css";
+import "../css/formation_guided.css";
+
+// The headline when the whole class is right (picked per scenario, so it varies).
+const WIN_LINES = ["Flawless build!", "Clean class!", "Spot on!", "Nailed it!", "Perfect blueprint!"];
+
+// Twinkling sparkles round the box being typed in (shown while it has focus).
+const Glints = () => <span className="gf-glints" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>;
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", end: true },
@@ -68,40 +79,15 @@ function TopNav({ username, onLogout }) {
   );
 }
 
-export default function ClassDiagramFormation() {
-  const location = useLocation();
-  const {
-    questions,
-    loading: questionsLoading,
-    error: questionsError,
-  } = useSkillQuestionSet(
-    "class-diagram-formation",
-    SCENARIO_BANK,
-    location.state?.skillQuestions
-  );
-
-  if (questionsLoading) return <ActivityLoadingSkeleton />;
-  if (questionsError) return <main className="dashboard" role="alert">{questionsError}</main>;
-  if (questions.length === 0) return <NoSkillQuestions />;
-
-  return (
-    <ClassDiagramFormationActivity
-      scenarios={questions}
-      initialAttempts={location.state?.learningAttempts}
-    />
-  );
-}
-
 /**
- * The activity itself. Also used by Challenge mode (FormationChallenge.jsx): with `challenge`
- * it saves under the challenge key, uses the orange accent, gives vaguer hints for near-miss
- * pieces, and every wrong extra piece costs a point.
+ * The activity itself, used by Challenge mode (FormationChallenge.jsx): saves under the
+ * challenge key and uses the orange accent. The learner adds the rows; lines can go in any
+ * order.
  */
 export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAttempts, challenge = null }) {
   const activityKey = challenge?.key ?? "class-diagram-formation";
   const navigate = useNavigate();
-  const { startDrag, previewElement } = usePointerDragDrop();
-  const { attempts, priorAttempts, recordAttempt, trackingError } =
+  const { attempts, recordAttempt, trackingError } =
     useLearningAttemptTracking(initialAttempts);
 
   const [username, setUsername] = useState(storedUsername);
@@ -125,349 +111,301 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
 
   const [currentScenarioIndex, setCurrentScenarioIndex] = useState(0);
   const currentScenario = SCENARIOS[currentScenarioIndex];
+  // Rows are { id, text }; the learner adds them, so a new board has none.
+  const blank = () => ({ className: "", attributes: [], methods: [] });
+  const nextRowId = useRef(1);
+  const [focusRow, setFocusRow] = useState(null);
 
-  const [className, setClassName] = useState(null);
-  const [attributes, setAttributes] = useState([]);
-  const [methods, setMethods] = useState([]);
-  const [selectedPiece, setSelectedPiece] = useState(null);
-  const [availablePieces, setAvailablePieces] = useState(() =>
-    [...currentScenario.pieces].sort(() => Math.random() - 0.5)
-  );
-
+  const [typed, setTyped] = useState(blank);
+  const [graded, setGraded] = useState(null);
   const [feedback, setFeedback] = useState({ message: "", type: "" });
   const [mentorHints, setMentorHints] = useState({});
-  const dismissMentorHint = (key) => setMentorHints((hints) => ({ ...hints, [key]: null }));
   const [celebrate, setCelebrate] = useState(false);
+  // Next before the one check asks first ("Skip this scenario?").
+  const [confirmSkip, setConfirmSkip] = useState(false);
 
-  const placePiece = (piece, targetSection) => {
-    if (!["class", "attribute", "method"].includes(targetSection)) return;
-
-    // Ting! Higher for every piece in the diagram (replacing the class name keeps the count).
-    const piecesBefore = (className ? 1 : 0) + attributes.length + methods.length;
-    const replacingClassName = targetSection === "class" && className;
-    playDropTing(replacingClassName ? piecesBefore : piecesBefore + 1);
-
-    if (targetSection === "class") {
-      if (className) {
-        setAvailablePieces((prev) => [...prev, className]);
-      }
-      setClassName(piece);
-      setAvailablePieces((prev) => prev.filter((p) => p.id !== piece.id));
-    } else if (targetSection === "attribute") {
-      setAttributes((previous) => [...previous, piece]);
-      setAvailablePieces((previous) => previous.filter((p) => p.id !== piece.id));
-    } else if (targetSection === "method") {
-      setMethods((previous) => [...previous, piece]);
-      setAvailablePieces((previous) => previous.filter((p) => p.id !== piece.id));
-    }
-
-    setSelectedPiece(null);
-    // No hints while building: mistakes are only revealed after "Check Answers".
-    // Changing the diagram also clears the results of the last check.
+  // Changing the diagram clears the results of the last check.
+  const clearCheck = () => {
+    setGraded(null);
     setFeedback({ message: "", type: "" });
     setMentorHints({});
   };
-
-  const handleRemovePiece = (e, piece, section) => {
-    e.stopPropagation();
-    if (section === "class") setClassName(null);
-    if (section === "attribute") setAttributes(attributes.filter((a) => a.id !== piece.id));
-    if (section === "method") setMethods(methods.filter((m) => m.id !== piece.id));
-
-    setAvailablePieces([...availablePieces, piece]);
-    setFeedback({ message: "", type: "" });
-    setMentorHints({});
+  const type = (section, rowId, value) => {
+    setTyped((prev) => (section === "className"
+      ? { ...prev, className: value }
+      : { ...prev, [section]: prev[section].map((row) => (row.id === rowId ? { ...row, text: value } : row)) }));
+    clearCheck();
   };
+  const addRow = (section) => {
+    const id = nextRowId.current++;
+    setTyped((prev) => ({ ...prev, [section]: [...prev[section], { id, text: "" }] }));
+    setFocusRow(id);
+    clearCheck();
+  };
+  const removeRow = (section, rowId) => {
+    setTyped((prev) => ({ ...prev, [section]: prev[section].filter((row) => row.id !== rowId) }));
+    clearCheck();
+  };
+  const texts = (section) => typed[section].map((row) => row.text);
+  // Checked once: the board is locked until Next.
+  const locked = feedback.type !== "";
 
-  // Helper function to evaluate the board and save the score
+  const isEmpty = !typed.className.trim() && [...texts("attributes"), ...texts("methods")].every((v) => !v.trim());
+
   const evaluateBoard = () => {
-    let errors = [];
+    const name = typed.className.trim();
+    const classOk = name === currentScenario.targetClass;
+    const attr = gradeChallengeLines(texts("attributes"), currentScenario.validAttributes, "attribute");
+    const meth = gradeChallengeLines(texts("methods"), currentScenario.validMethods, "method");
 
-    if (!className) {
-      errors.push("Class Name is missing.");
-    } else if (className.text !== currentScenario.targetClass) {
-      errors.push("The Class Name is incorrect.");
-    }
+    const mistakes = (result, noun) => [
+      ...result.results.filter((r) => r && !r.ok).map((r) => r.mistake),
+      result.missing > 0 && (result.missing === 1 ? `${noun} is missing.` : `${result.missing} ${noun.toLowerCase().replace(/^an? /, "")}s are missing.`),
+    ].filter(Boolean).join(" ");
+    const hints = {
+      class: !name ? "The class name is missing." : classOk ? "" : `"${name}" is not the right class name.`,
+      attribute: mistakes(attr, "An attribute"),
+      method: mistakes(meth, "A method"),
+    };
 
-    const userAttrTexts = attributes.map(a => a.text);
-    const requiredAttrs = currentScenario.validAttributes;
-    const hasMissingAttrs = requiredAttrs.some(req => !userAttrTexts.includes(req));
-    const extraAttributes = attributes.filter((attribute) => !requiredAttrs.includes(attribute.text));
-    const hasExtraAttrs = extraAttributes.length > 0;
+    const errors = [];
+    if (hints.class) errors.push(hints.class);
+    if (hints.attribute) errors.push("Some attribute lines are wrong or missing.");
+    if (hints.method) errors.push("Some method lines are wrong or missing.");
 
-    if (hasMissingAttrs) errors.push("You are missing required attributes in the Attributes section.");
-    if (hasExtraAttrs) errors.push("You have incorrect or irrelevant attributes in the Attributes section.");
+    // Each line that belongs to no part of the class costs a point.
+    const correctElements = Math.max(0, Number(classOk) + attr.found + meth.found - attr.extra - meth.extra);
+    const requiredElements = 1 + currentScenario.validAttributes.length + currentScenario.validMethods.length;
+    const isCorrect = !hints.class && !hints.attribute && !hints.method;
 
-    const userMethodTexts = methods.map(m => m.text);
-    const requiredMethods = currentScenario.validMethods;
-    const hasMissingMethods = requiredMethods.some(req => !userMethodTexts.includes(req));
-    const extraMethods = methods.filter((method) => !requiredMethods.includes(method.text));
-    const hasExtraMethods = extraMethods.length > 0;
-
-    if (hasMissingMethods) errors.push("You are missing required methods in the Methods section.");
-    if (hasExtraMethods) errors.push("You have incorrect or irrelevant methods in the Methods section.");
-
-    const foundElements =
-      Number(className?.text === currentScenario.targetClass) +
-      requiredAttrs.filter((required) => userAttrTexts.includes(required)).length +
-      requiredMethods.filter((required) => userMethodTexts.includes(required)).length;
-    // Challenge mode: each wrong extra piece costs a point.
-    const correctElements = challenge
-      ? Math.max(0, foundElements - extraAttributes.length - extraMethods.length)
-      : foundElements;
-    const requiredElements = 1 + requiredAttrs.length + requiredMethods.length;
-    const isCorrect = errors.length === 0;
-    
-    if (!isCorrect) {
-      const wrongClassHint = className && className.text !== currentScenario.targetClass
-        ? className.type === "attribute"
-          ? `"${className.text}" describes data, not a class. A class name should be a noun for the main thing in the scenario.`
-          : className.type === "method"
-            ? `"${className.text}" describes an action, not a class. Choose a noun for the thing the class represents.`
-            : `"${className.text}" is a noun, but it is not the specific class requested by this scenario.`
-        : "";
-      const wrongAttribute = extraAttributes[0];
-      const wrongAttributeHint = wrongAttribute
-        ? wrongAttribute.type === "class"
-          ? `"${wrongAttribute.text}" names a class, not data. Attributes are nouns for information the class has.`
-          : wrongAttribute.type === "method"
-            ? `"${wrongAttribute.text}" describes an action. Put actions under Methods; Attributes are nouns for data.`
-            : challenge
-              ? `"${wrongAttribute.text}" does not match the scenario. Compare its name, type and visibility sign with what the scenario says.`
-              : `"${wrongAttribute.text}" is not a property described for this class. Choose relevant data from the scenario.`
-        : hasMissingAttrs
-          ? "Add the missing properties. Attributes are nouns for data the class has."
-          : "";
-      const wrongMethod = extraMethods[0];
-      const wrongMethodHint = wrongMethod
-        ? wrongMethod.type === "class"
-          ? `"${wrongMethod.text}" names a thing, not an action. Methods should be verbs for what the class can do.`
-          : wrongMethod.type === "attribute"
-            ? `"${wrongMethod.text}" describes data, not an action. Put it under Attributes; Methods should be verbs.`
-            : challenge
-              ? `"${wrongMethod.text}" does not match the scenario. Compare its name, return type and visibility sign with what the scenario says.`
-              : `"${wrongMethod.text}" is not an action described for this class. Choose a relevant action from the scenario.`
-        : hasMissingMethods
-          ? "Add the missing action. Methods are verbs for what the class can do."
-          : "";
-
-      setMentorHints({
-        class: !className
-          ? "Choose a noun or noun phrase for the thing this class represents."
-          : wrongClassHint,
-        attribute: wrongAttributeHint,
-        method: wrongMethodHint,
-      });
-      setFeedback({ 
-        message: "Incorrect. Review your diagram:\n• " + errors.join("\n• "), 
-        type: "error" 
-      });
-    } else {
-      setMentorHints({});
-      setFeedback({ 
-        message: "Correct! You have successfully formed the class diagram.", 
-        type: "success" 
-      });
-    }
-    
+    setGraded({
+      classOk,
+      attributes: attr.results,
+      methods: meth.results,
+      notes: attr.results.map((r) => r?.ok && r.note).filter(Boolean),
+    });
+    setMentorHints(isCorrect ? {} : hints);
+    setFeedback(isCorrect
+      ? { message: "Correct! You have successfully formed the class diagram.", type: "success" }
+      : { message: "Incorrect. Review your diagram:\n• " + errors.join("\n• "), type: "error" });
     return { isCorrect, correctElements, requiredElements };
   };
 
+  const save = (result) => recordAttempt({
+    activityKey,
+    scenarioKey: currentScenario.id,
+    correctElements: result.correctElements,
+    requiredElements: result.requiredElements,
+    completed: result.isCorrect,
+    submittedResponse: {
+      className: typed.className.trim() || null,
+      attributes: texts("attributes").map((v) => v.trim()).filter(Boolean),
+      methods: texts("methods").map((v) => v.trim()).filter(Boolean),
+    },
+  });
+
   const handleCheckAnswers = async () => {
-    if (!className && attributes.length === 0 && methods.length === 0) return;
+    if (isEmpty || locked) return;
     const result = evaluateBoard();
     if (result.isCorrect) setCelebrate(true);
-    await recordAttempt({
-      activityKey,
-      scenarioKey: currentScenario.id,
-      correctElements: result.correctElements,
-      requiredElements: result.requiredElements,
-      completed: result.isCorrect,
-      submittedResponse: {
-        className: className?.text ?? null,
-        attributes: attributes.map((attribute) => attribute.text),
-        methods: methods.map((method) => method.text),
-      },
-    });
+    await save(result);
   };
 
-  const resetBoard = (scenario) => {
-    setClassName(null);
-    setAttributes([]);
-    setMethods([]);
-    setSelectedPiece(null);
-    const shuffled = [...scenario.pieces].sort(() => Math.random() - 0.5);
-    setAvailablePieces(shuffled);
+  const resetBoard = () => {
+    setTyped(blank());
+    setGraded(null);
     setFeedback({ message: "", type: "" });
     setMentorHints({});
   };
 
-  const handleReset = () => resetBoard(currentScenario);
+  const handleReset = () => resetBoard();
+  // Testing only (shown by TestAnswerKey while SHOW_ANSWER_KEY is on): unlock a checked board, keeping what was typed.
+  const handleRetry = () => clearCheck();
 
-  const handleDropZoneClick = (targetSection) => {
-    if (selectedPiece) placePiece(selectedPiece, targetSection);
+  const isLast = currentScenarioIndex === SCENARIOS.length - 1;
+  // Next without checking asks first; skipping saves the class as it is, unchecked.
+  const handleNext = () => {
+    if (feedback.type === "") { setConfirmSkip(true); return; }
+    goNext();
   };
-
-  const handlePrevious = () => {
-    if (currentScenarioIndex > 0) {
-      const previousIndex = currentScenarioIndex - 1;
-      resetBoard(SCENARIOS[previousIndex]);
-      setCurrentScenarioIndex(previousIndex);
-    }
+  const skipScenario = async () => {
+    setConfirmSkip(false);
+    if (!isEmpty) await save(evaluateBoard());
+    goNext();
   };
-
-  const handleNext = async () => {
-    // Auto-evaluate if they haven't checked yet
-    if (feedback.type === "" && (className || attributes.length > 0 || methods.length > 0)) {
-      const result = evaluateBoard();
-      await recordAttempt({
-        activityKey,
-        scenarioKey: currentScenario.id,
-        correctElements: result.correctElements,
-        requiredElements: result.requiredElements,
-        completed: result.isCorrect,
-        submittedResponse: {
-          className: className?.text ?? null,
-          attributes: attributes.map((attribute) => attribute.text),
-          methods: methods.map((method) => method.text),
-        },
-      });
-    }
-
+  const goNext = () => {
     if (currentScenarioIndex < SCENARIOS.length - 1) {
       const nextIndex = currentScenarioIndex + 1;
-      resetBoard(SCENARIOS[nextIndex]);
+      resetBoard();
       setCurrentScenarioIndex(nextIndex);
     } else {
       navigate("/skill-development");
     }
   };
 
+  const tone = (result) => (!result ? "" : result.ok ? " is-ok" : " is-wrong");
+  const lines = (section, label) => (
+    <div className="cdf-type-lines">
+      {typed[section].map((row, index) => (
+        <div key={row.id} className="cdf-type-row" style={{ "--i": index + (section === "methods" ? typed.attributes.length + 1 : 1) }}>
+          <span className="gf-input-wrap">
+          <input
+            className={`cdf-type-input${tone(graded?.[section]?.[index])}`}
+            value={row.text}
+            onChange={(e) => type(section, row.id, e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") handleCheckAnswers(); }}
+            readOnly={locked}
+            aria-label={`${label} ${index + 1}`}
+            autoFocus={row.id === focusRow}
+            spellCheck={false}
+            autoComplete="off"
+          />
+          {!locked && <Glints />}
+          </span>
+          {!locked && (
+            <button type="button" className="cdf-type-x" onClick={() => removeRow(section, row.id)} aria-label={`Remove ${label.toLowerCase()} ${index + 1}`} title="Remove this line">×</button>
+          )}
+        </div>
+      ))}
+      <button type="button" className="cdf-type-add" onClick={() => addRow(section)} disabled={locked}>+ {label}</button>
+    </div>
+  );
+
+  // The results box (after the one check): what is wrong in each part, never the answer.
+  const checked = feedback.type !== "";
+  const won = feedback.type === "success";
+  const wrongParts = [
+    ["Class name", mentorHints.class],
+    ["Attributes", mentorHints.attribute],
+    ["Methods", mentorHints.method],
+  ].filter(([, text]) => text);
+  const notes = graded?.notes ?? [];
+
   return (
     <div className="app-shell">
       {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
 
-      <main className={`class-diagram-formation${challenge ? " is-challenge" : ""}`}>
-        <ActivityTopBar current={currentScenarioIndex + 1} total={SCENARIOS.length} challenge={challenge} />
+      <main className={`class-diagram-formation formation-guided is-typing${challenge ? " is-challenge" : ""}`}>
+        <ActivityTopBar current={currentScenarioIndex + 1} total={SCENARIOS.length} challenge={challenge} showProgress={false} />
 
-        {challenge && <span className="rc-tag">Challenge mode</span>}
-        <h1 className="cdf-title">{currentScenario.title}</h1>
+        <div className="gf-head">
+          <h1 className="cdf-title">{currentScenario.title}</h1>
+          {challenge && <span className="gf-tag is-challenge">Challenge mode</span>}
+        </div>
         {trackingError && <p role="alert" style={{ color: "var(--cc-err)" }}>{trackingError}</p>}
-        <p className="cdf-description">
-          <strong>Scenario:</strong> {currentScenario.text} <br/>
-          Drag each piece into the compartment where it belongs. When you are ready, press <strong>Check answers</strong>.
-          {challenge && " Look closely at every sign and type: some pieces are near misses, and each wrong extra piece costs a point."}
+        <p className="cdf-description gf-scenario ch-brief">
+          <span className="ch-brief-chip" aria-hidden="true">The scenario</span>
+          {currentScenario.text}
         </p>
-        <PreviousAttemptNotice
-          attempts={priorAttempts}
-          activityKey={activityKey}
-          scenarioKey={currentScenario.id}
-        />
         <GuidedExperiencePrompt
           attempts={attempts}
           activityKey={activityKey}
           scenarioKey={currentScenario.id}
         />
 
-        <div className="cdf-workspace-layout">
-          <div className="cdf-uml-container">
-            <div className="cdf-uml-box">
-              
-              <div data-drop-target="class" onClick={() => handleDropZoneClick("class")} className={`cdf-uml-section cdf-uml-class${selectedPiece ? " cdf-drop-ready" : ""}`}>
-                <span className="cdf-section-label">Class Name</span>
-                {className ? (
-                  <div onClick={(e) => handleRemovePiece(e, className, "class")} className="cdf-placed-item">{className.text}</div>
-                ) : (
-                  <span className="cdf-drop-placeholder">Drop here</span>
-                )}
-                {mentorHints.class && (
-                  <AuthFieldHint className="cdf-field-hint" title="Class name" onDismiss={() => dismissMentorHint("class")}>
-                    {mentorHints.class}
-                  </AuthFieldHint>
-                )}
-              </div>
-
-              <div data-drop-target="attribute" onClick={() => handleDropZoneClick("attribute")} className={`cdf-uml-section cdf-uml-attributes${selectedPiece ? " cdf-drop-ready" : ""}`}>
-                <span className="cdf-section-label">Attributes</span>
-                <div>
-                  {attributes.length === 0 && <span className="cdf-drop-placeholder">Drop here</span>}
-                  {attributes.map(attr => (
-                    <div key={attr.id} onClick={(e) => handleRemovePiece(e, attr, "attribute")} className="cdf-placed-item">{attr.text}</div>
-                  ))}
+        {/* The class box in the centre; the results box on the right after the one check. */}
+        <div className="gf-stage is-plain">
+          <div className="gf-stage-spacer" aria-hidden="true" />
+          <div className="gf-centre">
+            <div className="gf-box-wrap">
+              {won && <span key={`stamp-${currentScenario.id}`} className="gf-stamp" aria-hidden="true">★ Class built ★</span>}
+              <div className={`cdf-uml-box gf-box${won ? " is-complete" : ""}`} key={currentScenario.id}>
+                <div className="cdf-uml-section cdf-uml-class gf-section">
+                  <span className="cdf-section-label">Class Name</span>
+                  <span className="gf-input-wrap cdf-type-row" style={{ "--i": 0 }}>
+                    <input
+                      key={`${currentScenario.id}-class`}
+                      className={`cdf-type-input is-class${graded ? (graded.classOk ? " is-ok" : " is-wrong") : ""}`}
+                      value={typed.className}
+                      onChange={(e) => type("className", 0, e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Enter") handleCheckAnswers(); }}
+                      readOnly={locked}
+                      aria-label="Class name"
+                      spellCheck={false}
+                      autoComplete="off"
+                    />
+                    {!locked && <Glints />}
+                  </span>
                 </div>
-                {mentorHints.attribute && (
-                  <AuthFieldHint className="cdf-field-hint" title="Attributes" onDismiss={() => dismissMentorHint("attribute")}>
-                    {mentorHints.attribute}
-                  </AuthFieldHint>
-                )}
-              </div>
-
-              <div data-drop-target="method" onClick={() => handleDropZoneClick("method")} className={`cdf-uml-section cdf-uml-methods${selectedPiece ? " cdf-drop-ready" : ""}`}>
-                <span className="cdf-section-label">Methods</span>
-                <div>
-                  {methods.length === 0 && <span className="cdf-drop-placeholder">Drop here</span>}
-                  {methods.map(method => (
-                    <div key={method.id} onClick={(e) => handleRemovePiece(e, method, "method")} className="cdf-placed-item">{method.text}</div>
-                  ))}
+                <div className="cdf-uml-section cdf-uml-attributes gf-section">
+                  <span className="cdf-section-label">Attributes</span>
+                  {lines("attributes", "Attribute")}
                 </div>
-                {mentorHints.method && (
-                  <AuthFieldHint className="cdf-field-hint" title="Methods" onDismiss={() => dismissMentorHint("method")}>
-                    {mentorHints.method}
-                  </AuthFieldHint>
-                )}
+                <div className="cdf-uml-section cdf-uml-methods gf-section">
+                  <span className="cdf-section-label">Methods</span>
+                  {lines("methods", "Method")}
+                </div>
               </div>
-
             </div>
           </div>
 
-          <div className="cdf-bank-container">
-            <h3 className="cdf-bank-title">Pieces</h3>
-            <div className="cdf-bank-box">
-              {availablePieces.map(piece => (
-                <div
-                  key={piece.id}
-                  onPointerDown={(e) => startDrag(
-                    e,
-                    piece,
-                    piece.text,
-                    (draggedPiece, target) => placePiece(draggedPiece, target)
+          <section className="gf-pip-panel" aria-live="polite">
+            {checked && (
+              <div className={`pip-dialog gf-dialog ${won ? "is-happy is-win" : "is-thinking"}`} key={`${currentScenario.id}-${feedback.message}`}>
+                <div className="pip-dialog-head">
+                  <span className="pip-name">RESULT</span>
+                </div>
+                <div className="gf-pip-bubble">
+                  {won ? (
+                    <span className="gf-win">
+                      <span className="gf-win-title">{WIN_LINES[(Number(currentScenario.id) || 0) % WIN_LINES.length]}</span>
+                      <span className="gf-win-line">The whole class, with no help. Press <strong>Next</strong> for the next scenario.</span>
+                    </span>
+                  ) : (
+                    <div className="gf-pip-line is-wrong">
+                      <p>Not quite.</p>
+                      <ul className="gf-problems">
+                        {wrongParts.map(([part, text]) => (
+                          <li key={part}><strong>{part}:</strong> {text}</li>
+                        ))}
+                      </ul>
+                      <p className="gf-locked-note">One check per scenario: press <strong>Next</strong> to go on.</p>
+                    </div>
                   )}
-                  onClick={() => setSelectedPiece(piece)}
-                  className={`cdf-piece${selectedPiece?.id === piece.id ? " cdf-piece-selected" : ""}`}
-                >
-                  {piece.text}
+                  {notes.length > 0 && (
+                    <div className="gf-notes">
+                      <p className="gf-rules-head">Good to know:</p>
+                      <ul className="gf-rules">{notes.map((note) => <li key={note}>{note}</li>)}</ul>
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
-            <p className="cdf-tip">Drag a piece into a section, or click a piece and then click a section. Click placed pieces to remove them.</p>
-          </div>
+              </div>
+            )}
+          </section>
         </div>
-        {previewElement}
+
+        <TestAnswerKey
+          answers={[
+            { head: "Class name", options: [currentScenario.targetClass] },
+            ...currentScenario.validAttributes.map((line, i) => ({ head: `Attribute ${i + 1}`, options: challengeAnswer(line), note: i === 0 ? "for every line, a name with the same words also counts (e.g. copies_left)" : null })),
+            ...currentScenario.validMethods.map((line, i) => ({ head: `Method ${i + 1}`, options: challengeAnswer(line) })),
+          ]}
+          tools={locked && <button type="button" onClick={handleRetry} className="gf-answer-toggle">Retry (testing)</button>}
+        />
 
         {/* BOTTOM ACTIONS */}
-        <div className="cdf-action-bar">
+        <div className="cdf-action-bar gf-actions">
           <div className="cdf-action-left">
-            <button onClick={handlePrevious} disabled={currentScenarioIndex === 0} className="cdf-btn cdf-btn-prev">
-              ← Previous
-            </button>
             <button onClick={handleNext} className="cdf-btn cdf-btn-next">
-              {currentScenarioIndex === SCENARIOS.length - 1 ? "Finish" : "Next →"}
+              {isLast ? "Finish" : "Next →"}
             </button>
           </div>
 
           <div className="cdf-action-right">
-            <button onClick={handleReset} className="cdf-btn cdf-btn-reset">Reset</button>
-            <button onClick={handleCheckAnswers} className="cdf-btn cdf-btn-check">Check Answers</button>
+            <button onClick={handleReset} className="cdf-btn cdf-btn-reset" disabled={locked}>Reset</button>
+            <button onClick={handleCheckAnswers} className="cdf-btn cdf-btn-check" disabled={isEmpty || locked}>Check Answers</button>
           </div>
         </div>
-
-        {feedback.message && (
-          <div className={`cdf-feedback ${feedback.type === "error" ? "cdf-feedback-error" : "cdf-feedback-success"}`}>
-            {feedback.message}
-          </div>
+        <PartyPop active={celebrate} message={null} onDone={() => setCelebrate(false)} />
+        {confirmSkip && (
+          <SkipPrompt
+            empty={isEmpty}
+            last={isLast}
+            onStay={() => setConfirmSkip(false)}
+            onSkip={skipScenario}
+          />
         )}
-        <PartyPop active={celebrate} onDone={() => setCelebrate(false)} />
       </main>
     </div>
   );

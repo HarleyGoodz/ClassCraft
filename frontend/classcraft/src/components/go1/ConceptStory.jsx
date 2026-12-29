@@ -22,7 +22,7 @@ function readSimple() {
 }
 
 // onSeen(index): a scenario was watched to its last step (or shown whole in the simple view).
-export default function ConceptStory({ stories, onDone, onSeen }) {
+export default function ConceptStory({ stories, onDone, onSeen, doneLabel = "Check yourself" }) {
   const [which, setWhich] = useState(0);
   const [step, setStep] = useState(0);
   const [run, setRun] = useState(0);
@@ -68,7 +68,7 @@ export default function ConceptStory({ stories, onDone, onSeen }) {
 
   const checkButton = (
     <button type="button" className="go1-btn go1-btn--primary" onClick={onDone}>
-      Check yourself
+      {doneLabel}
     </button>
   );
 
@@ -163,15 +163,16 @@ export default function ConceptStory({ stories, onDone, onSeen }) {
           </div>
 
           <div className="go1-story-scene go1-story-stack">
-            {story.steps.map((s, i) => (i === step ? (
-              <div key={`${which}-${step}-${run}`} className="go1-story-layer">
-                <Scene scene={s.scene} prev={from !== null ? story.steps[from]?.scene : null} />
-              </div>
-            ) : (
+            {/* Every step keeps a hidden copy, the current one too: a scene that grows when used
+                (a note opening) is sized by its copy, so the box never changes height. */}
+            {story.steps.map((s, i) => (
               <div key={`ghost-${which}-${i}`} className="go1-story-layer is-ghost" aria-hidden="true" inert>
                 <Scene scene={s.scene} still />
               </div>
-            )))}
+            ))}
+            <div key={`${which}-${step}-${run}`} className="go1-story-layer">
+              <Scene scene={story.steps[step].scene} prev={from !== null ? story.steps[from]?.scene : null} />
+            </div>
           </div>
 
           <footer className="go1-story-foot">

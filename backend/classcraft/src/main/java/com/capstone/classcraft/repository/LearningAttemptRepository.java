@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
@@ -15,6 +16,9 @@ public interface LearningAttemptRepository extends JpaRepository<LearningAttempt
     List<LearningAttemptEntity> findAllByAuthUserIdOrderByCreatedAtAsc(UUID authUserId);
 
     List<LearningAttemptEntity> findAllByOrderByCreatedAtDesc();
+
+    // Testing only: one user's attempts in the given activities (see LearningAttemptService.resetAttempts).
+    long deleteByAuthUserIdAndActivityKeyIn(UUID authUserId, Collection<String> activityKeys);
 
     @Query("""
         select coalesce(max(attempt.attemptNumber), 0)

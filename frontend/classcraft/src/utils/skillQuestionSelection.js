@@ -1,7 +1,6 @@
 import { SCENARIOS as formationQuestions } from "../questionBank/classDiagramFormation.jsx";
-import { RELATIONSHIP_SCENARIOS } from "../questionBank/classRelationships.jsx";
-import { MULTIPLICITY_SCENARIOS } from "../questionBank/multiplicity.jsx";
-import { OOP_SCENARIOS } from "../questionBank/oopClassModeling.jsx";
+import { RM_KEY, RM_SCENARIOS } from "../questionBank/relationshipsMultiplicity.js";
+import { OOP_GUIDED_SCENARIOS, OOP_KEY } from "../questionBank/oopModelingGuided.js";
 import { CHALLENGE_LIST } from "./challenges";
 import {
   getSkillScenarioBreakdown,
@@ -10,9 +9,8 @@ import {
 
 export const SKILL_QUESTION_BANKS = {
   "class-diagram-formation": formationQuestions,
-  "class-relationships": RELATIONSHIP_SCENARIOS,
-  multiplicity: MULTIPLICITY_SCENARIOS,
-  "oop-class-modeling": OOP_SCENARIOS,
+  [RM_KEY]: RM_SCENARIOS,
+  [OOP_KEY]: OOP_GUIDED_SCENARIOS,
   // Challenge modes: "<activity>-challenge"
   ...Object.fromEntries(CHALLENGE_LIST.map((challenge) => [challenge.key, challenge.scenarios])),
 };

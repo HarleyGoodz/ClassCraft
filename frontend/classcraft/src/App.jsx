@@ -17,7 +17,7 @@ import ClassDiagramConstruction from "./jsx/ClassDiagramConstruction";
 import SkillDevelopment from "./jsx/SkillDevelopment";
 import RelationshipsMultiplicity from "./jsx/RelationshipsMultiplicity";
 import FourOopPillars from "./jsx/FourOopPillars";
-import ClassDiagramFormation from './jsx/ClassDiagramFormation';
+import FormationGuided from './jsx/FormationGuided';
 import ForgotPassword from './jsx/ForgotPassword';
 import ResetPassword from './jsx/ResetPassword';
 import CompleteSignup from './jsx/CompleteSignup';
@@ -27,14 +27,12 @@ import AuthLayout from './components/design/AuthLayout';
 import DiagramConnectors from './components/design/DiagramConnectors';
 import PipTutor from './components/pip/PipTutor';
 import BadgeWatcher from './components/badges/BadgeWatcher';
-import ClassRelationships from './jsx/ClassRelationships';
-import RelationshipChallenge from './jsx/RelationshipChallenge';
+import RelationshipsMultiplicityGuided from "./jsx/RelationshipsMultiplicityGuided";
+import RelationshipsMultiplicityChallenge from "./jsx/RelationshipsMultiplicityChallenge";
 import FormationChallenge from './jsx/FormationChallenge';
-import MultiplicityChallenge from './jsx/MultiplicityChallenge';
 import OOPChallenge from './jsx/OOPChallenge';
-import Multiplicity from './jsx/Multiplicity';
 import ClassDiagramScenarios from "./jsx/ClassDiagramScenarios";
-import OOPClassModeling from './jsx/OOPClassModeling';
+import OOPModelingGuided from './jsx/OOPModelingGuided';
 import AdminLayout from './jsx/admin/AdminLayout';
 import AdminHome from './jsx/admin/AdminHome';
 import AdminAccounts from './jsx/admin/AdminAccounts';
@@ -98,14 +96,12 @@ function App() {
           <Route path="/learn-basics/class-construction" element={<ClassConstruction />} />
           <Route path="/class-diagram-construction" element={<ClassDiagramConstruction />}/>
           <Route path="/class-diagram-construction/scenario" element={<ClassDiagramScenarios />} />
-          <Route path="/skill-development/class-diagram-formation" element={<ClassDiagramFormation />} />
-          <Route path="/skill-development/class-relationships" element={<ClassRelationships />} />
+          <Route path="/skill-development/class-diagram-formation" element={<FormationGuided />} />
+          <Route path="/skill-development/relationships-multiplicity" element={<RelationshipsMultiplicityGuided />} />
           <Route path="/skill-development/class-diagram-formation/challenge" element={<FormationChallenge />} />
-          <Route path="/skill-development/class-relationships/challenge" element={<RelationshipChallenge />} />
-          <Route path="/skill-development/multiplicity/challenge" element={<MultiplicityChallenge />} />
+          <Route path="/skill-development/relationships-multiplicity/challenge" element={<RelationshipsMultiplicityChallenge />} />
           <Route path="/skill-development/oop-class-modeling/challenge" element={<OOPChallenge />} />
-          <Route path="/skill-development/multiplicity" element={<Multiplicity />} />
-          <Route path="/skill-development/oop-class-modeling" element={<OOPClassModeling />} />
+          <Route path="/skill-development/oop-class-modeling" element={<OOPModelingGuided />} />
         </Route>
       </Routes>
     </BrowserRouter>

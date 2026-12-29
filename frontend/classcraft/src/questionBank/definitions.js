@@ -6,7 +6,8 @@
  * shows it.
  * What it does: DEFINITIONS[conceptId] = {
  *   text:     the definition, in a few plain sentences; **words** are shown in bold;
- *   points:   [[label, text], …] the key points (optional);
+ *   points:   [[label, text, example?], …] the key points (optional). example: { counts, more, of }
+ *             shows them as cards: the amounts allowed (counts, "…" when more) of a thing (of);
  *   badge:    a short label for the kind of relationship ("Weak HAS-A relationship");
  *   compare:  [[relationship, can it exist independently?]], with compareAt the row of this one;
  *   rule:     where the symbol goes (relationships) or what to look for (pillars), shown on its
@@ -122,12 +123,17 @@ export const DEFINITIONS = {
   },
   multiplicity: {
     text: "The numbers at each end of a line: how many objects take part.",
-    points: [["1","exactly one"],["0..1","zero or one"],["*","any number"],["1..*","at least one"]],
+    points: [
+      ["1", "exactly one", { counts: [1], of: "a customer per order" }],
+      ["0..1", "zero or one", { counts: [0, 1], of: "a passport per person" }],
+      ["0..*", "zero or more", { counts: [0, 1, 2, 3], more: true, of: "orders per customer" }],
+      ["1..*", "at least one", { counts: [1, 2, 3], more: true, of: "products per order" }],
+    ],
     rule: "The number next to a class counts that class.",
     tip: "Ask: \"one of these has how many of the other?\"",
     examples: [
       diagram(460, 110, [C("Person", 90, 60), C("Passport", 370, 60)], [L("Person", "Passport", "association", { ma: "1", mb: "0..1" })]),
-      diagram(460, 110, [C("Customer", 90, 60), C("Order", 370, 60)], [L("Customer", "Order", "association", { ma: "1", mb: "*" })]),
+      diagram(460, 110, [C("Customer", 90, 60), C("Order", 370, 60)], [L("Customer", "Order", "association", { ma: "1", mb: "0..*" })]),
     ],
   },
   inheritance: {
@@ -192,21 +198,7 @@ export const DEFINITIONS = {
       ["◇ Aggregation:", "the hollow diamond goes beside the whole."],
       ["— Association:", "no symbol, just the line."],
     ],
-    rule: "Every symbol sits at the parent or the whole. The plain end touches the child or the part.",
-    examples: [
-      diagram(560, 300, [C("Customer", 80, 45), C("Order", 270, 45), C("OrderItem", 270, 165), C("Product", 470, 165), C("DigitalProduct", 470, 265)],
-        [L("Customer", "Order", "association", { ma: "1", mb: "*" }), L("Order", "OrderItem", "composition", { end: "a", ma: "1", mb: "1..*" }), L("OrderItem", "Product", "association", { ma: "*", mb: "1" }), L("DigitalProduct", "Product", "inheritance", { end: "b" })]),
-      diagram(560, 200, [C("Library", 110, 45), C("Book", 110, 155), C("Member", 450, 155)],
-        [L("Library", "Book", "aggregation", { end: "a", ma: "1", mb: "*" }), L("Member", "Book", "association", { label: "borrows", ma: "1", mb: "*" })]),
-    ],
-    place: [
-      { a: "DigitalProduct", b: "Product", kind: "inheritance", answer: "b",
-        why: "A digital product is a kind of product, so Product is the parent. The triangle touches Product.",
-        miss: "Read it as \"a ___ is a ___.\" Is this class the more general one?" },
-      { a: "Library", b: "Book", kind: "aggregation", answer: "a",
-        why: "A library holds books, and the books still exist if the library closes. Library is the whole, so the hollow diamond sits beside it.",
-        miss: "Ask which one holds the other. Is this class the whole, or one of its parts?" },
-    ],
+    // No "how to draw it" or "your turn" pages: the earlier relationship lessons teach each symbol.
   },
 
   /* ---------------- GO4: the four pillars ---------------- */

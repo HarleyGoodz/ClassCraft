@@ -3,6 +3,7 @@ package com.capstone.classcraft.service;
 import com.capstone.classcraft.entity.LearningAttemptEntity;
 import com.capstone.classcraft.repository.LearningAttemptRepository;
 import jakarta.persistence.EntityManager;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,13 +20,14 @@ public class LearningAttemptService {
 
     private static final Set<String> ACTIVITY_KEYS = Set.of(
         "class-diagram-formation",
-        "class-relationships",
-        "multiplicity",
+        "relationships-multiplicity",
+        "relationships-multiplicity-guided",
+        "relationships-multiplicity-challenge",
         "oop-class-modeling",
+        "oop-class-modeling-guided",
         "class-diagram-construction",
         "class-diagram-formation-challenge",
-        "class-relationships-challenge",
-        "multiplicity-challenge",
+        "class-diagram-formation-guided",
         "oop-class-modeling-challenge",
         "learn-basics",
         "learn-construction",
@@ -35,13 +37,32 @@ public class LearningAttemptService {
 
     private final LearningAttemptRepository repository;
     private final EntityManager entityManager;
+    // Testing only: lets a user delete their own tries (classcraft.testing.attempt-reset-enabled).
+    private final boolean resetEnabled;
 
     public LearningAttemptService(
         LearningAttemptRepository repository,
-        EntityManager entityManager
+        EntityManager entityManager,
+        @Value("${classcraft.testing.attempt-reset-enabled:false}") boolean resetEnabled
     ) {
         this.repository = repository;
         this.entityManager = entityManager;
+        this.resetEnabled = resetEnabled;
+    }
+
+    /**
+     * Testing only: deletes this user's attempts in the given activities and returns how many.
+     * Refused unless classcraft.testing.attempt-reset-enabled is true. Only known activity keys.
+     */
+    @Transactional
+    public long resetAttempts(UUID authUserId, List<String> activityKeys) {
+        if (!resetEnabled) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Resetting tries is turned off.");
+        }
+        if (activityKeys == null || activityKeys.isEmpty() || !ACTIVITY_KEYS.containsAll(activityKeys)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unknown activity key.");
+        }
+        return repository.deleteByAuthUserIdAndActivityKeyIn(authUserId, activityKeys);
     }
 
     public List<LearningAttemptEntity> getAttempts(UUID authUserId) {

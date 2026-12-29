@@ -19,6 +19,13 @@ export const GO4_STORIES = {
       scenario: "The open balance",
       steps: [
         {
+          say: "Read each sentence and find the words that decide who may touch it.",
+          scene: { type: "clue", rows: [
+            { text: ["The balance. ", { clue: "Other classes must not change it directly." }], result: "- balance : double", tone: "private", verdict: "private", because: "other classes must not change it directly" },
+            { text: ["The ATM screen ", { clue: "withdraws" }, " money from the account."], result: "+ withdraw(amount : double) : void", tone: "public", verdict: "public", because: "another class, the ATM screen, calls it" },
+          ] },
+        },
+        {
           say: "Here the balance is + public. Any class can write anything into it. Try it.",
           try: true,
           scene: { type: "access", caller: "ATMScreen", callerLabel: "the ATM screen", object: "account", cls: "BankAccount", start: { balance: 3000 }, item: { kind: "atm", field: "balance", label: "Balance", unit: "peso" },
@@ -52,10 +59,11 @@ export const GO4_STORIES = {
       scenario: "The thermostat",
       steps: [
         {
-          say: "Decide, for each part, who may touch it.",
-          scene: { type: "tag", segments: [
-            "Keep the ", t("temperature", "hide: -", "private"), " and whether it's ", t("on", "hide: -", "private"), " inside. Let the wall panel ",
-            t("set", "offer: +", "public"), " and the phone app ", t("read", "offer: +", "public"), " it.",
+          say: "Read each sentence and find the words that decide who may touch it.",
+          scene: { type: "clue", rows: [
+            { text: ["The temperature must stay between 16 and 30, ", { clue: "so nobody sets it directly" }, "."], result: "- temperature : double", tone: "private", verdict: "private", because: "nobody may set it directly" },
+            { text: ["Whether it's on ", { clue: "changes only through turnOn() and turnOff()" }, "."], result: "- isOn : boolean", tone: "private", verdict: "private", because: "only its own methods change it" },
+            { text: ["The ", { clue: "wall panel sets" }, " the temperature."], result: "+ setTemperature(value : double) : void", tone: "public", verdict: "public", because: "another class, the wall panel, calls it" },
           ] },
         },
         {
@@ -73,6 +81,13 @@ export const GO4_STORIES = {
               { code: "thermo.getTemperature()", allowed: true, read: "temperature", why: "Reading goes through the method." },
             ] },
         },
+        {
+          say: "That's encapsulation for the thermostat.",
+          scene: { type: "pairs", plain: true, pairs: [
+            { from: "temperature, isOn", to: "- private", note: "nobody sets them directly" },
+            { from: "setTemperature(), getTemperature()", to: "+ public", note: "the panel and the app use them" },
+          ] },
+        },
       ],
     },
   ],
@@ -82,10 +97,11 @@ export const GO4_STORIES = {
       scenario: "One student, two apps",
       steps: [
         {
-          say: "A real student has endless details. Which does an enrollment system need?",
-          scene: { type: "tag", segments: [
-            "A student has an ", t("ID", "needed", "attribute"), ", a ", t("year level", "needed", "attribute"), ", a ",
-            t("shoe size", "left out", "not"), " and a ", t("favorite song", "left out", "not"), ".",
+          say: "A real student has endless details. Read what the enrollment system does with each.",
+          scene: { type: "clue", rows: [
+            { text: ["The enrollment system ", { clue: "enrolls each student by their ID" }, "."], result: "- studentId : String", tone: "attribute", verdict: "kept", because: "the system uses it to enroll" },
+            { text: ["It ", { clue: "checks the year level" }, " for each subject."], result: "- yearLevel : int", tone: "attribute", verdict: "kept", because: "the system checks it" },
+            { text: ["Every student also has a shoe size and a favorite song, but ", { clue: "the system never uses them" }, "."], result: "shoe size, favorite song", tone: "not", verdict: "left out", because: "the system never uses them" },
           ] },
         },
         {
@@ -110,15 +126,20 @@ export const GO4_STORIES = {
       scenario: "Mall parking",
       steps: [
         {
-          say: "What does a parking system need to know about a car?",
-          scene: { type: "tag", segments: [
-            "Record the ", t("plate number", "needed", "attribute"), " and the ", t("time in", "needed", "attribute"), ". ",
-            "Compute the ", t("fee", "needed", "method"), " when it leaves. Ignore its ", t("color", "left out", "not"), " and its ", t("engine", "left out", "not"), ".",
+          say: "What does a parking system need to know about a car? Read what it does with each detail.",
+          scene: { type: "clue", rows: [
+            { text: ["The parking system ", { clue: "records the plate number and the time in" }, "."], result: "- plateNumber : String, - timeIn : String", tone: "attribute", verdict: "kept", because: "the system records them" },
+            { text: ["It ", { clue: "computes the fee" }, " when the car leaves."], result: "+ computeFee() : double", tone: "method", verdict: "kept", because: "the system does it" },
+            { text: ["The car's color and engine ", { clue: "never matter for parking" }, "."], result: "color, engine", tone: "not", verdict: "left out", because: "they never matter for parking" },
           ] },
         },
         {
           say: "Three lines are enough for this system. Select one to read it.",
           scene: { type: "box", thing: { look: "paper", title: "Parking ticket", values: { plateNumber: "ABC 1234", timeIn: "8:00 AM" }, actions: { computeFee: { say: "Gives back ₱60" } } }, name: "Car", attrs: ["- plateNumber : String", "- timeIn : String"], methods: ["+ computeFee() : double"] },
+        },
+        {
+          say: "A repair shop models the same car differently: there, the engine matters.",
+          scene: { type: "box", thing: { look: "paper", title: "Repair order", values: { engineSize: "1.5 L", mileage: "42,000 km" }, labels: { engineSize: "Engine", mileage: "Mileage" }, actions: { scheduleService: { say: "Booked for Monday ✓" } } }, name: "Car", attrs: ["- engineSize : double", "- mileage : int"], methods: ["+ scheduleService() : void"], focus: "attrs" },
         },
         {
           say: "A repair shop would keep the engine instead. The system decides what the class holds.",
@@ -244,19 +265,19 @@ export const GO4_STORIES = {
       scenario: "One diagram, four pillars",
       steps: [
         {
-          say: "A small bank diagram. All four pillars are in it. Select a line to read it.",
+          say: "Read the bank's story: the words in each sentence tell you the pillar.",
+          scene: { type: "clue", rows: [
+            { text: ["The balance is hidden: ", { clue: "only deposit() may change it" }, "."], result: "- balance, + deposit()", tone: "private", verdict: "encapsulation", because: "the data is hidden behind a guarding method" },
+            { text: ["The bank ", { clue: "never records the teller's mood" }, "."], result: "no tellerMood", tone: "attribute", verdict: "abstraction", because: "it keeps only what the bank needs" },
+            { text: ["A savings account ", { clue: "is an" }, " account."], result: "Savings ——▷ Account", tone: "class", verdict: "inheritance", because: "Savings gets every Account line" },
+            { text: ["Each account ", { clue: "adds interest its own way" }, "."], result: "addInterest() in each", tone: "method", verdict: "polymorphism", because: "one call is answered its own way" },
+          ] },
+        },
+        {
+          say: "Now find all four in the diagram. Select a line to read it.",
           scene: { type: "diagram", w: 400, h: 230,
             classes: [C("Account", 192, 50, ["- balance : double", "+ deposit(amount : double) : void", "+ addInterest() : void"]), C("Savings", 85, 185, ["+ addInterest() : void"]), C("TimeDeposit", 300, 185, ["+ addInterest() : void"])],
             links: [up("Savings", "Account"), up("TimeDeposit", "Account")] },
-        },
-        {
-          say: "Where each one shows.",
-          scene: { type: "pairs", pairs: [
-            { from: "- balance + deposit()", to: "encapsulation", note: "hidden data, a guarding method" },
-            { from: "only balance, no tellerMood", to: "abstraction", note: "only what the bank needs" },
-            { from: "Savings ——▷ Account", to: "inheritance", note: "shared lines written once" },
-            { from: "addInterest() in each", to: "polymorphism", note: "one call, its own way" },
-          ] },
         },
       ],
     },
@@ -264,11 +285,12 @@ export const GO4_STORIES = {
       scenario: "Game characters",
       steps: [
         {
-          say: "Find the pillars in this story.",
-          scene: { type: "tag", segments: [
-            "Every character's ", t("health is hidden", "encapsulation", "private"), " and changes through takeDamage(). A Warrior ",
-            t("is a", "inheritance", "class"), " GameCharacter. Each one ", t("attacks its own way", "polymorphism", "method"), ", and the game ",
-            t("ignores the player's school", "abstraction", "attribute"), ".",
+          say: "Read the game's story: the words in each sentence tell you the pillar.",
+          scene: { type: "clue", rows: [
+            { text: ["Every character's health ", { clue: "is hidden and changes only through takeDamage()" }, "."], result: "- health, + takeDamage()", tone: "private", verdict: "encapsulation", because: "the data is hidden behind a method" },
+            { text: ["A Warrior ", { clue: "is a" }, " GameCharacter."], result: "Warrior ——▷ GameCharacter", tone: "class", verdict: "inheritance", because: "Warrior gets every GameCharacter line" },
+            { text: ["Each one ", { clue: "attacks its own way" }, "."], result: "attack() in each", tone: "method", verdict: "polymorphism", because: "one call is answered its own way" },
+            { text: ["The game ", { clue: "ignores the player's school" }, "."], result: "no school", tone: "attribute", verdict: "abstraction", because: "it keeps only what the game needs" },
           ] },
         },
         {

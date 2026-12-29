@@ -7,6 +7,10 @@
  */
 
 const t = (text, tag, tone) => ({ text, tag, tone });
+// For a "read" scene: r is a phrase of the sentence that gives one part of the line; p is that
+// part in the line (same key). fix: what was wrong with that part in the given line.
+const r = (text, key) => ({ text, key });
+const p = (text, key, fix) => ({ text, key, fix });
 
 export const GO2_STORIES = {
   "attribute-notation": [
@@ -20,10 +24,10 @@ export const GO2_STORIES = {
           ] },
         },
         {
-          say: "An attribute line has three parts.",
-          scene: { type: "tag", segments: [
-            t("-", "visibility", "not"), " ", t("fullName", "name", "attribute"), " : ", t("String", "type", "class"),
-          ] },
+          say: "An attribute line has three parts. Read the sentence: each part fills one blank.",
+          scene: { type: "read", kind: "attribute",
+            sentence: ["A ", r("private", "vis"), " attribute ", r("fullName", "name"), " that holds ", r("text", "type"), ", like \"Maria Santos\"."],
+            line: [p("-", "vis"), " ", p("fullName", "name"), " : ", p("String", "type")] },
         },
         {
           say: "The type says what kind of value fits.",
@@ -57,6 +61,12 @@ export const GO2_STORIES = {
           ] },
         },
         {
+          say: "Read it in the line's order: sign, then name, then type.",
+          scene: { type: "read", kind: "attribute",
+            sentence: ["A ", r("protected", "vis"), " attribute ", r("rating", "name"), " that holds ", r("a decimal", "type"), ", like 4.5."],
+            line: [p("#", "vis"), " ", p("rating", "name"), " : ", p("double", "type")] },
+        },
+        {
           say: "Ask: what would you do with the value?",
           scene: { type: "pairs", plain: true, pairs: [
             { from: "price: 125.50", to: "double", note: "money has centavos" },
@@ -85,10 +95,10 @@ export const GO2_STORIES = {
       scenario: "The bank app",
       steps: [
         {
-          say: "A method line: visibility, name, inputs, what it gives back.",
-          scene: { type: "tag", segments: [
-            t("+", "visibility", "not"), " ", t("deposit", "name", "method"), "(", t("amount : double", "inputs", "attribute"), ") : ", t("void", "gives back", "class"),
-          ] },
+          say: "Read the sentence part by part. The line puts the parts in its own order: the parameter's name comes before its type.",
+          scene: { type: "read", kind: "method",
+            sentence: ["A ", r("public operation", "vis"), " ", r("deposit", "name"), " that takes a ", r("decimal parameter", "ptype"), " named ", r("amount", "param"), " (e.g. 500.00), and ", r("returns nothing", "ret"), "."],
+            line: [p("+", "vis"), " ", p("deposit", "name"), "(", p("amount", "param"), " : ", p("double", "ptype"), ") : ", p("void", "ret")] },
         },
         {
           say: "Try it: the number you pass in fills the input.",
@@ -131,6 +141,12 @@ export const GO2_STORIES = {
             { from: "getTotal()", to: "+ getTotal() : double", note: "needs nothing" },
             { from: "add 2 of an item", to: "+ addItem(item : Product, qty : int) : void", note: "two, with a comma" },
           ] },
+        },
+        {
+          say: "Two parameters: read each one, and a comma goes between them.",
+          scene: { type: "read", kind: "method",
+            sentence: ["A ", r("public operation", "vis"), " ", r("addItem", "name"), " that takes a ", r("Product parameter", "ptype1"), " named ", r("item", "param1"), " and a ", r("whole-number parameter", "ptype2"), " named ", r("qty", "param2"), ", and ", r("returns nothing", "ret"), "."],
+            line: [p("+", "vis"), " ", p("addItem", "name"), "(", p("item", "param1"), " : ", p("Product", "ptype1"), ", ", p("qty", "param2"), " : ", p("int", "ptype2"), ") : ", p("void", "ret")] },
         },
         {
           say: "Ask: what does the caller receive?",
@@ -180,6 +196,12 @@ export const GO2_STORIES = {
             { from: "enroll(c : Course) : void", to: "+ enroll(c : Course) : void", note: "the sign" },
           ] },
         },
+        {
+          say: "Read the sentence, build the line from it, then compare it with the one you were given.",
+          scene: { type: "read", kind: "method", given: "+ getName : String",
+            sentence: ["A ", r("public operation", "vis"), " ", r("getName", "name"), " that ", r("takes no parameters", "params"), ", and ", r("returns text", "ret"), "."],
+            line: [p("+", "vis"), " ", p("getName", "name"), p("()", "params", "was missing"), " : ", p("String", "ret")] },
+        },
       ],
     },
     {
@@ -194,11 +216,23 @@ export const GO2_STORIES = {
           ] },
         },
         {
+          say: "Build the UML line from the sentence, then compare it with the Java one: a sign instead of public, and the type moves to the end.",
+          scene: { type: "read", kind: "method", given: "public int getCount()",
+            sentence: ["A ", r("public operation", "vis"), " ", r("getCount", "name"), " that ", r("takes no parameters", "params"), ", and ", r("returns a whole number", "ret"), "."],
+            line: [p("+", "vis", "was public"), " ", p("getCount", "name"), p("()", "params"), " : ", p("int", "ret")] },
+        },
+        {
           say: "Spelling counts too.",
           scene: { type: "pairs", pairs: [
             { from: "- status : string", to: "- status : String", note: "capital S" },
             { from: "+ Deposit() : void", to: "+ deposit() : void", note: "methods start lowercase" },
           ] },
+        },
+        {
+          say: "Build it from the sentence and compare: one small letter was wrong.",
+          scene: { type: "read", kind: "attribute", given: "- status : string",
+            sentence: ["A ", r("private", "vis"), " attribute ", r("status", "name"), " that holds ", r("text", "type"), ", like \"Pending\"."],
+            line: [p("-", "vis"), " ", p("status", "name"), " : ", p("String", "type", "was string")] },
         },
       ],
     },

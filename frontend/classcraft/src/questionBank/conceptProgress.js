@@ -80,6 +80,11 @@ export function getConceptProgress(attempts, activityKey, concepts) {
       hardUnlocked: reached,
     };
   });
+  // A concept practised in Skill Development has no check here: it counts as passed once the
+  // concepts it builds on are passed, so the topic can still be finished.
+  concepts.forEach((concept) => {
+    if (concept.practice) progress[concept.id].passed = concept.requires.every((id) => progress[id]?.passed);
+  });
   return progress;
 }
 
@@ -88,6 +93,7 @@ export function getConceptSummary(progress, concepts) {
   const rows = concepts.map((concept) => progress[concept.id]);
   const tried = rows.filter((row) => row.tries > 0);
   const passed = rows.filter((row) => row.passed);
+  const checkedPasses = passed.filter((row) => row.triesToPass !== null); // not the Skill Development ones
   const firstTries = tried.map((row) => row.firstTryAccuracy).filter((value) => value !== null);
   return {
     total: rows.length,
@@ -96,8 +102,8 @@ export function getConceptSummary(progress, concepts) {
     firstTryRate: firstTries.length
       ? Math.round(firstTries.reduce((sum, value) => sum + value, 0) / firstTries.length)
       : null,
-    averageTriesToPass: passed.length
-      ? Math.round((passed.reduce((sum, row) => sum + row.triesToPass, 0) / passed.length) * 10) / 10
+    averageTriesToPass: checkedPasses.length
+      ? Math.round((checkedPasses.reduce((sum, row) => sum + row.triesToPass, 0) / checkedPasses.length) * 10) / 10
       : null,
   };
 }

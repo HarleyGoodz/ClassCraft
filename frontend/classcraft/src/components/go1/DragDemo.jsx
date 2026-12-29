@@ -12,6 +12,7 @@
  *              becomes a sign.
  *   "type":    a box is clicked and a new name (or with code, a UML line) is typed in.
  *   "sign":    a member's + sign is clicked and flips to -.
+ *   "wire":    a line is drawn by dragging from one class box onto another (nothing is there first).
  * The examples are made up (never from the check's sets), so the demo shows the move, not an answer.
  * shape (optional): how a UML line is built, as labelled pieces ([[text, what it is], …] per
  * line), shown under the animation with shapeNote above it.
@@ -105,6 +106,32 @@ function KindDemo({ kind }) {
   );
 }
 
+// Drawing freely: the pointer presses on ClassA and drags onto ClassB; a wire follows it, and
+// on the drop it becomes a line. kind: a diamond lands at ClassA, where the drag began; a triangle at ClassB.
+function WireDemo({ kind }) {
+  const diamond = kind === "aggregation" || kind === "composition" || kind === "mixed";
+  const triangle = kind === "inheritance";
+  return (
+    <svg viewBox="0 0 360 132" className="go3-demo-svg" role="img" aria-label="A pointer drags from ClassA onto ClassB, and a line appears between them.">
+      <g className="go3-demo-box">
+        <rect x="16" y="48" width="92" height="36" rx="3" />
+        <text x="62" y="71">ClassA</text>
+      </g>
+      <g className="go3-demo-box is-target">
+        <rect x="252" y="48" width="92" height="36" rx="3" />
+        <text x="298" y="71">ClassB</text>
+      </g>
+      <line className="go3-demo-wire" x1="108" y1="66" x2="268" y2="66" pathLength="1" />
+      <g className="go3-demo-solid">
+        <line x1="108" y1="66" x2={triangle ? 238 : 252} y2="66" />
+        {triangle && <polygon className="go3-demo-sym is-hollow" points="252,66 238,59 238,73" />}
+        {diamond && <polygon className={`go3-demo-sym ${kind === "composition" ? "is-filled" : "is-hollow"}`} points="108,66 120,60 132,66 120,72" />}
+      </g>
+      <g className="go3-demo-move" style={{ "--x0": "90px", "--y0": "64px", "--x1": "268px", "--y1": "64px" }}><Pointer /></g>
+    </svg>
+  );
+}
+
 // The number box sits on the diagram, at ClassB's end of the line, like in the check.
 function MultDemo() {
   return (
@@ -114,8 +141,8 @@ function MultDemo() {
         <text x="29" y="24">1</text>
         <rect x="52" y="8" width="44" height="24" rx="4" />
         <text x="74" y="24">1..*</text>
-        <rect x="102" y="8" width="34" height="24" rx="4" />
-        <text x="119" y="24">*</text>
+        <rect x="102" y="8" width="44" height="24" rx="4" />
+        <text x="124" y="24">0..*</text>
       </g>
       <g className="go3-demo-box">
         <rect x="16" y="82" width="92" height="36" rx="3" />
@@ -361,12 +388,16 @@ const CAPTIONS = {
   mult: "drag a number into the empty box at the end of a line, next to the class it counts. Clear a box with its ×.",
   deck: "drag the card into the pile it belongs to. Select it again later to move it.",
   bins: "drag each line onto its label. Or select a line, then its label.",
-  preview: "drag each line into the right part of the class box, or onto \u201cDoesn\u2019t belong\u201d. Then, in front of each attribute and method, click its visibility: + public, - private or # protected.",
+  preview: "drag each line into the right part of the class box, or onto the box under it when the class doesn\u2019t need it. Then, in front of each attribute and method, click its visibility: + public, - private or # protected.",
   type: "click a box and type your fix. Leave the boxes that are already right as they are.",
   sign: "click a sign to flip it between + (public) and - (private).",
+  wire: "drag from one class onto another to draw a line between them. Draw a line only where the story links two classes. Select a line, then its ×, to remove it.",
+  wireKinds: "pick a kind of line, then drag from one class onto another. A diamond goes at the class you start from: drag from the whole to the part. Select a line to flip it (⇄) or remove it (×).",
+  wireMixed: "pick a kind of line, then drag from one class onto another. A diamond goes where you start: drag from the whole onto the part. A triangle goes where you drop: drag from the child onto the parent. Select a line to flip it (⇄) or remove it (×).",
+  wireInherit: "pick a kind of line, then drag from one class onto another. For inheritance, drag from the child onto the parent: the triangle goes at the parent. Select a line to flip it (⇄) or remove it (×).",
 };
 
-export default function DragDemo({ id = null, variant = "kind", kind = "association", labels = [], list = false, code = false, shape = null, shapeNote = "" }) {
+export default function DragDemo({ id = null, variant = "kind", kind = "association", labels = [], list = false, code = false, blank = false, shape = null, shapeNote = "" }) {
   const [hidden, setHidden] = useState(() => id !== null && played.has(id));
   // It waits, paused at its start, until it is on screen: scrolled down to, or brought there by
   // "Check yourself". Then it plays from the start.
@@ -381,8 +412,10 @@ export default function DragDemo({ id = null, variant = "kind", kind = "associat
     watch.observe(el);
     return () => watch.disconnect();
   }, [hidden, seen]);
-  const typeCaption = code ? "click a box and type the UML line the box asks for. Leave the lines that are already right as they are." : CAPTIONS.type;
-  const caption = variant === "type" ? typeCaption : CAPTIONS[variant] ?? CAPTIONS.kind;
+  const typeCaption = code ? "click a box and type the UML line the box asks for. Leave the lines that are already right as they are."
+    : blank ? "every box starts empty. Click one and type a name for the class it describes." : CAPTIONS.type;
+  const wireCaption = kind === "mixed" ? CAPTIONS.wireMixed : kind === "inheritance" ? CAPTIONS.wireInherit : kind === "aggregation" || kind === "composition" ? CAPTIONS.wireKinds : CAPTIONS.wire;
+  const caption = variant === "type" ? typeCaption : variant === "wire" ? wireCaption : CAPTIONS[variant] ?? CAPTIONS.kind;
   // Only the learner closes it.
   const fold = () => {
     if (id !== null) played.add(id);
@@ -408,6 +441,7 @@ export default function DragDemo({ id = null, variant = "kind", kind = "associat
       {variant === "preview" && <PreviewDemo />}
       {variant === "type" && <TypeDemo code={code} method={Boolean(shape) && shape.length === 1 && shape[0].some(([text]) => text === "(")} />}
       {variant === "sign" && <SignDemo />}
+      {variant === "wire" && <WireDemo kind={kind} />}
       <figcaption>
         <span><strong>How it works:</strong> {caption}</span>
         <button type="button" className="go3-demo-hide" onClick={fold} aria-label="Hide the example">

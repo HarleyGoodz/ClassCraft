@@ -9,7 +9,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import { getSkillScenarioBreakdown, TARGET_FIRST_ATTEMPT_ACCURACY } from "../../utils/learningAttempts";
 import { useLearningAttemptTracking } from "../../hooks/useLearningAttemptTracking";
 import { useSkillQuestionSet } from "../../hooks/useSkillQuestionSet";
-import { CHALLENGE_UNLOCK_GOAL } from "../../utils/challenges";
+import { challengeUnlock } from "../../utils/challenges";
 import ActivityLoadingSkeleton from "../ActivityLoadingSkeleton";
 import ChallengeTopNav from "./ChallengeTopNav";
 import ActivityTopBar from "../ActivityTopBar";
@@ -28,11 +28,11 @@ export default function ChallengeGate({ challenge, children }) {
   const mastered = getSkillScenarioBreakdown(attempts, challenge.base).filter(
     (scenario) => scenario.currentlyMeetsTarget
   ).length;
-  const unlocked = mastered >= CHALLENGE_UNLOCK_GOAL;
+  const { done, goal, unlocked } = challengeUnlock(challenge, attempts, mastered);
 
   if (!unlocked && !loaded) return <ActivityLoadingSkeleton />;
   if (!unlocked) {
-    const shown = Math.min(mastered, CHALLENGE_UNLOCK_GOAL);
+    const shown = Math.min(done, goal);
     return (
       <div className="app-shell">
         <ChallengeTopNav />
@@ -41,14 +41,15 @@ export default function ChallengeGate({ challenge, children }) {
             <span className="rc-tag">Challenge mode</span>
             <h1 className="cdf-title">{challenge.title} Challenge is locked</h1>
             <p>
-              Bring {CHALLENGE_UNLOCK_GOAL} {challenge.title} scenarios to {TARGET_FIRST_ATTEMPT_ACCURACY}% or
-              higher to unlock it.
+              {challenge.guided
+                ? <>Get {goal} guided {challenge.title} questions with Pip right in a row, every part right, to unlock it.</>
+                : <>Bring {goal} {challenge.title} scenarios to {TARGET_FIRST_ATTEMPT_ACCURACY}% or higher to unlock it.</>}
             </p>
-            <div className="rc-progress" aria-label={`${shown} of ${CHALLENGE_UNLOCK_GOAL} mastered`}>
-              <span style={{ width: `${(shown / CHALLENGE_UNLOCK_GOAL) * 100}%` }} />
+            <div className="rc-progress" aria-label={`${shown} of ${goal} ${challenge.guided ? "in a row" : "mastered"}`}>
+              <span style={{ width: `${(shown / goal) * 100}%` }} />
             </div>
             <p className="rc-progress-text">
-              {shown} / {CHALLENGE_UNLOCK_GOAL} mastered
+              {shown} / {goal} {challenge.guided ? "done" : "mastered"}
             </p>
             <NavLink to="/skill-development" className="lesson-btn lesson-btn--primary">
               Back to Skill Development

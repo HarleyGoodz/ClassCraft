@@ -130,7 +130,7 @@ export function linkFeedback(check, set, pair, value) {
   const story = pair.note || storyAbout(set?.story, pair.a, pair.b, names);
   // With no sentence to point at, the pair's own hint (a question written for it) helps.
   const own = !story && pair.hint ? " " + pair.hint.replaceAll("{A}", `«${pair.a}»`).replaceAll("{B}", `«${pair.b}»`) : "";
-  if (!r.typeOk) return { part: "Wrong kind of line", drawn: claim(pair, v), story, ask: askKind(pair, v.type, pair.type) + own };
+  if (!r.typeOk) return { part: pair.type === "none" && v.type ? "Check this line" : "Wrong kind of line", drawn: claim(pair, v), story, ask: askKind(pair, v.type, pair.type) + own };
   if (!r.endOk) return { part: "Symbol at the wrong end", drawn: claim(pair, v), story, ask: askEnd(pair, v) };
   // The kind and end are right: the numbers. Read back each wrong one, then ask the question
   // that sets it, one side at a time.

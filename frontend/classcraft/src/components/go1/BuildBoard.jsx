@@ -236,13 +236,9 @@ export default function BuildBoard({ items, answers, bins, gradedState, locked, 
     </div>
   );
 
-  const tip = picked !== null
-    ? <>Now select where <code>{items[picked].text}</code> goes.</>
-    : asFamily
-      ? <>Drag each {noun} into the class that has it. If both subclasses have it, it goes up to the parent, once.{signBins.length > 0 && <> Then pick <strong>+</strong>, <strong>-</strong> or <strong>#</strong> in front of each one to give it its visibility.</>}</>
-      : asBox
-      ? <>Drag each line into the class box{sideBins[0] ? `, or onto “${sideBins[0].label}”` : ""}. Or select a line, then where it goes.{signBins.length > 0 && <> Then pick <strong>+</strong>, <strong>-</strong> or <strong>#</strong> in front of each attribute and method to give it its visibility.</>}</>
-      : `Drag each ${noun} onto its label. Or select a ${noun}, then its label.`;
+  // How to play is in the "Show me how" box above; the tip only speaks once a line is picked
+  // (it keeps its row, so the board doesn't move).
+  const tip = picked !== null ? <>Now select where <code>{items[picked].text}</code> goes.</> : null;
 
   return (
     <div className={`go1-board is-${layout} ${drag ? "is-dragging" : ""}`}>

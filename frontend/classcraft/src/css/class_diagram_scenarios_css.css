@@ -1378,3 +1378,241 @@
 .cds-canvas:has(.is-dragging) .cds-link-chip {
   pointer-events: none;
 }
+
+/* ---------- Builder on the challenge shell (.cdx) ----------
+   Same page as the Connecting Classes challenge: lines and numbers on the left, the grid canvas on
+   the right, Formation-style class boxes on it. The stage has a fixed height so the page never
+   scrolls; a big diagram scrolls inside the canvas instead. */
+/* This page's accent is the project's lime, not the challenge amber */
+.formation-guided.is-challenge.cdx { --ch: var(--cc-lime); --ch-ink: var(--cc-on-lime); --rc-accent: var(--cc-lime); --rc-accent-ink: var(--cc-on-lime); }
+.cdx.is-challenge .ch-brief-chip { color: var(--cc-on-lime); background: var(--cc-lime); border-color: var(--cc-lime); }
+.cdx .gf-tag.is-challenge { background: var(--cc-lime); color: var(--cc-on-lime); }
+.cdx .activity-topbar.is-challenge .activity-topbar-track > span { background: var(--cc-lime); }
+.cdx .gf-dialog .gf-review-btn { max-width: 100%; white-space: normal; text-align: left; font-size: 13px; }
+.cdx-report .gf-review { margin: 0.2rem 0 0.7rem; padding-bottom: 0.6rem; border-bottom: 1px dashed rgb(255 255 255 / 25%); }
+.cdx .gf-dialog .gf-review-btn { color: var(--cc-on-lime); background: var(--cc-lime); border-color: var(--cc-lime); }
+.cdx .gf-dialog .gf-review-btn:hover { background: color-mix(in srgb, var(--cc-lime) 80%, #fff); border-color: color-mix(in srgb, var(--cc-lime) 80%, #fff); }
+.cdx-pillars { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; margin-left: auto; }
+/* A wider page than the other activities, so three class boxes fit side by side. The page is a
+   column as tall as the screen (less the top bar); the stage takes what is left. */
+.class-diagram-formation.formation-guided.cdx {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  max-width: 1600px;
+  height: calc(100vh - 65px);
+  min-height: 560px;
+  padding-bottom: 5.25rem;
+}
+.cdx .gf-stage.rmx-stage { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); grid-template-columns: 220px minmax(0, 1fr); gap: 1rem; }
+
+/* Full screen: the stage covers the page; the bottom buttons stay on top of it */
+.cdx .gf-stage.rmx-stage.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1050; /* above the top navigation */
+  margin: 0;
+  padding: 1.25rem 1.5rem 5.25rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: var(--cc-bg, #0b1220);
+}
+.formation-guided.is-challenge.cdx:has(.is-full) .cdf-action-bar.gf-actions { z-index: 1060; padding-inline: 1.5rem; }
+.cdx:has(.is-full) .go3-kind-float { z-index: 1100; }
+/* The page is its own layer under the top navigation; in full screen it goes above it */
+.class-diagram-formation.cdx:has(.is-full) { position: relative; z-index: 1050; }
+.cdx-full-brief.gf-scenario.ch-brief { grid-column: 1 / -1; margin: 0; padding: 0.85rem 1rem 0.6rem; font-size: 0.88rem; line-height: 1.5; }
+.cdx-full-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface);
+  color: var(--cc-muted);
+  font: 600 0.76rem var(--cc-font-mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cdx-full-btn svg { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: square; }
+.cdx-full-btn:hover, .cdx-full-btn:focus-visible { border-color: var(--ch); color: var(--cc-white); outline: none; }
+.cdx-full-btn[aria-pressed="true"] { border-color: var(--ch); color: var(--ch); }
+.cdx-full-btn.cdx-icon-btn { padding: 0.3rem 0.45rem; margin-right: 0.4rem; }
+.cdx-full-btn:disabled { opacity: 0.45; cursor: not-allowed; border-color: var(--cc-line-3); color: var(--cc-muted); }
+.cdx .cdx-actions-right { margin-left: auto; }
+.formation-guided.is-challenge.cdx .cdf-action-bar.gf-actions { padding-inline: max(1.5rem, calc((100vw - 1504px) / 2)); }
+.cdx .gf-head .cdf-title { font-size: 1.5rem; }
+.cdx .gf-scenario.ch-brief { font-size: 0.98rem; line-height: 1.55; }
+.cdx-pillar {
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--cc-line-3);
+  color: var(--cc-muted);
+  font-family: var(--cc-font-mono);
+  font-size: 0.74rem;
+}
+.cdx .gf-centre, .cdx .gf-box-wrap, .cdx .gf-box.rmx-board, .cdx .go3-canvas { min-height: 0; }
+.cdx .gf-box.rmx-board { animation: none; }
+.cdx .rmx-palette { gap: 0.55rem; padding: 0.65rem 0.75rem; }
+.cdx .rmx-group { gap: 0.3rem; }
+.cdx .rmx-palette .go3-piece { min-height: 32px; }
+.cdx .rmx-chips .go3-mchip { min-height: 30px; }
+
+.cdx .go3-canvas-bar.cdx-bar { align-items: center; justify-content: space-between; gap: 0.75rem; padding: 0.4rem 0.6rem; }
+.cdx .cdf-type-add.cdx-add { width: auto; margin: 0; padding: 0.3rem 0.8rem; white-space: nowrap; }
+.cdx .cdx-bar .go3-canvas-tip { flex: 1; text-align: center; }
+.cdx-scroll { flex: 1; min-height: 0; overflow: auto; scrollbar-width: thin; }
+.cdx .cds-canvas.cdx-canvas { width: 100%; height: 100%; background: none; }
+.cdx-empty { display: grid; place-content: center; gap: 0.3rem; height: 100%; color: var(--cc-muted); font-size: 0.9rem; text-align: center; }
+.cdx-empty p { margin: 0; }
+
+/* The class box: the Formation challenge box, compact enough for a few on the canvas */
+/* The class box: the Formation challenge box without the section labels. Boxed text fields, a ×
+   beside each line and dashed "+" buttons; the name part has a light blue tint. */
+.cdx .cds-class-box.cdx-box {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 176px;
+  max-width: none;
+  margin: 0;
+  border: 2px solid var(--cc-line-2);
+  border-radius: var(--cc-radius);
+  background: var(--cc-surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+  font-family: var(--cc-font-mono);
+}
+/* No arrows on the sides any more, so no hover zone around the box */
+.cdx .cds-class-box.cdx-box::after { content: none; }
+/* Drawing a line (a line kind picked): a crosshair over every class, lime on the one under the
+   pointer, the one the line starts from and the one it would end on */
+.cdx .cds-class-box.cdx-box.is-connectable { cursor: crosshair; }
+.cdx .cds-class-box.cdx-box.is-connectable:hover,
+.cdx .cds-class-box.cdx-box.is-linking { border-color: var(--cc-lime); }
+.cdx .cds-class-box.cdx-box.is-link-target { background: color-mix(in srgb, var(--cc-lime) 8%, var(--cc-surface)); box-shadow: none; }
+/* Remove the box: the red round × on its top-right corner */
+.cdx .go3-line-x.cdx-box-x { position: absolute; top: -11px; right: -11px; z-index: 7; margin: 0; }
+.cdx .cds-class-box.cdx-box.is-link-target,
+.cdx .cds-class-box.cdx-box:focus-within { border-color: var(--cc-lime); }
+.cdx-sec { display: flex; flex-direction: column; gap: 4px; padding: 5px 6px; }
+.cdx-sec + .cdx-sec { border-top: 1px solid var(--cc-line-3); }
+.cdx-sec-name { padding-top: 11px; background: color-mix(in srgb, var(--cc-blue) 16%, var(--cc-surface)); }
+.cdx-sec-last { flex: 1; }
+.cdx-row { position: relative; display: flex; align-items: flex-start; }
+.cdx-row .cdx-in { padding-right: 22px; }
+.cdx-in {
+  flex: 1;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 24px;
+  margin: 0;
+  padding: 3px 5px;
+  line-height: 14px;
+  resize: none;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  display: block;
+  border: 2px solid var(--cc-line-3);
+  border-radius: var(--cc-radius);
+  background: var(--cc-sunken);
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 11px;
+}
+.cdx-in::placeholder { color: var(--cc-faint); opacity: 0.6; }
+.cdx-in:focus { outline: none; border-color: var(--cc-lime); }
+.cdx-in.cdx-in-name { flex: none; min-height: 26px; padding-block: 4px; font-size: 12px; font-weight: 700; text-align: center; }
+.cdx-in.is-ok { border-color: var(--cc-ok-line); background: var(--cc-ok-bg); }
+.cdx-in.is-wrong { border-color: var(--cc-err-line); background: var(--cc-err-bg); }
+/* Remove a line: a small red round × inside the field's top-right corner, shown on hover */
+.cdx .go3-line-x.cdx-x {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  font-size: 11px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+}
+.cdx-row:hover .go3-line-x.cdx-x,
+.cdx-row:focus-within .go3-line-x.cdx-x { opacity: 1; pointer-events: auto; }
+.cdx-plus {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 22px;
+  padding: 0;
+  line-height: 1;
+  border: 1px dashed color-mix(in srgb, var(--ch) 45%, transparent);
+  border-radius: var(--cc-radius);
+  background: transparent;
+  color: var(--ch);
+  font-family: var(--cc-font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.15s, border-color 0.15s;
+}
+.cdx-plus:hover, .cdx-plus:focus-visible { border-color: var(--ch); color: var(--cc-ink); outline: none; }
+/* Resizing: an invisible strip on every edge and a square on every corner */
+.cdx-rs { position: absolute; z-index: 5; touch-action: none; }
+.cdx-rs--n, .cdx-rs--s { left: 8px; right: 8px; height: 8px; cursor: ns-resize; }
+.cdx-rs--e, .cdx-rs--w { top: 8px; bottom: 8px; width: 8px; cursor: ew-resize; }
+.cdx-rs--n { top: -5px; }
+.cdx-rs--s { bottom: -5px; }
+.cdx-rs--e { right: -5px; }
+.cdx-rs--w { left: -5px; }
+.cdx-rs--ne, .cdx-rs--nw, .cdx-rs--se, .cdx-rs--sw { width: 12px; height: 12px; }
+.cdx-rs--ne { top: -6px; right: -6px; cursor: nesw-resize; }
+.cdx-rs--sw { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.cdx-rs--nw { top: -6px; left: -6px; cursor: nwse-resize; }
+.cdx-rs--se { bottom: -6px; right: -6px; cursor: nwse-resize; }
+.cdx .cdx-box .cds-box-bar { top: -13px; }
+
+/* Lines: a wide invisible stroke to drop on, the number boxes at the ends, ⇄ / × in the middle */
+.cdx .cdx-lines { z-index: 1; }
+.cdx .cdx-hit { stroke: transparent; stroke-width: 22; pointer-events: stroke; cursor: pointer; }
+/* A multiplicity box: the Connecting Classes slot (50 wide, with room for its × on the right) */
+.cdx .go3-dslot.cdx-slot { position: absolute; z-index: 3; width: 63px; height: 24px; }
+.cdx .go3-dslot.cdx-slot input { cursor: pointer; caret-color: transparent; }
+.cdx-line-tools { position: absolute; z-index: 3; display: flex; gap: 4px; transform: translate(-50%, -50%); }
+.cdx .rmx-stage.is-dragging .cdx-hit { stroke-width: 34; }
+
+/* Side: Build / Feedback tabs on top of the palette */
+.cdx-tabs { display: flex; border: 1px solid var(--cc-line-3); border-bottom: 0; }
+.cdx-tab {
+  flex: 1;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  background: var(--cc-surface);
+  box-shadow: inset 0 -1px 0 var(--cc-line-3);
+  color: var(--cc-muted);
+  font: 600 0.8rem var(--sans);
+  cursor: pointer;
+}
+.cdx-tab + .cdx-tab { border-left: 1px solid var(--cc-line-3); }
+.cdx-tab.is-on { background: var(--cc-surface-2); box-shadow: inset 0 -2px 0 var(--ch); color: var(--cc-white); }
+.cdx-tab:disabled { cursor: default; opacity: 0.5; }
+.cdx-tab-score { margin-left: 0.4rem; color: var(--ch); font-family: var(--cc-font-mono); }
+.cdx-tab-score.is-stale { opacity: 0.6; }
+
+/* Feedback: the score, a bar per part, then what to look at again */
+.cdx .rmx-side .cdx-report { padding-top: 0; }
+.cdx-report.is-stale .cdx-score, .cdx-report.is-stale .cdx-cats { opacity: 0.6; }
+.cdx-score { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+.cdx-score strong { color: var(--cc-white); font-family: var(--cc-font-mono); font-size: 1.6rem; }
+.cdx-target { color: var(--ch); font-size: 0.76rem; font-weight: 600; }
+.cdx-target.is-met { color: var(--cc-ok); }
+.cdx-cats { display: grid; gap: 0.3rem; margin-bottom: 0.6rem; }
+.cdx-cat { display: grid; grid-template-columns: 1fr 56px 2.4rem; gap: 0.4rem; align-items: center; font-size: 0.76rem; }
+.cdx-cat strong { font-family: var(--cc-font-mono); text-align: right; }
+.cdx-bar-track { height: 6px; background: var(--cc-line-3); }
+.cdx-bar-track > span { display: block; height: 100%; background: var(--ch); }
+.cdx-bar-track > span.is-full { background: var(--cc-ok); }
+.cdx-all { margin: 0; color: var(--cc-ok); }

@@ -12,7 +12,7 @@
  * Scenes about people draw cartoon characters (Person.jsx): set people: true on stamp, call and
  * ctor. skit is a short cartoon: visitors come to a desk, and each visit becomes a record.
  */
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import UmlDiagram from "./UmlDiagram";
 import Person from "./Person";
 import { describeLink, readLink } from "../../questionBank/linkCheck";
@@ -456,6 +456,136 @@ function Tag({ scene }) {
   );
 }
 
+/* ---------- read: a sentence read part by part into a UML line ---------- */
+// What each part of a line is, and its colour. A key may end in a number (param1, ptype2) when a
+// line has the same part twice. "name" takes the colour of the line's kind.
+const READ_PARTS = {
+  vis: ["Visibility", "not"],
+  name: ["Name", null],
+  type: ["Data type", "class"],
+  ptype: ["Data type", "class"],
+  param: ["Parameter name", "attribute"],
+  params: ["Parameters", "attribute"],
+  ret: ["Return type", "package"],
+};
+// Labels that would overlap the one before them on the same row move to a second row
+// (class is-low): below the phrase in the sentence, a row lower under the line.
+function useLabelRows(ref) {
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return undefined;
+    const fit = () => {
+      for (const group of root.querySelectorAll("[data-labels]")) {
+        const rows = [null, null]; // the right edge of the last label on each row, per line of text
+        for (const label of group.querySelectorAll(group.dataset.labels)) {
+          label.classList.remove("is-low");
+          const box = label.getBoundingClientRect();
+          const clear = (row) => !rows[row] || Math.abs(rows[row].top - box.top) > 4 || box.left > rows[row].right + 6;
+          const row = clear(0) ? 0 : 1;
+          if (row === 1) label.classList.add("is-low");
+          const placed = label.getBoundingClientRect();
+          rows[row] = { top: row === 1 ? box.top : placed.top, right: placed.right };
+        }
+      }
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [ref]);
+}
+
+const READ_START = 0.6; // seconds before the first part
+const READ_STEP = 1.1; // seconds between parts
+
+// scene: { sentence: [text | { text, key }], line: [text | { text, key, fix }], kind, given }.
+// The pieces of the line fill in, in the line's order; as each one does, the phrase of the
+// sentence it comes from lights up with the same colour and its label. The line's punctuation
+// is there from the start, as the blanks to fill. given (Fix the line): the broken line, shown
+// first; fix on a piece says what was wrong with it there.
+function Read({ scene }) {
+  const nameTone = scene.kind === "attribute" ? "attribute" : "method";
+  const part = (key) => {
+    const [label, tone] = READ_PARTS[key.replace(/\d+$/, "")] ?? ["", "not"];
+    return { label, tone: tone ?? nameTone };
+  };
+  const order = {};
+  scene.line.forEach((piece) => {
+    if (typeof piece !== "string") order[piece.key] = Object.keys(order).length;
+  });
+  const at = (key) => `${READ_START + (order[key] ?? 0) * READ_STEP}s`;
+  const done = `${READ_START + Object.keys(order).length * READ_STEP}s`;
+  const line = scene.line.map((piece) => (typeof piece === "string" ? piece : piece.text)).join("");
+  const ref = useRef(null);
+  useLabelRows(ref);
+  return (
+    <div ref={ref} className={`sc-read ${scene.given ? "is-fix" : ""}`} style={{ "--done": done }}>
+      <p className="sc-read-sentence" data-labels=".sc-read-tag">
+        {scene.sentence.map((s, i) => {
+          if (typeof s === "string") return <span key={i}>{s}</span>;
+          const { label, tone } = part(s.key);
+          return (
+            <span key={i} className={`sc-read-phrase tone-${tone}`} style={{ "--d": at(s.key) }}>
+              <span className="sc-read-tag" aria-hidden="true">{label}</span>
+              {s.text}
+            </span>
+          );
+        })}
+      </p>
+      {scene.given && (
+        <p className="sc-read-given">
+          <span>Given</span> <code>{scene.given}</code>
+        </p>
+      )}
+      <span className="sc-read-arrow" aria-hidden="true">↓</span>
+      <p className="sc-read-line" aria-label={`The UML line: ${line}`} data-labels=".sc-read-label">
+        <code aria-hidden="true">
+          {scene.line.map((piece, i) => {
+            if (typeof piece === "string") return <span key={i} className="sc-read-punct">{piece}</span>;
+            const { label, tone } = part(piece.key);
+            return (
+              <span key={i} className={`sc-read-piece tone-${tone} ${piece.fix ? "is-fixed" : ""}`} style={{ "--d": at(piece.key) }}>
+                <span className="sc-read-text">{piece.text}</span>
+                <span className="sc-read-label">
+                  {label}
+                  {piece.fix && <span className="sc-read-fix">{piece.fix}</span>}
+                </span>
+              </span>
+            );
+          })}
+        </code>
+        <span className="sc-read-done" aria-hidden="true">{scene.given ? "✓ Fixed" : "✓"}</span>
+      </p>
+    </div>
+  );
+}
+
+/* ---------- clue: read the sentence, find the words that decide, then the answer ---------- */
+// scene: { rows: [{ text: [string | { clue }], result, tone, verdict, because }] }. Row by row, the
+// sentence shows, its clue words light up, then what they lead to (result: a UML line or a
+// pillar, verdict: a short tag in the tone) and the reason, read back from the clue (because).
+const CLUE_STEP = 2.2; // seconds between rows
+function Clue({ scene, still }) {
+  return (
+    <ol className={`sc-clue ${still ? "is-still" : ""}`}>
+      {scene.rows.map((row, k) => (
+        <li key={k} className={`sc-clue-row tone-${row.tone}`} style={{ "--d": `${0.3 + k * CLUE_STEP}s` }}>
+          <p className="sc-clue-sentence">
+            {row.text.map((part, i) => (typeof part === "string"
+              ? <span key={i}>{part}</span>
+              : <mark key={i} className="sc-clue-mark">{part.clue}</mark>))}
+          </p>
+          <p className="sc-clue-result">
+            <span className="sc-clue-arrow" aria-hidden="true">→</span>
+            {row.result && <code className="sc-clue-line">{row.result}</code>}
+            {row.verdict && <span className="sc-clue-verdict">{row.verdict}</span>}
+            {row.because && <span className="sc-clue-because">because {row.because}</span>}
+          </p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 /* ---------- call: press a method, only that object changes ---------- */
 function Call({ scene }) {
   const [objects, setObjects] = useState(() => scene.objects.map((o) => ({ ...o, values: { ...o.values } })));
@@ -645,7 +775,8 @@ function AccessItem({ item, value, result }) {
         </div>
         {effect === "change" && <span className="sc-item-sticker">{deltaText}</span>}
         {effect === "blocked" && <span className="sc-item-stamp">Denied</span>}
-        {effect === "blocked" && tried && <span className="sc-item-tried"><s>{tried}</s></span>}
+        {/* Its row is always kept, so the card never grows when a value is crossed out. */}
+        <span className={`sc-item-tried ${effect === "blocked" && tried ? "" : "is-off"}`} aria-hidden={effect === "blocked" && tried ? undefined : true}><s>{effect === "blocked" && tried ? tried : " "}</s></span>
         <p className="sc-item-msg">{msg}</p>
       </div>
     );
@@ -682,6 +813,18 @@ function AccessItem({ item, value, result }) {
   );
 }
 
+// What a run showed, as a note beside the scene: the line, who ran it, the member it used, why.
+function accessNote(scene, callerName, code, ok, text) {
+  const k = scene.members.findIndex((m) => memberName(m) === usedName(code));
+  const m = scene.members[k];
+  const rows = [["from", callerName]];
+  if (m) rows.push(["uses", `${memberName(m)}, which is ${m[0]} ${SIGN_NAME[m[0]]}`]);
+  rows.push([ok ? "why" : "why not", text]);
+  return { kind: ok ? "allowed" : "blocked", title: code, rows };
+}
+
+const ACCESS_NOTE_W = 250;
+
 // callers (optional): several classes to run the lines from, each { name, note, tries }; the
 // learner picks one. Without it, one caller (scene.caller) and its tries (scene.tries).
 function Access({ scene }) {
@@ -690,6 +833,43 @@ function Access({ scene }) {
   const callers = scene.callers ?? [{ name: scene.caller, label: scene.callerLabel, tries: scene.tries }];
   const [callerAt, setCallerAt] = useState(0);
   const caller = callers[callerAt];
+
+  // The note goes beside the scene when it fits there, else under it (in a space kept for it).
+  const rowRef = useRef(null);
+  const [below, setBelow] = useState(false);
+  // Under it, the parts start in the middle of the space and slide up when a line runs.
+  const [drop, setDrop] = useState(0);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (!row) return undefined;
+    const fit = () => {
+      const parts = [...row.children].filter((el) => !el.classList.contains("sc-access-side"));
+      const gap = parseFloat(getComputedStyle(row).columnGap) || 0;
+      const need = parts.reduce((sum, el) => sum + el.offsetWidth, 0) + gap * parts.length + ACCESS_NOTE_W;
+      // The room is the scene's, not the row's: the row is only as wide as what is in it.
+      const box = row.closest(".go1-story-scene") ?? row.parentElement.parentElement;
+      const pad = getComputedStyle(box);
+      const room = box.clientWidth - parseFloat(pad.paddingLeft) - parseFloat(pad.paddingRight);
+      setBelow(need > room);
+      const side = row.querySelector(".sc-access-side");
+      const hint = row.querySelector(".sc-access-hint");
+      setDrop(Math.max(0, ((side?.offsetHeight ?? 0) - (hint?.offsetHeight ?? 0)) / 2));
+    };
+    fit();
+    const watch = new ResizeObserver(fit);
+    watch.observe(row.closest(".go1-story-scene") ?? row.parentElement.parentElement);
+    [...row.children].forEach((el) => watch.observe(el));
+    let live = true;
+    document.fonts?.ready.then(() => { if (live) fit(); });
+    return () => { live = false; watch.disconnect(); };
+  }, [callerAt]);
+
+  // Every note a run could show, from every caller, kept hidden to hold the note's size.
+  const ghosts = callers.flatMap((c) => c.tries.flatMap((t) => {
+    const read = t.read ? ` → ${values[t.read]}` : "";
+    const texts = t.allowed ? [`${t.why}${read}`, ...(t.refuse ? [t.refuse] : [])] : [t.why];
+    return texts.map((text, j) => ({ key: `${c.name}|${t.code}|${j}`, line: accessNote(scene, c.name, t.code, t.allowed, text) }));
+  }));
 
   function attempt(tryItem) {
     const member = scene.members.findIndex((m) => memberName(m) === usedName(tryItem.code));
@@ -714,7 +894,8 @@ function Access({ scene }) {
   }
 
   return (
-    <div className={`sc-access ${scene.item ? "has-item" : ""}`}>
+    <div className={`sc-access ${scene.item ? "has-item" : ""} ${result ? "is-run" : ""} ${below ? "is-below" : ""}`} style={{ "--drop": `${drop}px` }}>
+      <div className="sc-access-row" ref={rowRef}>
       <div className="sc-access-caller">
         {callers.length > 1 ? (
           <>
@@ -772,11 +953,52 @@ function Access({ scene }) {
           : "\u00a0"}
       </p>
       </div>
-      {scene.item && <AccessItem item={scene.item} value={values[scene.item.field]} result={result} />}
-      <p className={`sc-log ${result ? (result.ok ? "is-ok" : "is-blocked") : ""}`} aria-live="polite">
-        {result ? <><strong>{result.ok ? "Allowed." : "Blocked."}</strong> {result.text}</> : `Run each line from ${caller.label ?? caller.name}.`}
+      {scene.item && <div className="sc-access-thing"><AccessItem item={scene.item} value={values[scene.item.field]} result={result} /></div>}
+      {/* What the run showed slides in from the right and the scene glides left to make room. Every
+          line's note sits in the same cell (the others hidden), so running another never resizes it. */}
+      <div className="sc-access-side sc-diagram-notes" aria-live="polite" aria-hidden={result ? undefined : true}>
+        <div className="sc-tip-stack">
+          {ghosts.map((g) => (
+            <div key={g.key} className={`sc-access-card is-${g.line.kind}`} aria-hidden="true" style={{ visibility: "hidden" }}><LineCard line={g.line} /></div>
+          ))}
+          <p className="sc-log sc-access-hint" aria-hidden={result ? true : undefined}>Run each line from {caller.label ?? caller.name}.</p>
+          {result && (
+            <div key={result.key} className={`sc-access-card is-${result.ok ? "allowed" : "blocked"} is-live`}>
+              <LineCard line={accessNote(scene, caller.name, result.code, result.ok, result.text)} />
+            </div>
+          )}
+        </div>
+      </div>
+      </div>
+      <p className={`sc-log sc-access-prompt ${result ? "is-gone" : ""}`}>
+        Run each line from {caller.label ?? caller.name}.
       </p>
     </div>
+  );
+}
+
+/* ---------- multiplicity cards: each way of writing it, as a card ---------- */
+// points: [[label, text, { counts, more, of }]]. The stacks are the amounts it allows: an empty
+// dashed slot is zero, "…" is "and more". of: what is counted, in a few words.
+function MultCards({ points }) {
+  return (
+    <ul className="sc-mult-cards">
+      {points.map(([label, text, eg], k) => (
+        <li key={label} className="sc-mult-card" style={{ "--k": k }}>
+          <span className="sc-mult-sym">{label}</span>
+          <span className="sc-mult-means">{text}</span>
+          <span className="sc-mult-stacks" aria-hidden="true">
+            {eg.counts.map((n) => (
+              <span key={n} className={`sc-mult-stack ${n === 0 ? "is-zero" : ""}`}>
+                {n === 0 ? <i /> : Array.from({ length: n }, (_, j) => <i key={j} />)}
+              </span>
+            ))}
+            {eg.more && <span className="sc-mult-more">…</span>}
+          </span>
+          <span className="sc-mult-of">{eg.of}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -823,6 +1045,7 @@ function Diagram({ scene, still, prev }) {
       <p className={`sc-diagram-hint ${open || !(pickable || scene.note) ? "is-gone" : ""}`}>
         {scene.note ?? "Select a line to read it."}
       </p>
+      {scene.cards && <MultCards points={scene.cards} />}
       </div>
       {/* The first click opens the note column: it grows in from the right and the diagram glides
           left. Every line's note sits in the same cell; only the picked one shows. */}
@@ -841,10 +1064,79 @@ function Diagram({ scene, still, prev }) {
 }
 
 /* ---------- lifecycle: delete the whole, what happens to the parts? ---------- */
+const an = (word) => `${/^[AEIOU]/i.test(word) ? "an" : "a"} ${word}`;
+
+// What deleting the whole showed, as a note: { kind, title, rows }. short: without the "deleted" row.
+function lifeNote(scene, short = false) {
+  const [wholeName, wholeClass] = scene.whole.split(" : ");
+  const part = scene.partClass;
+  const deleted = short ? [] : [["deleted", `${wholeName}, the whole`]];
+  return scene.kind === "composition"
+    ? { kind: "composition", title: "Gone with it", rows: [...deleted, ["its parts", `every ${part} was deleted with it`], ["means", `${an(part)} can't exist without its ${wholeClass}`], ["symbol", `filled diamond at ${wholeClass}`]] }
+    : { kind: "aggregation", title: "Still here", rows: [...deleted, ["its parts", `every ${part} is still here`], ["means", `${an(part)} lives on without its ${wholeClass}`], ["symbol", `hollow diamond at ${wholeClass}`]] };
+}
+
+// The whole and its parts as objects: the whole on top, its diamond, the parts in a row.
+function LifeStage({ scene }) {
+  return (
+    <div className="sc-life-stage">
+      <div className="sc-object sc-life-whole">
+        <div className="sc-uml-part sc-uml-name"><code><u>{scene.whole}</u></code></div>
+      </div>
+      <span className={`sc-life-diamond ${scene.kind === "composition" ? "is-filled" : ""}`} aria-hidden="true" />
+      <ul className="sc-life-parts">
+        {scene.parts.map((part, i) => (
+          <li key={part} className="sc-object sc-life-part" style={{ "--i": i }}>
+            <code><u>{part} : {scene.partClass}</u></code>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ---------- lifecompare: two wholes side by side, each deleted on its own ---------- */
+// scene: { sides: [lifecycle scene, lifecycle scene] }. Under each, the note of what its delete
+// showed takes the place of the prompt (both kept in one cell, so nothing moves).
+function LifeSide({ side }) {
+  const [deleted, setDeleted] = useState(false);
+  const [wholeName] = side.whole.split(" : ");
+  return (
+    <div className={`sc-life sc-life-side ${deleted ? "is-deleted" : ""} is-${side.kind}`}>
+      <div className="sc-call-buttons">
+        <button type="button" className="sc-run" onClick={() => setDeleted((d) => !d)}>
+          <code>{deleted ? "undo" : `delete ${wholeName}`}</code>
+        </button>
+      </div>
+      <LifeStage scene={side} />
+      {/* The prompt folds away and the note unfolds in its place, so the objects start in the
+          middle and slide up only as the note grows in. */}
+      <div className={`sc-life-fold ${deleted ? "is-shut" : ""}`} aria-hidden={deleted ? true : undefined}>
+        <p className="sc-log">Delete {wholeName} and watch its {side.partClass} objects.</p>
+      </div>
+      <div className={`sc-life-fold sc-life-below sc-diagram-notes ${deleted ? "" : "is-shut"}`} aria-live="polite" aria-hidden={deleted ? undefined : true}>
+        <div className={`is-${side.kind === "composition" ? "gone" : "kept"}`}>
+          <LineCard line={lifeNote(side, true)} />
+        </div>
+      </div>
+    </div>
+  );
+}
+function LifeCompare({ scene }) {
+  return (
+    <div className="sc-life-compare">
+      {scene.sides.map((side) => <LifeSide key={side.whole} side={side} />)}
+    </div>
+  );
+}
+
 function Lifecycle({ scene }) {
   const [deleted, setDeleted] = useState(false);
   const composition = scene.kind === "composition";
-  const wholeName = scene.whole.split(" : ")[0];
+  const [wholeName] = scene.whole.split(" : ");
+  const part = scene.partClass;
+  // What the delete showed, as a note beside the objects: it slides in once the whole is deleted.
+  const note = lifeNote(scene);
   return (
     <div className={`sc-life ${deleted ? "is-deleted" : ""} is-${scene.kind}`}>
       <div className="sc-call-buttons">
@@ -852,25 +1144,14 @@ function Lifecycle({ scene }) {
           <code>{deleted ? "undo" : `delete ${wholeName}`}</code>
         </button>
       </div>
-      <div className="sc-life-stage">
-        <div className="sc-object sc-life-whole">
-          <div className="sc-uml-part sc-uml-name"><code><u>{scene.whole}</u></code></div>
-        </div>
-        <span className={`sc-life-diamond ${composition ? "is-filled" : ""}`} aria-hidden="true" />
-        <ul className="sc-life-parts">
-          {scene.parts.map((part, i) => (
-            <li key={part} className="sc-object sc-life-part" style={{ "--i": i }}>
-              <code><u>{part} : {scene.partClass}</u></code>
-            </li>
-          ))}
-        </ul>
+      <div className="sc-life-row">
+      <LifeStage scene={scene} />
+      <div className="sc-life-note sc-diagram-notes" aria-live="polite" aria-hidden={deleted ? undefined : true}>
+        <div className={`is-${composition ? "gone" : "kept"}`}><LineCard line={note} /></div>
       </div>
-      <p className={`sc-log ${deleted ? (composition ? "is-blocked" : "is-ok") : ""}`} aria-live="polite">
-        {!deleted
-          ? `Delete ${wholeName} and watch its ${scene.partClass} objects.`
-          : composition
-            ? <><strong>Gone with it.</strong> Every {scene.partClass} was deleted with {wholeName}: composition, a filled diamond.</>
-            : <><strong>Still here.</strong> The {scene.partClass} objects live on without {wholeName}: aggregation, a hollow diamond.</>}
+      </div>
+      <p className={`sc-log sc-life-prompt ${deleted ? "is-gone" : ""}`}>
+        Delete {wholeName} and watch its {part} objects.
       </p>
     </div>
   );
@@ -1208,11 +1489,15 @@ function Define({ scene, still }) {
         {scene.text.split(/\*\*(.+?)\*\*/).map((part, k) => (k % 2 ? <strong key={k}>{part}</strong> : part))}
       </p>}
       {scene.points?.length > 0 && (
-        <dl className="sc-define-keys">
-          {scene.points.map(([label, text]) => (
-            <div key={label}><dt>{label}</dt><dd>{text}</dd></div>
-          ))}
-        </dl>
+        scene.points.some((point) => point[2]) ? (
+          <MultCards points={scene.points} />
+        ) : (
+          <dl className="sc-define-keys">
+            {scene.points.map(([label, text]) => (
+              <div key={label}><dt>{label}</dt><dd>{text}</dd></div>
+            ))}
+          </dl>
+        )
       )}
       {Example && (
         <figure className="sc-define-example">
@@ -1281,7 +1566,7 @@ function Place({ scene }) {
   );
 }
 
-const SCENES = { define: Define, place: Place, anatomy: Anatomy, vismap: VisMap, skit: Skit, dispatch: Dispatch, diagram: Diagram, lifecycle: Lifecycle, count: Count, crowd: Crowd, form: Form, box: Box, stamp: Stamp, pairs: Pairs, signs: Signs, tag: Tag, call: Call, ctor: Ctor, access: Access };
+const SCENES = { define: Define, place: Place, anatomy: Anatomy, vismap: VisMap, skit: Skit, dispatch: Dispatch, diagram: Diagram, lifecycle: Lifecycle, lifecompare: LifeCompare, count: Count, crowd: Crowd, form: Form, box: Box, stamp: Stamp, pairs: Pairs, signs: Signs, tag: Tag, read: Read, clue: Clue, call: Call, ctor: Ctor, access: Access };
 
 // still: no animation, the scene as it ends (used by the simple view).
 export default function Scene({ scene, still = false, prev = null }) {

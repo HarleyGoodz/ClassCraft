@@ -2612,6 +2612,7 @@
   margin: 0 0 0.75rem;
   color: var(--cc-faint);
   font-size: 0.85rem;
+  min-height: 1.3em;
 }
 
 .go1-board-tip code {
@@ -6670,3 +6671,488 @@ p.sc-define-rule .sc-define-tip { color: var(--cc-muted); font-size: 0.9rem; }
 /* The diagram keeps the width it has when the note is open, so opening only slides it left. */
 .sc-diagram .sc-diagram-figure { flex: 0 0 auto; width: min(700px, calc(100% - 266px)); max-width: none; }
 @media (max-width: 720px) { .sc-diagram .sc-diagram-figure { width: 100%; } }
+
+/* ================= read: a sentence read part by part into a UML line ================= */
+.sc-read {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(100%, 720px);
+}
+/* Tall lines leave room for the labels that appear above the phrases. */
+.sc-read-sentence {
+  margin: 0;
+  padding: 0.55rem 1rem 0.35rem;
+  color: var(--cc-muted);
+  font-size: 1.08rem;
+  line-height: 2.9;
+  text-align: center;
+}
+.sc-read-phrase {
+  position: relative;
+  padding: 0.12em 0.3em;
+  border-radius: 4px;
+  border-bottom: 1px dashed var(--cc-line-3);
+  color: var(--cc-ink);
+  white-space: nowrap;
+  animation: sc-read-lit 0.5s ease-out var(--d) forwards;
+}
+.sc-read-tag,
+.sc-read-label {
+  color: var(--tone);
+  font-family: var(--cc-font-body);
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0;
+  animation: sc-read-label 0.35s ease-out var(--d) forwards;
+}
+.sc-read-tag {
+  position: absolute;
+  bottom: calc(100% + 0.15rem);
+  left: 50%;
+  transform: translate(-50%, 4px);
+}
+.sc-read-given {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  color: var(--cc-faint);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.sc-read-given code {
+  padding: 0.2rem 0.55rem;
+  border: 1px solid color-mix(in srgb, var(--cc-err) 55%, transparent);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--cc-err) 8%, transparent);
+  color: var(--cc-ink);
+  font-size: 0.98rem;
+  letter-spacing: 0;
+  text-transform: none;
+  animation: sc-read-struck 0.4s ease-out var(--done) forwards;
+}
+.sc-read-arrow {
+  color: var(--cc-faint);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.sc-read-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.7rem 1.9rem 3rem;
+  border: 1px solid var(--cc-line-2, var(--cc-line));
+  border-radius: 6px;
+  background: var(--cc-sunken);
+  animation: sc-read-whole 0.6s ease-out var(--done) forwards;
+}
+.sc-read-line code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--cc-faint);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.22rem;
+  white-space: pre;
+}
+/* Each blank: a dashed underline the width of its piece, until the piece drops in. */
+.sc-read-piece {
+  position: relative;
+  display: inline-block;
+  border-bottom: 2px dashed var(--cc-line-3);
+  animation: sc-read-slot 0.4s ease-out var(--d) forwards;
+}
+.sc-read-text {
+  display: inline-block;
+  color: var(--tone);
+  font-weight: 700;
+  opacity: 0;
+  transform: translateY(-0.7em);
+  animation: sc-read-drop 0.45s cubic-bezier(.3, 1.4, .5, 1) var(--d) forwards;
+}
+.sc-read-label {
+  position: absolute;
+  top: calc(100% + 0.35rem);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translate(-50%, -4px);
+}
+.sc-read-fix {
+  color: var(--cc-warn);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+}
+.sc-read-piece.is-fixed .sc-read-text {
+  border-radius: 3px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--cc-warn) 70%, transparent);
+}
+.sc-read-done {
+  color: var(--cc-lime);
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  animation: sc-read-show 0.4s ease-out var(--done) forwards;
+}
+@keyframes sc-read-lit {
+  0% { transform: none; }
+  40% { transform: scale(1.06); }
+  100% {
+    transform: none;
+    border-bottom-color: transparent;
+    background: color-mix(in srgb, var(--tone) 16%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--tone);
+  }
+}
+@keyframes sc-read-label { to { opacity: 1; transform: translate(-50%, 0); } }
+/* A label moved off its row so it doesn't overlap the one before it. */
+.sc-read-tag.is-low { bottom: auto; top: calc(100% + 0.15rem); }
+.sc-read-label.is-low { top: calc(100% + 1.25rem); }
+@keyframes sc-read-show { to { opacity: 1; } }
+@keyframes sc-read-slot { to { border-bottom-color: transparent; } }
+@keyframes sc-read-drop { to { opacity: 1; transform: none; } }
+@keyframes sc-read-struck { to { opacity: 0.55; text-decoration: line-through; text-decoration-color: var(--cc-err); } }
+@keyframes sc-read-whole { to { border-color: var(--cc-lime); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-lime) 18%, transparent); } }
+@media (max-width: 600px) {
+  .sc-read-sentence { font-size: 0.98rem; }
+  .sc-read-line code { font-size: 1rem; }
+  .sc-read-line { max-width: 100%; box-sizing: border-box; overflow-x: auto; }
+}
+
+/* ================= Drawing lines freely (harder association sets) ================= */
+.uml-class.is-connectable {
+  cursor: crosshair;
+  touch-action: none;
+  outline: none;
+}
+.uml-class.is-connectable:hover rect,
+.uml-class.is-connectable:focus-visible rect,
+.uml-class.is-armed rect,
+.uml-class.is-target rect {
+  stroke: var(--cc-lime);
+}
+.uml-class.is-armed rect,
+.uml-class.is-target rect,
+.uml-class.is-connectable:focus-visible rect {
+  stroke-width: 2;
+}
+.uml-class.is-target rect {
+  fill: color-mix(in srgb, var(--cc-lime) 8%, var(--cc-panel));
+}
+/* The line being drawn, from the first box to the pointer. */
+.uml-wire {
+  stroke: var(--cc-lime);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  pointer-events: none;
+}
+/* The kind of line being drawn, shown as a label in the bar (not dragged). */
+.go3-piece.is-static {
+  cursor: default;
+}
+.go3-piece.is-static:hover {
+  border-color: var(--cc-line-3);
+  box-shadow: none;
+  transform: none;
+}
+/* Show me how: the wire follows the pointer, then the line takes its place. */
+.go3-demo-wire {
+  stroke: var(--cc-lime);
+  stroke-width: 2;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: go3-demo-wire 3.2s ease-in-out infinite;
+}
+@keyframes go3-demo-wire {
+  0%, 10% { stroke-dashoffset: 1; opacity: 1; }
+  50% { stroke-dashoffset: 0; opacity: 1; }
+  56%, 100% { stroke-dashoffset: 0; opacity: 0; }
+}
+.go3-demo-box.is-target rect {
+  animation: go3-demo-target 3.2s ease-in-out infinite;
+}
+@keyframes go3-demo-target {
+  0%, 40% { stroke: var(--cc-blue-line); }
+  46%, 56% { stroke: var(--cc-lime); }
+  64%, 100% { stroke: var(--cc-blue-line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go3-demo-wire { animation: none; opacity: 0; }
+  .go3-demo-box.is-target rect { animation: none; }
+}
+/* A selected line that was graded keeps its colour, so a wrong one still reads as wrong. */
+.uml-link.is-picked.is-wrong .uml-line,
+.uml-link.is-picked.is-wrong .uml-symbol { stroke: var(--cc-err); }
+.uml-link.is-picked.is-right .uml-line,
+.uml-link.is-picked.is-right .uml-symbol { stroke: var(--cc-ok); }
+
+/* lifecycle: once the whole is deleted, the objects slide left and a note grows in beside them. */
+.sc-life-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  width: 100%;
+  transition: gap 0.45s ease;
+}
+.sc-life.is-deleted .sc-life-row { gap: 1.5rem; }
+.sc-life-row .sc-life-stage { flex: 0 0 auto; }
+.sc-life-note {
+  flex: 0 0 0;
+  width: 0;
+  max-width: 0;
+  margin: 0;
+  overflow: hidden;
+  opacity: 0;
+  text-align: left;
+  transition: flex-basis 0.45s ease, width 0.45s ease, max-width 0.45s ease, opacity 0.3s ease 0.15s;
+}
+.sc-life.is-deleted .sc-life-note { flex-basis: 260px; width: 260px; max-width: 260px; opacity: 1; }
+.sc-life-note > * { width: 260px; box-sizing: border-box; }
+.sc-life-note .is-gone .sc-line-kind { color: var(--cc-err); }
+.sc-life-note .is-kept .sc-line-kind { color: var(--cc-ok); }
+/* The prompt keeps its place when it fades, so nothing below moves. */
+.sc-life-prompt { transition: opacity 0.3s ease; }
+.sc-life-prompt.is-gone { opacity: 0; }
+@media (max-width: 720px) {
+  .sc-life-row { flex-direction: column; }
+  .sc-life.is-deleted .sc-life-note { flex-basis: auto; width: 100%; max-width: 300px; }
+  .sc-life-note > * { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-life-row, .sc-life-note { transition: none; }
+}
+.sc-life-note .sc-note { width: 100%; max-width: none; box-sizing: border-box; margin: 0; }
+/* Drawing with more than one kind: the kind the next line gets is pressed. */
+.go3-piece.is-pick { cursor: pointer; }
+.go3-piece.is-pick.is-on {
+  border-color: var(--cc-lime);
+  background: color-mix(in srgb, var(--cc-lime) 10%, var(--cc-surface));
+  box-shadow: inset 0 -2px 0 var(--cc-lime);
+}
+.go3-demo-solid line { stroke: var(--cc-wire); stroke-width: 2; }
+/* The line note while drawing: its texts stacked in one cell, so the bar's height never changes. */
+.go3-note-stack { display: grid; align-items: center; }
+.go3-note-stack > span { grid-area: 1 / 1; }
+.go3-note-stack > .is-ghost { visibility: hidden; }
+
+/* lifecompare: two wholes side by side, each with its own delete; the note shows under it. */
+.sc-life-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+  width: 100%;
+  align-items: start;
+}
+.sc-life-side { gap: 0.8rem; }
+.sc-life-side .sc-life-parts { gap: 0.4rem; }
+.sc-life-side .sc-life-part { padding: 0.35rem 0.55rem; font-size: 0.76rem; }
+.sc-life-below {
+  display: grid;
+  width: min(100%, 280px);
+  text-align: left;
+}
+.sc-life-below > * { grid-area: 1 / 1; }
+.sc-life-below > .is-ghost { visibility: hidden; }
+.sc-life-below > .sc-log { align-self: start; margin: 0; text-align: center; }
+.sc-life-below > .is-on { animation: go1-in 0.35s ease both; }
+.sc-life-below .sc-note { width: 100%; max-width: none; box-sizing: border-box; margin: 0; }
+.sc-life-below .is-gone .sc-line-kind { color: var(--cc-err); }
+.sc-life-below .is-kept .sc-line-kind { color: var(--cc-ok); }
+@media (max-width: 720px) {
+  .sc-life-compare { grid-template-columns: 1fr; }
+}
+/* lifecompare, folding: a part that opens and closes its own height. */
+.sc-life-fold {
+  display: grid;
+  grid-template-rows: 1fr;
+  width: min(100%, 280px);
+  opacity: 1;
+  transition: grid-template-rows 0.45s ease, opacity 0.3s ease;
+}
+.sc-life-fold > * { min-height: 0; overflow: hidden; }
+.sc-life-fold.is-shut { grid-template-rows: 0fr; opacity: 0; }
+.sc-life-fold > .sc-log { margin: 0; text-align: center; }
+.sc-life-side { gap: 0.8rem; }
+.sc-life-side > .sc-life-fold.is-shut { margin-top: -0.8rem; }
+.sc-life-side > .sc-life-fold { transition: grid-template-rows 0.45s ease, opacity 0.3s ease, margin-top 0.45s ease; }
+.sc-life-below { display: grid; }
+.sc-life-below > div { grid-area: auto; }
+/* The parts stay on one row. */
+.sc-life-side .sc-life-parts { flex-wrap: nowrap; gap: 0.35rem; }
+.sc-life-side .sc-life-part { padding: 0.3rem 0.45rem; font-size: 0.72rem; white-space: nowrap; }
+.sc-life-compare { align-items: center; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-life-fold, .sc-life-side > .sc-life-fold { transition: none; }
+}
+/* The story box sizes itself from every step's hidden copy. In the copy of a compare step, the
+   notes are open, so the box already has room for them: the live step starts in the middle and
+   grows into that room, and the box never changes height. */
+.go1-story-layer.is-ghost .sc-life-fold.sc-life-below { grid-template-rows: 1fr; margin-top: 0; }
+.go1-story-layer.is-ghost .sc-life-fold:not(.sc-life-below) { grid-template-rows: 0fr; margin-top: -0.8rem; }
+.go3-tray > .go3-note-stack { flex: 1 1 11rem; min-width: 0; }
+
+/* Multiplicity's first page: a card for each way of writing it. The stacks are the amounts it
+ * allows (an empty dashed slot is zero; "…" is "and more"). They pop in card by card. */
+.sc-mult-cards { list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(7.6rem, 1fr)); gap: 0.6rem; }
+.sc-mult-card {
+  display: flex; flex-direction: column; align-items: center; gap: 0.35rem;
+  padding: 0.8rem 0.5rem 0.7rem; border: 1px solid var(--cc-blue-line); border-radius: 6px;
+  background: color-mix(in srgb, var(--cc-panel) 70%, transparent);
+  animation: sc-mult-in 0.4s ease-out both; animation-delay: calc(var(--k) * 0.12s);
+}
+.sc-mult-sym { font-family: var(--cc-mono, monospace); font-size: 1.6rem; font-weight: 700; color: var(--cc-lime); line-height: 1.1; }
+.sc-mult-means { color: var(--cc-ink); font-size: 0.85rem; }
+.sc-mult-stacks { display: flex; align-items: flex-end; justify-content: center; gap: 0.3rem; min-height: 2.6rem; margin-top: 0.15rem; }
+.sc-mult-stack { display: flex; flex-direction: column-reverse; gap: 2px; }
+.sc-mult-stack i { width: 0.75rem; height: 0.55rem; border-radius: 2px; background: var(--cc-blue); }
+.sc-mult-stack.is-zero i { background: transparent; border: 1px dashed var(--cc-muted); box-sizing: border-box; }
+.sc-mult-more { color: var(--cc-muted); font-weight: 700; line-height: 0.6; }
+.sc-mult-of { color: var(--cc-muted); font-size: 0.75rem; text-align: center; }
+.sc-define.is-still .sc-mult-card { animation: none; }
+@keyframes sc-mult-in { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .sc-mult-card { animation: none; } }
+
+/* clue: a sentence, its clue words lit up, then the answer they lead to and why. */
+.sc-clue { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: 0.9rem; width: min(100%, 44rem); }
+.sc-clue-row { display: grid; gap: 0.35rem; padding: 0.7rem 0.9rem; border-left: 2px solid var(--tone); background: var(--cc-sunken); animation: sc-clue-in 0.4s ease-out both; animation-delay: var(--d); }
+.sc-clue-sentence { margin: 0; color: var(--cc-text); font-size: 1.02rem; line-height: 1.55; }
+.sc-clue-mark {
+  padding: 0 0.15rem; color: var(--cc-ink); background: linear-gradient(color-mix(in srgb, var(--tone) 30%, transparent), color-mix(in srgb, var(--tone) 30%, transparent)) no-repeat left / 0% 100%;
+  box-shadow: inset 0 -2px 0 var(--tone); animation: sc-clue-mark 0.6s ease-out forwards; animation-delay: calc(var(--d) + 0.5s);
+}
+.sc-clue-result { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.6rem; animation: sc-clue-in 0.4s ease-out both; animation-delay: calc(var(--d) + 1.1s); }
+.sc-clue-arrow { color: var(--tone); font-weight: 700; }
+.sc-clue-line { font-family: var(--cc-font-mono); color: var(--cc-ink); font-size: 0.95rem; }
+.sc-clue-verdict { padding: 0.05rem 0.45rem; border: 1px solid var(--tone); color: var(--tone); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; }
+.sc-clue-because { color: var(--cc-muted); font-size: 0.9rem; }
+.sc-clue.is-still .sc-clue-row, .sc-clue.is-still .sc-clue-result { animation: none; }
+.sc-clue.is-still .sc-clue-mark { animation: none; background-size: 100% 100%; }
+@keyframes sc-clue-in { from { opacity: 0; transform: translateY(5px); } }
+@keyframes sc-clue-mark { to { background-size: 100% 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .sc-clue-row, .sc-clue-result { animation: none; }
+  .sc-clue-mark { animation: none; background-size: 100% 100%; }
+}
+
+/* access: once a line runs, the scene glides left and a note of what happened grows in beside it. */
+.sc-access { flex-direction: column; gap: 0.9rem; }
+.sc-access-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  width: 100%;
+}
+.sc-access-side {
+  flex: 0 0 0;
+  width: 0;
+  max-width: 0;
+  margin: 0 0 0 -1.25rem;
+  overflow: hidden;
+  opacity: 0;
+  text-align: left;
+  transition: flex-basis 0.45s ease, width 0.45s ease, max-width 0.45s ease, margin 0.45s ease, opacity 0.3s ease 0.15s;
+}
+.sc-access.is-run .sc-access-side { flex-basis: 250px; width: 250px; max-width: 250px; margin-left: 0; opacity: 1; }
+.sc-access-side > .sc-tip-stack { width: 250px; align-items: stretch; }
+.sc-access-card { display: flex; }
+.sc-access-card > .sc-note { flex: 1; align-content: start; justify-content: flex-start; }
+.sc-access-side .sc-note { width: 100%; max-width: none; box-sizing: border-box; margin: 0; }
+.sc-access-card.is-live { animation: go1-in 0.25s ease-out; }
+.sc-access-card.is-allowed .sc-line-kind { color: var(--cc-ok); }
+.sc-access-card.is-blocked .sc-line-kind { color: var(--cc-err); }
+.sc-access-card .sc-line-head code { white-space: normal; overflow-wrap: anywhere; }
+.sc-access-prompt { margin: 0; transition: opacity 0.3s ease; }
+.sc-access-prompt.is-gone { opacity: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .sc-access-side, .sc-access-prompt { transition: none; }
+  .sc-access-card.is-live { animation: none; }
+}
+/* The parts keep their size and the lines never wrap; the note makes room, not them. */
+.sc-access-row > :not(.sc-access-side) { flex-shrink: 0; }
+.sc-access .sc-run { white-space: nowrap; }
+.sc-access-hint { display: none; margin: 0; align-self: center; text-align: center; }
+/* Too narrow for the note beside it: the note has a kept space under the scene, and the hint
+   waits there until a line runs, so nothing moves. */
+.sc-access.is-below .sc-access-row { flex-wrap: wrap; row-gap: 1rem; }
+.sc-access.is-below .sc-access-side,
+.sc-access.is-below.is-run .sc-access-side { flex: 0 0 100%; width: 100%; max-width: none; margin: 0; opacity: 1; transition: none; }
+.sc-access.is-below .sc-access-side > .sc-tip-stack { width: min(100%, 460px); margin: 0 auto; }
+.sc-access.is-below .sc-access-hint { display: block; }
+.sc-access.is-below .sc-access-prompt { display: none; }
+/* The ATM screen keeps its two-line height when it only says "Access denied". */
+.sc-item-screen { min-height: 63px; box-sizing: border-box; justify-content: center; }
+/* Under it: before a run the parts (and the hint under them) sit in the middle of the kept space;
+   a run slides them up and the note fades in where the space opens. */
+.sc-access.is-below .sc-access-row > :not(.sc-access-side),
+.sc-access.is-below .sc-access-hint { transition: transform 0.45s ease, opacity 0.3s ease; }
+.sc-access.is-below:not(.is-run) .sc-access-row > :not(.sc-access-side),
+.sc-access.is-below:not(.is-run) .sc-access-hint { transform: translateY(var(--drop, 0px)); }
+.sc-access.is-below .sc-access-hint { align-self: start; }
+.sc-access.is-below.is-run .sc-access-hint { opacity: 0; }
+.sc-access.is-below .sc-access-card.is-live { animation: sc-access-rise 0.4s ease-out 0.2s both; }
+@keyframes sc-access-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sc-access.is-below .sc-access-row > :not(.sc-access-side),
+  .sc-access.is-below .sc-access-hint { transition: none; }
+  .sc-access.is-below .sc-access-card.is-live { animation: none; }
+}
+.sc-access-thing { display: flex; }
+.sc-access-slot { height: 1.6rem; box-sizing: border-box; }
+/* The message line keeps one height, whatever symbol it starts with. */
+.sc-item-msg { height: 1.25rem; line-height: 1.25rem; overflow: hidden; }
+.sc-item-tried.is-off { visibility: hidden; }
+
+/* A concept practised in Skill Development: where "Check yourself" was, Pip points the way there */
+.go1-practice { display: flex; align-items: flex-end; gap: 1.25rem; margin-top: 1.75rem; padding: 0 0.25rem; }
+.go1-practice .go1-practice-owl { flex: none; display: block; position: relative; z-index: 2; width: 210px; height: 176px; margin: 0 -48px -10px -30px; /* wide, so the wand has room when Pip leans right; it may cross the bubble's edge */ pointer-events: none; }
+.go1-practice .pip-dialog.go1-practice-bubble {
+  flex: 1;
+  min-height: 0;
+  padding: 20px 20px 14px;
+  cursor: default;
+  user-select: text;
+  animation: none;
+}
+.go1-practice-line { margin: 0; font-size: 18px; line-height: 1.45; font-variant-ligatures: none; /* the pixel font draws "fi" as one odd glyph */ }
+.go1-practice-line strong { color: var(--cc-lime); font-weight: 400; }
+.go1-practice .go1-practice-go {
+  display: flex;
+  align-items: center;
+  min-width: 15rem;
+  min-height: 40px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--cc-lime);
+  border-radius: var(--cc-radius);
+  background: var(--cc-lime);
+  color: var(--cc-on-lime);
+  font-family: var(--cc-font-mono);
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.go1-practice .go1-practice-go:hover { box-shadow: 4px 4px 0 var(--cc-ink); transform: translate(-2px, -2px); }
+.go1-practice .go1-practice-go:active { box-shadow: none; transform: none; }
+.go1-practice .go1-practice-go:focus-visible { outline: 2px solid var(--cc-ink); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .go1-practice { flex-direction: column; align-items: flex-start; }
+}

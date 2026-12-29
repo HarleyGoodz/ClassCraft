@@ -282,7 +282,7 @@ export default function Dashboard() {
     navigate("/", { replace: true });
   }
 
-  const skillExperiences = LEARNING_ACTIVITIES.slice(0, 4).map((activity) => {
+  const skillExperiences = LEARNING_ACTIVITIES.slice(0, 3).map((activity) => {
     const scenarios = getScenarioMetrics(attempts, activity.key);
     return {
       ...activity,

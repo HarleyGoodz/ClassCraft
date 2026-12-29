@@ -116,7 +116,6 @@ const BASE_CONCEPTS = [
       fieldLabel: "UML line",
       editor: "sign",
       prompt: "Seal the class: fix the lines that leak.",
-      how: "Click a sign to flip it. - hides a member: only the class itself can use it. + lets other classes use it. Read who uses each line.",
       sets: [
         {
           title: "BankAccount",
@@ -369,7 +368,6 @@ const BASE_CONCEPTS = [
       fieldLabel: "UML line",
       editor: "override",
       prompt: "Make each subclass override the parent's method.",
-      how: "Each subclass overrides the parent's method. Make its line match the parent's: the same sign, name, input types and return type (input names may differ). A method only the subclass has stays as it is.",
       sets: [
         {
           title: "Shapes",
@@ -430,6 +428,8 @@ const BASE_CONCEPTS = [
     title: "Spot the pillars",
     summary: "In a real diagram the four pillars work together: find each one at work.",
     requires: ["encapsulation", "abstraction", "inheritance-pillar", "polymorphism"],
+    // Practised in Skill Development instead of a "Check yourself" here (the check below is kept, unused).
+    practice: { path: "/skill-development/oop-class-modeling", activity: "OOP-Based Class Modeling", does: "model classes with the pillars at work: visibility, «abstract», inheritance and more" },
     check: {
       type: "sort",
       layout: "list",
