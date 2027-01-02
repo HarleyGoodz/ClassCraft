@@ -516,3 +516,54 @@ main.formation-guided.is-challenge > .gf-actions { animation-delay: 0.43s; }
   main.formation-guided.is-challenge::before,
   main.formation-guided.is-challenge > :is(.activity-topbar, .gf-head, .gf-scenario, .gf-stage, .gf-actions) { animation: none; }
 }
+
+/* "Finding these tricky?" (components/challenge/StuckPrompt.jsx): Pip on top, one line, one way forward. */
+.topic-confirm-dialog.stuck-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: min(100%, 460px);
+  padding: 0.5rem 2rem 1.75rem;
+  text-align: center;
+}
+.stuck-pip { display: block; width: 170px; height: 140px; pointer-events: none; }
+/* .topic-confirm-dialog.stuck-dialog: stronger than the theme's .topic-confirm-dialog rules. */
+.topic-confirm-dialog.stuck-dialog h2 { margin: 0.35rem 0 0.5rem; font-family: var(--cc-font-display); font-size: 1.4rem; }
+.topic-confirm-dialog.stuck-dialog p { margin: 0; color: var(--cc-text); font-size: 0.95rem; line-height: 1.5; text-wrap: balance; }
+
+.stuck-close {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  color: var(--cc-muted);
+  background: transparent;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.stuck-close:hover { color: var(--cc-ink); }
+.topic-confirm-dialog.stuck-dialog #stuck-line strong { color: var(--cc-ink); font-weight: 700; }
+.stuck-actions { display: flex; gap: 0.75rem; width: 100%; margin-top: 1.5rem; }
+.stuck-actions button {
+  flex: 1;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  white-space: nowrap;
+  border-radius: 0;
+  font-family: var(--cc-font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.stuck-go { border: 1px solid var(--cc-lime); color: var(--cc-on-lime); background: var(--cc-lime); }
+.stuck-stay { border: 1px solid var(--cc-line-3); color: var(--cc-ink); background: transparent; }
+.stuck-go:hover { box-shadow: 4px 4px 0 var(--cc-ink); transform: translate(-2px, -2px); }
+.stuck-stay:hover { border-color: var(--cc-ink); box-shadow: 4px 4px 0 var(--cc-line-3); transform: translate(-2px, -2px); }
+.stuck-actions button:focus-visible, .stuck-close:focus-visible { outline: 2px solid var(--cc-white); outline-offset: 3px; }

@@ -1,30 +1,41 @@
 /*
  * LogoutConfirm.jsx: the "Log out?" dialog every page's top bar uses.
  * useLogoutConfirm(text?) returns [ask, dialog]: pass ask as the nav's onLogout and render dialog in the page.
- * Cancel gets focus on open; Esc or a click outside closes it. While signing out both buttons stay the same, just
+ * Cancel gets focus on open, Tab stays inside, and focus goes back on close; Esc or a click outside closes it. While signing out both buttons stay the same, just
  * disabled; a sign-out error shows in the dialog instead of only the console.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
 import { storedUsername } from "../utils/storedSession";
+import { trapTab } from "../utils/dialogFocus";
 
 export function useLogoutConfirm(text = "Your progress is saved.") {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const panelRef = useRef(null);
+  // What had focus when the dialog opened (the Log out button): it gets focus back on close.
+  const backRef = useRef(null);
 
   useEffect(() => {
     if (!open) return undefined;
     const onKey = (event) => {
       if (event.key === "Escape" && !busy) setOpen(false);
+      trapTab(event, panelRef.current);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, busy]);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    return () => backRef.current?.focus?.();
+  }, [open]);
+
   function ask() {
+    backRef.current = document.activeElement;
     setError("");
     setOpen(true);
   }
@@ -49,6 +60,7 @@ export function useLogoutConfirm(text = "Your progress is saved.") {
       }}
     >
       <section
+        ref={panelRef}
         className="logout-confirm-dialog"
         role="alertdialog"
         aria-modal="true"

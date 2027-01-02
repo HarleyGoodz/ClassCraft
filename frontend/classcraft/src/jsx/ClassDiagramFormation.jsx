@@ -22,6 +22,7 @@ import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking"
 import { GuidedExperiencePrompt } from "../components/SkillPracticeStatus";
 import "../css/pip_tutor.css";
 import PartyPop from "../components/PartyPop";
+import { useStuckPrompt } from "../components/challenge/StuckPrompt";
 import TestAnswerKey from "../components/TestAnswerKey";
 import { acceptedVariants, challengeAnswer, gradeChallengeLines } from "../utils/formationGrade";
 import ActivityTopBar from "../components/ActivityTopBar";
@@ -99,6 +100,8 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
   const navigate = useNavigate();
   const { attempts, recordAttempt, trackingError } =
     useLearningAttemptTracking(initialAttempts);
+  // Challenge mode only: "Finding these tricky?" after misses in a row (null challenge = never).
+  const stuck = useStuckPrompt(challenge);
 
   const [username, setUsername] = useState(storedUsername);
 
@@ -212,6 +215,7 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
     if (isEmpty || locked) return;
     const result = evaluateBoard();
     if (result.isCorrect) setCelebrate(true);
+    stuck.report(result.correctElements, result.requiredElements);
     await save(result);
   };
 
@@ -410,6 +414,7 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
           </div>
         </div>
         <PartyPop active={celebrate} message={null} onDone={() => setCelebrate(false)} />
+        {stuck.prompt}
         {confirmSkip && (
           <SkipPrompt
             empty={isEmpty}

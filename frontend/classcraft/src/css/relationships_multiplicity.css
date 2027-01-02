@@ -682,7 +682,7 @@
   flex-direction: row;
   gap: 8px;
   min-height: 44px;
-  animation: rel-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation: rel-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 .rel-object--part .rel-icon {
@@ -807,7 +807,7 @@
 
 .mult-notation {
   display: inline-block;
-  animation: rel-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: rel-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mult-stage {
@@ -864,7 +864,7 @@
   min-width: 70px;
   padding: 16px 6px 0;
   font-size: 0.78rem;
-  animation: rel-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: rel-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .mult-leaf::before {
@@ -1022,7 +1022,7 @@
   border-style: solid;
   border-color: var(--cc-ok);
   background: var(--cc-ok-bg);
-  animation: rel-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: rel-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .relationship-drop-zone.is-incorrect {

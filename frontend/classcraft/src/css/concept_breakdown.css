@@ -1173,10 +1173,10 @@
   white-space: nowrap;
   box-shadow: 0 4px 10px rgb(0 0 0 / 35%);
   transform: translateX(-50%);
-  animation: sc-thing-toast 0.4s cubic-bezier(0.25, 1.5, 0.5, 1) both;
+  animation: sc-thing-toast 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes sc-thing-toast { from { opacity: 0; transform: translate(-50%, 8px) scale(0.8); } }
-.sc-thing.is-made { animation: sc-thing-made 0.5s cubic-bezier(0.25, 1.4, 0.5, 1) both; }
+.sc-thing.is-made { animation: sc-thing-made 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes sc-thing-made { from { opacity: 0; transform: translateY(-14px) scale(0.85); } }
 .sc-thing.is-name { animation: sc-thing-name 0.9s ease-out; }
 @keyframes sc-thing-name {
@@ -1746,7 +1746,7 @@
   font-size: 0.78rem;
   font-weight: 900;
   transform: rotate(12deg);
-  animation: sc-item-stick 0.45s cubic-bezier(0.25, 1.5, 0.5, 1) both;
+  animation: sc-item-stick 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes sc-item-stick { from { opacity: 0; transform: rotate(12deg) scale(2.2); } }
 .sc-item-stamp {
@@ -1763,7 +1763,7 @@
   text-transform: uppercase;
   opacity: 0.85;
   transform: translate(-50%, -50%) rotate(-14deg);
-  animation: sc-item-stamp 0.35s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation: sc-item-stamp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   pointer-events: none;
 }
 @keyframes sc-item-stamp { from { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(2); } }
@@ -2259,7 +2259,7 @@
 
 /* Marked: tinted in the label colour. The label buttons above act as the legend. */
 .go1-word.is-marked {
-  border-bottom: 3px solid var(--tone);
+  border-bottom: 2px solid var(--tone);
   background: color-mix(in srgb, var(--tone) 30%, transparent);
   box-shadow: inset 0 0 0 1.5px var(--tone);
 }
@@ -3979,8 +3979,8 @@
   text-align: center;
   cursor: grab;
   touch-action: none;
-  transition: transform 0.22s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.2s;
-  animation: go1-deal 0.38s cubic-bezier(0.2, 1.2, 0.4, 1);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s;
+  animation: go1-deal 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .go1-card:focus-visible {
@@ -4344,7 +4344,7 @@
 }
 
 /* jump: a happy hop, arms up */
-.sc-person.is-jump { animation: sc-hop 0.6s cubic-bezier(0.3, 1.6, 0.5, 1); }
+.sc-person.is-jump { animation: sc-hop 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
 .sc-person.is-jump .sc-person-arm,
 .sc-person.is-jump .sc-person-hand {
   transform-box: view-box;
@@ -4644,7 +4644,7 @@
   background: color-mix(in srgb, var(--cc-lime) 14%, var(--cc-surface));
   color: var(--cc-ink);
   font-size: 0.78rem;
-  animation: sc-call-drop 0.45s cubic-bezier(0.25, 1.4, 0.5, 1) both;
+  animation: sc-call-drop 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* A short arrow from the message down into the box. */
@@ -5080,7 +5080,7 @@
   border-radius: 3px;
   font-size: 0.72rem;
   font-weight: 800;
-  animation: sc-vm-stamp 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  animation: sc-vm-stamp 0.35s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(0.15s + var(--vm-i) * 0.18s);
 }
 
@@ -6478,10 +6478,10 @@ p.sc-define-rule .sc-define-tip { color: var(--cc-muted); font-size: 0.9rem; }
 .go4-kid-call {
   justify-self: start; padding: 0.12rem 0.45rem; border: 1px solid var(--cc-line-3, #3a4a66); border-radius: 3px;
   background: var(--cc-surface); color: var(--cc-ink); font-size: 0.8rem; font-weight: 700;
-  opacity: 0; animation: go4-call-in 0.4s cubic-bezier(.2,.9,.3,1.2) forwards; animation-delay: var(--at);
+  opacity: 0; animation: go4-call-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: var(--at);
 }
 .go4-kid-call span { color: var(--cc-lime); font-size: 0.65rem; margin-right: 0.1rem; }
-.go4-kid-run.is-off .go4-kid-call { animation: go4-call-in 0.4s cubic-bezier(.2,.9,.3,1.2) forwards, go4-call-off 0.5s ease forwards; animation-delay: var(--at), calc(var(--at) + 0.45s); }
+.go4-kid-run.is-off .go4-kid-call { animation: go4-call-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards, go4-call-off 0.5s ease forwards; animation-delay: var(--at), calc(var(--at) + 0.45s); }
 
 .go4-kid-miss {
   margin: 0; color: var(--cc-muted); font-size: 0.8rem; line-height: 1.4;
@@ -6522,11 +6522,11 @@ p.sc-define-rule .sc-define-tip { color: var(--cc-muted); font-size: 0.9rem; }
   --t-out: calc(var(--t-work) + var(--work) * 0.6s + 0.1s);
 }
 .go4-obj {
-  position: relative; opacity: 0; animation: go4-obj-in 0.45s cubic-bezier(.25,1.4,.5,1) forwards; animation-delay: calc(var(--at) + 0.15s);
+  position: relative; opacity: 0; animation: go4-obj-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: calc(var(--at) + 0.15s);
 }
 .go4-obj.sc-thing { width: 100%; box-sizing: border-box; box-shadow: 0 6px 14px rgb(0 0 0 / 30%); }
 .go4-obj.sc-thing.is-compact { padding: 0.55rem 0.65rem 0.6rem; font-size: 0.85em; }
-.go4-kid-run.is-off .go4-obj { animation: go4-obj-in 0.45s cubic-bezier(.25,1.4,.5,1) forwards, go4-obj-off 0.5s ease forwards; animation-delay: calc(var(--at) + 0.15s), calc(var(--at) + 0.75s); }
+.go4-kid-run.is-off .go4-obj { animation: go4-obj-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards, go4-obj-off 0.5s ease forwards; animation-delay: calc(var(--at) + 0.15s), calc(var(--at) + 0.75s); }
 
 /* The method button gets pressed by the call; a non-override bounces it. */
 .go4-obj-btn { cursor: default; animation: go4-press 0.4s ease forwards; animation-delay: calc(var(--at) + 0.5s); }
@@ -6551,7 +6551,7 @@ p.sc-define-rule .sc-define-tip { color: var(--cc-muted); font-size: 0.9rem; }
   position: absolute; right: 0.5rem; bottom: -0.7rem; padding: 0.12rem 0.55rem; border-radius: 999px;
   background: var(--cc-lime); color: #10140a; font-family: var(--cc-font-mono, monospace); font-size: 0.8rem; font-weight: 800;
   box-shadow: 0 4px 10px rgb(0 0 0 / 35%); opacity: 0;
-  animation: go4-out 0.45s cubic-bezier(.2,.9,.3,1.3) forwards; animation-delay: var(--t-out);
+  animation: go4-out 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: var(--t-out);
 }
 .go4-obj-out::before { content: "returns "; font-weight: 600; opacity: 0.7; }
 .go4-kid-run.is-ok:has(.go4-obj-out) { padding-bottom: 1.2rem; }
@@ -6593,7 +6593,7 @@ p.sc-define-rule .sc-define-tip { color: var(--cc-muted); font-size: 0.9rem; }
 .go4-obj-bubble {
   position: absolute; top: -0.9rem; left: 2.9rem; padding: 0.2rem 0.55rem; border-radius: 10px 10px 10px 2px;
   background: #fff; color: #1a1f2b; font-size: 0.85rem; font-weight: 800; box-shadow: 0 4px 10px rgb(0 0 0 / 35%);
-  opacity: 0; transform-origin: bottom left; animation: go4-out 0.45s cubic-bezier(.2,.9,.3,1.3) forwards; animation-delay: var(--t-out);
+  opacity: 0; transform-origin: bottom left; animation: go4-out 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards; animation-delay: var(--t-out);
 }
 .go4-kid-run.is-ok:has(.go4-obj-bubble) { padding-top: 1.2rem; }
 .go4-kid-run.is-ok:has(.go4-obj-bubble) .go4-kid-call { margin-bottom: 0.7rem; }
@@ -6778,7 +6778,7 @@ p.sc-define-rule .sc-define-tip { color: var(--cc-muted); font-size: 0.9rem; }
   font-weight: 700;
   opacity: 0;
   transform: translateY(-0.7em);
-  animation: sc-read-drop 0.45s cubic-bezier(.3, 1.4, .5, 1) var(--d) forwards;
+  animation: sc-read-drop 0.45s cubic-bezier(0.22, 1, 0.36, 1) var(--d) forwards;
 }
 .sc-read-label {
   position: absolute;

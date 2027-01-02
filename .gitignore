@@ -20,3 +20,5 @@ target/
 Thumbs.db
 
 /docs/
+.agents/
+.claude/skills/

@@ -98,7 +98,7 @@
 .gf-row.is-ok { background: var(--cc-ok-bg); border: 1px solid var(--cc-ok-line); animation: gf-flash 0.7s ease-out; }
 .gf-row.is-wrong { background: var(--cc-err-bg); border: 1px solid var(--cc-err-line); animation: gf-shake 0.45s ease-in-out; }
 .gf-row.is-wrong code { text-decoration: line-through; text-decoration-color: var(--cc-err); }
-.gf-row-mark { font-weight: 800; display: inline-block; animation: gf-stamp 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s backwards; }
+.gf-row-mark { font-weight: 800; display: inline-block; animation: gf-stamp 0.45s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards; }
 .gf-row.is-ok .gf-row-mark { color: var(--cc-ok); }
 .gf-row.is-wrong .gf-row-mark { color: var(--cc-err); }
 .cdf-uml-class .gf-row.is-done { justify-content: center; gap: 0.6rem; }
@@ -260,7 +260,7 @@
 
 /* Adaptive help: the rules shown before a kind the learner keeps missing, and the lesson Pip
    suggests. */
-.gf-boost { margin-top: 0.55rem; padding: 0.45rem 0.6rem; border-left: 3px solid var(--cc-warn, #ffd36b); background: color-mix(in srgb, var(--cc-warn, #ffd36b) 8%, transparent); border-radius: 0 6px 6px 0; }
+.gf-boost { margin-top: 0.55rem; padding: 0.45rem 0.6rem; border: 1px solid var(--cc-warn-line, #6b5a2a); background: color-mix(in srgb, var(--cc-warn, #ffd36b) 6%, transparent); border-radius: 6px; }
 .gf-boost .gf-rules-head { margin-top: 0 !important; }
 .gf-review { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin-top: 0.6rem; padding-top: 0.55rem; border-top: 1px dashed var(--cc-line-3); font-size: 0.88rem; color: var(--cc-text); }
 .gf-review p { flex: 1 1 220px; margin: 0; }
@@ -585,7 +585,7 @@ button.gf-row.is-viewing { box-shadow: 0 0 0 2px var(--pip-gold), 0 0 16px rgb(2
 
 /* ---- A whole class right: the rows light up in a wave, a stamp lands, stars fill ---- */
 .gf-box.is-complete .gf-row.is-done {
-  animation: gf-wave 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation: gf-wave 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: calc(var(--i, 0) * 110ms + 80ms);
 }
 @keyframes gf-wave {
@@ -612,7 +612,7 @@ button.gf-row.is-viewing { box-shadow: 0 0 0 2px var(--pip-gold), 0 0 16px rgb(2
   box-shadow: 0 0 0 3px var(--cc-lime, #c6f13a), 4px 6px 0 3px rgb(0 0 0 / 45%);
   transform: rotate(-7deg);
   pointer-events: none;
-  animation: gf-stamp-in 0.5s cubic-bezier(0.2, 1.8, 0.4, 1) 0.65s backwards;
+  animation: gf-stamp-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.65s backwards;
 }
 .gf-stamp::after {
   content: "";
@@ -639,7 +639,7 @@ button.gf-row.is-viewing { box-shadow: 0 0 0 2px var(--pip-gold), 0 0 16px rgb(2
   line-height: 1.1;
   color: var(--cc-lime, #c6f13a);
   text-shadow: 3px 3px 0 #2c3a00;
-  animation: gf-win-title 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s backwards;
+  animation: gf-win-title 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.3s backwards;
 }
 @keyframes gf-win-title { from { opacity: 0; transform: translateY(8px) scale(0.7); } }
 .gf-win-stars { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -650,7 +650,7 @@ button.gf-row.is-viewing { box-shadow: 0 0 0 2px var(--pip-gold), 0 0 16px rgb(2
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 .gf-win-stars i.is-on { background: var(--pip-gold); animation: gf-star-on 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--i) * 0.15s + 0.5s); }
-.gf-win-stars i.is-new { animation: gf-star-new 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) backwards, gf-star-glow 1.4s ease-in-out 1.6s 3; animation-delay: calc(var(--i) * 0.15s + 0.7s), 1.8s; }
+.gf-win-stars i.is-new { animation: gf-star-new 0.9s cubic-bezier(0.22, 1, 0.36, 1) backwards, gf-star-glow 1.4s ease-in-out 1.6s 3; animation-delay: calc(var(--i) * 0.15s + 0.7s), 1.8s; }
 @keyframes gf-star-on { from { transform: scale(0); } }
 .gf-win-count { margin-left: 4px; color: var(--pip-gold); font-size: 0.85em; }
 @keyframes gf-star-new {
@@ -686,7 +686,7 @@ button.gf-row.is-viewing { box-shadow: 0 0 0 2px var(--pip-gold), 0 0 16px rgb(2
 .gf-dialog .gf-notes { margin-top: 0.6rem; padding-top: 0.5rem; border-top: 1px dashed rgb(255 255 255 / 25%); }
 /* A correct class: the lines light up in a wave, like the guided page. */
 .gf-box.is-complete .cdf-type-row {
-  animation: gf-wave 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation: gf-wave 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: calc(var(--i, 0) * 110ms + 80ms);
 }
 @media (max-width: 1100px) {
@@ -950,7 +950,7 @@ body:has(.formation-guided.is-challenge .gf-actions) .pip-launcher { bottom: 84p
 .formation-guided .gf-row.is-done .gf-row-mark.gf-row-star.is-on {
   background: var(--pip-gold);
   filter: drop-shadow(0 0 4px rgb(255 211 77 / 60%));
-  animation: gf-star-stamp 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.25) 0.2s backwards;
+  animation: gf-star-stamp 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.2s backwards;
 }
 @keyframes gf-star-stamp {
   0% { transform: scale(3) rotate(-30deg); opacity: 0; }

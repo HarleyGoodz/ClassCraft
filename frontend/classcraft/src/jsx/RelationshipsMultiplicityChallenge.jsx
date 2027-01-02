@@ -31,6 +31,7 @@ import ChallengeGate from "../components/challenge/ChallengeGate";
 import ChallengeTopNav from "../components/challenge/ChallengeTopNav";
 import ActivityTopBar from "../components/ActivityTopBar";
 import PartyPop from "../components/PartyPop";
+import { useStuckPrompt } from "../components/challenge/StuckPrompt";
 import TestAnswerKey from "../components/TestAnswerKey";
 import { SkipPrompt } from "../components/guided/GuidedParts";
 import UmlDiagram from "../components/go1/UmlDiagram";
@@ -78,6 +79,7 @@ export function RelationshipsMultiplicityChallengeActivity({ questions }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { recordAttempt, trackingError } = useLearningAttemptTracking(location.state?.learningAttempts);
+  const stuck = useStuckPrompt(CHALLENGE);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const scenario = questions[currentIndex];
@@ -250,6 +252,7 @@ export function RelationshipsMultiplicityChallengeActivity({ questions }) {
     setIsSubmitted(true);
     setSelected(null);
     if (perfect) setCelebrate(true);
+    stuck.report(Math.max(0, points - extras.length), maxPoints);
     await save();
   }
 
@@ -521,6 +524,7 @@ export function RelationshipsMultiplicityChallengeActivity({ questions }) {
         </div>
 
         <PartyPop active={celebrate} message={null} onDone={() => setCelebrate(false)} />
+        {stuck.prompt}
         {confirmSkip && (
           <SkipPrompt
             empty={!anyPlaced}
