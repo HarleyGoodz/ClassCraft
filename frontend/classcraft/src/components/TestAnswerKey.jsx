@@ -2,9 +2,10 @@
  * TestAnswerKey.jsx: testing only. A "Show answer key" button that reveals the answers under
  * the board in the guided and Challenge activities.
  * Shown only while SHOW_ANSWER_KEY (formationGuided.js) is true; set it to false before release.
- * answers: one entry per part, in order. Each is a string, or { head, options, note } to list
+ * answers: one entry per part, in order. Each is a string, or { head, options, note, also } to list
  *   every answer that part accepts (head: what the part is; options: each accepted answer;
- *   note: a rule that also counts, such as "List<Item> counts as List").
+ *   note: a rule that also counts, such as "List<Item> counts as List"; also: [{ label, items }],
+ *   more names or types that count, shown smaller under the options).
  * current: the index to highlight (the part being asked), or -1.
  * tools: other testing buttons to show beside it (the Retry buttons).
  */
@@ -35,6 +36,12 @@ export default function TestAnswerKey({ answers, current = -1, tools = null }) {
                   <span className="gf-answer-options">
                     {part.options.map((option) => <code key={option}>{option}</code>)}
                     {part.note && <span className="gf-answer-note">{part.note}</span>}
+                    {part.also?.filter((group) => group.items.length).map((group) => (
+                      <span key={group.label} className="gf-answer-also">
+                        <span className="gf-answer-also-label">{group.label}:</span>
+                        {group.items.map((item) => <code key={item}>{item}</code>)}
+                      </span>
+                    ))}
                   </span>
                 </li>
               );

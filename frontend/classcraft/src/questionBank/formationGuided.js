@@ -8,12 +8,16 @@
  *   - attributes: [{ names, types }]: accepted names (camelCase) and types, in the order Pip asks.
  *   - methods: [{ names, returns }]: accepted names and return types.
  * Visibility is the same everywhere: attributes are - private, methods are + public.
- * The ids match SCENARIOS in classDiagramFormation.jsx (title comes from there).
+ *   - level: 1 (unset), 2 or 3. The next question's level follows the streak (levelFor in
+ *     guidedUtils.js), so the third in a row is close to a Challenge question.
+ * Ids 1 to 10 match SCENARIOS in classDiagramFormation.jsx (their title comes from there); the
+ * newer ones carry their own title.
  */
 const ID_TYPES = ["int", "long", "String"];
 const TEXT = ["String"];
 const DECIMAL = ["double", "float"];
 const NUMBER = ["int", "long", "double", "float"];
+const BOOL = ["boolean"];
 // A date or time can also be kept as text or as a number (a timestamp), so those count too.
 const DATE = ["DateTime", "Date", "LocalDateTime", "LocalDate", "LocalTime", "Time", "Timestamp", "String", "int", "long"];
 
@@ -31,7 +35,7 @@ export const GUIDED_FORMATION = {
     text: "A Library contains [[Books|class]]. Every book has a [[title|attr:0]] and an [[ISBN|attr:1]]. Books can be [[borrowed|method:0]] by library members.",
     className: ["Book"],
     attributes: [
-      { names: ["title", "bookTitle"], types: TEXT },
+      { names: ["title", "bookTitle", "name", "bookName"], types: TEXT },
       { names: ["isbn", "isbnNumber"], types: ID_TYPES },
     ],
     methods: [{ names: ["borrow", "borrowBook"], returns: ["void"] }],
@@ -58,8 +62,8 @@ export const GUIDED_FORMATION = {
     text: "An Online Store has [[ShoppingCarts|class]]. A cart has a [[total amount|attr:0]] and a [[list of items|attr:1]]. Users can [[checkout|method:0]] a cart.",
     className: ["ShoppingCart", "Cart"],
     attributes: [
-      { names: ["totalAmount", "total", "amount"], types: DECIMAL },
-      { names: ["items", "itemList", "listOfItems", "cartItems"], types: ["List", "ArrayList", "Item[]", "String[]"] },
+      { names: ["totalAmount", "total", "amount", "totalPrice", "price", "cartTotal"], types: DECIMAL },
+      { names: ["items", "itemList", "listOfItems", "cartItems"], types: ["List", "ArrayList", "Item[]", "String[]", "String"] },
     ],
     methods: [{ names: ["checkout", "checkOut", "checkoutCart"], returns: ["void"] }],
   },
@@ -95,7 +99,7 @@ export const GUIDED_FORMATION = {
     className: ["Flight"],
     attributes: [
       { names: ["flightNumber", "flightNo", "number"], types: ID_TYPES },
-      { names: ["departureTime", "departure", "departs"], types: DATE },
+      { names: ["departureTime", "departure", "departs", "departureDateTime", "departureDate", "departsAt"], types: DATE },
     ],
     methods: [{ names: ["bookFlight", "book"], returns: ["void"] }],
   },
@@ -107,6 +111,153 @@ export const GUIDED_FORMATION = {
       { names: ["level"], types: ["int", "long"] },
     ],
     methods: [{ names: ["attack", "attackEnemy", "attackEnemies"], returns: ["void"] }],
+  },
+
+  // ---- Level 2: three attributes and two methods, the words a little less direct, and a
+  // detail that belongs to another class ----
+  11: {
+    level: 2, title: "Gym Membership",
+    text: "A Gym signs up [[Members|class]]. Each member has a [[membership number|attr:0]], a [[full name|attr:1]] and a [[monthly fee|attr:2]]. Members can [[check in|method:0]] at the front desk and [[renew their membership|method:1]]. Trainers keep their own schedules.",
+    className: ["Member", "GymMember"],
+    attributes: [
+      { names: ["membershipNumber", "memberNumber", "membershipNo", "memberId", "membershipId", "number"], types: ID_TYPES },
+      { names: ["fullName", "name", "memberName"], types: TEXT },
+      { names: ["monthlyFee", "fee", "membershipFee"], types: DECIMAL },
+    ],
+    methods: [
+      { names: ["checkIn"], returns: ["void"] },
+      { names: ["renewMembership", "renew"], returns: ["void"] },
+    ],
+  },
+  12: {
+    level: 2, title: "Movie Streaming",
+    text: "A streaming app lists [[Movies|class]]. A movie has a [[title|attr:0]], a [[running time in minutes|attr:1]] and a [[rating out of five, like 4.5|attr:2]]. Viewers can [[play|method:0]] a movie and [[get its rating|method:1]]. Each viewer keeps a watch list.",
+    className: ["Movie", "Film"],
+    attributes: [
+      { names: ["title", "movieTitle", "name"], types: TEXT },
+      { names: ["runningTime", "runtime", "duration", "minutes", "lengthInMinutes", "length", "durationMinutes", "runningTimeMinutes"], types: ["int", "long"] },
+      { names: ["rating", "starRating", "stars"], types: DECIMAL },
+    ],
+    methods: [
+      { names: ["play", "playMovie"], returns: ["void"] },
+      { names: ["getRating", "rating"], returns: DECIMAL },
+    ],
+  },
+  13: {
+    level: 2, title: "Pet Clinic",
+    text: "A pet clinic keeps records of [[Pets|class]]. Every pet has a [[name|attr:0]], a [[species|attr:1]] and a [[weight in kilograms, like 4.2|attr:2]]. Staff can [[book a check-up|method:0]] for a pet and [[update its weight|method:1]]. The owner's phone number is kept by the Owner class.",
+    className: ["Pet"],
+    attributes: [
+      { names: ["name", "petName"], types: TEXT },
+      { names: ["species", "type", "kind", "animalType"], types: TEXT },
+      { names: ["weight", "weightKg", "weightInKg", "weightInKilograms"], types: DECIMAL },
+    ],
+    methods: [
+      { names: ["bookCheckUp", "bookCheckup", "bookCheckUpAppointment", "scheduleCheckUp", "scheduleCheckup", "bookAppointment"], returns: ["void"] },
+      { names: ["updateWeight", "setWeight"], returns: ["void"] },
+    ],
+  },
+  14: {
+    level: 2, title: "Event Tickets",
+    text: "A concert sells [[Tickets|class]]. A ticket has a [[seat code|attr:0]], a [[price|attr:1]] and [[whether it has been used yet|attr:2]]. Staff can [[scan|method:0]] a ticket at the door, and buyers can [[ask for a refund|method:1]]. The venue keeps its own address.",
+    className: ["Ticket", "ConcertTicket"],
+    attributes: [
+      { names: ["seatCode", "seat", "seatNumber", "seatNo", "seatId"], types: ID_TYPES },
+      { names: ["price", "ticketPrice"], types: DECIMAL },
+      { names: ["isUsed", "used", "hasBeenUsed", "scanned", "isScanned"], types: BOOL },
+    ],
+    methods: [
+      { names: ["scan", "scanTicket"], returns: ["void"] },
+      { names: ["refund", "requestRefund", "askForRefund", "refundTicket"], returns: ["void"] },
+    ],
+  },
+  15: {
+    level: 2, title: "Food Delivery",
+    text: "A delivery app works with [[Riders|class]]. A rider has a [[name|attr:0]], a [[phone number|attr:1]] and [[whether they are free for a new order|attr:2]]. A rider can [[accept an order|method:0]] and [[mark it as delivered|method:1]]. Restaurants set their own menus.",
+    className: ["Rider", "DeliveryRider"],
+    attributes: [
+      { names: ["name", "riderName", "fullName"], types: TEXT },
+      { names: ["phoneNumber", "phone", "contactNumber", "mobileNumber"], types: TEXT },
+      { names: ["isAvailable", "available", "isFree", "free"], types: BOOL },
+    ],
+    methods: [
+      { names: ["acceptOrder", "accept"], returns: ["void"] },
+      { names: ["markDelivered", "markAsDelivered", "deliver", "completeDelivery"], returns: ["void"] },
+    ],
+  },
+
+  // ---- Level 3: close to a Challenge question. The words describe each part instead of naming
+  // it, so the name and the type have to be worked out, and the scenario mentions details
+  // that belong to other classes ----
+  16: {
+    level: 3, title: "Hotel Booking",
+    text: "In the hotel app, every [[Reservation|class]] stores [[the code printed on the guest's receipt|attr:0]], [[the day the guest arrives|attr:1]] and [[how many nights they stay|attr:2]]. The guest's passport details and the room's floor plan are kept by other classes. Staff can [[cancel a reservation|method:0]] and [[work out its total cost|method:1]] from the nightly rate.",
+    className: ["Reservation", "Booking"],
+    attributes: [
+      { names: ["reservationCode", "code", "receiptCode", "bookingCode", "confirmationCode", "reservationId", "reservationNumber"], types: ID_TYPES },
+      { names: ["checkInDate", "arrivalDate", "arrival", "checkIn", "arrivalDay"], types: DATE },
+      { names: ["nights", "numberOfNights", "nightCount", "stayLength", "nightsStayed", "lengthOfStay"], types: ["int", "long"] },
+    ],
+    methods: [
+      { names: ["cancel", "cancelReservation", "cancelBooking"], returns: ["void"] },
+      { names: ["calculateTotal", "computeTotal", "getTotal", "totalCost", "calculateTotalCost", "computeTotalCost", "getTotalCost", "calculateCost"], returns: DECIMAL },
+    ],
+  },
+  17: {
+    level: 3, title: "Fitness Tracker",
+    text: "Each [[Workout|class]] the tracker saves keeps [[when it started|attr:0]], [[how many minutes it lasted|attr:1]] and [[the calories burned, which can have decimals|attr:2]]. The user's height and the phone's battery level are not part of a workout. The app can [[pause a workout|method:0]] and [[tell whether it reached the daily goal|method:1]].",
+    className: ["Workout", "WorkoutSession", "Exercise"],
+    attributes: [
+      { names: ["startTime", "start", "startedAt", "startDate", "startDateTime"], types: DATE },
+      { names: ["duration", "durationMinutes", "minutes", "length", "durationInMinutes"], types: ["int", "long"] },
+      { names: ["caloriesBurned", "calories"], types: DECIMAL },
+    ],
+    methods: [
+      { names: ["pause", "pauseWorkout"], returns: ["void"] },
+      { names: ["reachedGoal", "isGoalReached", "hasReachedGoal", "goalReached", "isGoalMet", "metGoal", "checkGoal", "reachedDailyGoal", "isDailyGoalReached"], returns: BOOL },
+    ],
+  },
+  18: {
+    level: 3, title: "Library Card",
+    text: "The school gives every student a [[library card|class]]. It holds [[the number printed on its front|attr:0]], [[the day it stops working|attr:1]] and [[how much the holder owes in late fees|attr:2]]. The student's grade level and the books' titles belong to other classes. The librarian can [[block a card|method:0]] and [[add a late fee of some amount|method:1]].",
+    className: ["LibraryCard", "Card"],
+    attributes: [
+      { names: ["cardNumber", "number", "cardNo", "cardId"], types: ID_TYPES },
+      { names: ["expiryDate", "expirationDate", "expiry", "expires", "validUntil", "expiresOn"], types: DATE },
+      { names: ["lateFees", "fees", "amountOwed", "owed", "balance", "fineBalance", "fines", "lateFee"], types: DECIMAL },
+    ],
+    methods: [
+      { names: ["block", "blockCard"], returns: ["void"] },
+      { names: ["addLateFee", "addFee", "chargeFee", "addFine", "chargeLateFee"], returns: ["void"] },
+    ],
+  },
+  19: {
+    level: 3, title: "Ride Sharing",
+    text: "Every [[Trip|class]] in the ride app records [[where the passenger is picked up|attr:0]], [[the distance driven in kilometres, like 7.5|attr:1]] and [[whether it has been paid for|attr:2]]. The driver's car model and the passenger's rating are stored elsewhere. The app can [[start the trip|method:0]] and [[work out the fare|method:1]].",
+    className: ["Trip", "Ride"],
+    attributes: [
+      { names: ["pickupLocation", "pickUpLocation", "pickup", "pickupPoint", "origin", "startLocation", "pickupAddress"], types: TEXT },
+      { names: ["distance", "distanceKm", "kilometres", "kilometers", "distanceInKm"], types: DECIMAL },
+      { names: ["isPaid", "paid", "hasBeenPaid"], types: BOOL },
+    ],
+    methods: [
+      { names: ["start", "startTrip", "startRide"], returns: ["void"] },
+      { names: ["calculateFare", "computeFare", "getFare", "fare"], returns: DECIMAL },
+    ],
+  },
+  20: {
+    level: 3, title: "Online Course",
+    text: "Each [[Lesson|class]] in the course app has [[the title shown in the menu|attr:0]], [[its number in the course order, like Lesson 3|attr:1]] and [[whether it is free to preview|attr:2]]. The teacher's bio and the student's progress are kept by other classes. Students can [[mark a lesson complete|method:0]] and [[get how long it takes, in minutes|method:1]].",
+    className: ["Lesson"],
+    attributes: [
+      { names: ["title", "heading", "name", "lessonTitle"], types: TEXT },
+      { names: ["order", "position", "lessonNumber", "sequence", "orderNumber", "index", "lessonOrder", "number", "place", "placement", "orderNo", "sequenceNumber", "lessonPosition"], types: ["int", "long"] },
+      { names: ["isFree", "free", "isFreePreview", "freePreview", "isPreview", "previewable", "isFreeToPreview"], types: BOOL },
+    ],
+    methods: [
+      { names: ["markComplete", "markAsComplete", "complete", "markCompleted", "markAsCompleted"], returns: ["void"] },
+      { names: ["getDuration", "getMinutes", "duration", "getLength", "getDurationInMinutes", "getMinutesTaken", "getTimeTaken", "getTime", "calculateMinutes", "calculateDuration", "minutes"], returns: ["int", "long", "double"] },
+    ],
   },
 };
 

@@ -129,51 +129,6 @@
   outline-offset: 2px;
 }
 
-.logout-confirm-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  padding: 1.25rem;
-  background: rgb(4 9 18 / 72%);
-}
-
-.logout-confirm-dialog {
-  width: min(100%, 420px);
-  padding: 1.5rem;
-  border: 1px solid var(--cc-line-3);
-  border-radius: var(--cc-radius-lg, 16px);
-  color: var(--cc-ink);
-  background: var(--cc-panel);
-  box-shadow: 0 24px 80px rgb(0 0 0 / 42%);
-}
-
-.logout-confirm-dialog h2 { margin: 0 0 0.65rem; color: var(--cc-white); }
-.logout-confirm-dialog p { color: var(--cc-text); line-height: 1.5; }
-.logout-confirm-dialog .logout-confirm-error { color: var(--cc-err); }
-.logout-confirm-actions { display: flex; justify-content: center; gap: 0.75rem; margin-top: 1.5rem; }
-.logout-confirm-actions button { min-height: 40px; padding: 0.5rem 1rem; border-radius: var(--cc-radius); font: inherit; font-weight: 600; cursor: pointer; }
-.logout-cancel-button { border: 1px solid var(--cc-line-3); color: var(--cc-ink); background: var(--cc-surface-3); }
-.logout-confirm-button { border: 1px solid var(--cc-err); color: var(--cc-err); background: transparent; }
-.logout-confirm-actions button { transition: color 120ms ease, background-color 120ms ease, box-shadow 120ms ease, transform 120ms ease; }
-.logout-cancel-button:hover,
-.logout-cancel-button:focus-visible {
-  border-color: var(--cc-blue-hover);
-  color: var(--cc-white);
-  background: var(--cc-blue-hover);
-  box-shadow: 4px 4px 0 var(--cc-info);
-  transform: translate(-2px, -2px);
-}
-.logout-confirm-button:hover,
-.logout-confirm-button:focus-visible {
-  border-color: var(--cc-err-solid);
-  color: var(--cc-white);
-  background: var(--cc-err-solid);
-  box-shadow: 4px 4px 0 var(--cc-err);
-  transform: translate(-2px, -2px);
-}
-.logout-confirm-actions button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 
 /* ==================================================================
    Main content
@@ -186,6 +141,15 @@
   box-sizing: border-box;
 }
 
+/* Greeting on the left, the Next step on the right (it drops under the greeting when narrow). */
+.my-progress-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+}
+
 .my-progress-header h1 {
   margin: 0 0 0.25rem 0;
   color: var(--cc-ink);
@@ -196,6 +160,59 @@
   margin: 0;
   color: var(--cc-muted);
 }
+
+/* The one next thing to do (nextStep in Dashboard.jsx). Its height is kept while the results
+   load, so the page below doesn't move; an empty line shows no frame. */
+.next-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 32px;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0.2rem 0.25rem 0.2rem 0.6rem;
+  border: 1px solid var(--cc-line-3);
+  background: var(--cc-surface);
+}
+.next-step:empty { border-color: transparent; background: transparent; }
+.next-step-label {
+  color: var(--cc-muted);
+  font-family: var(--cc-font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.next-step-text { color: var(--cc-ink); font-size: 0.76rem; }
+/* Sizes set outright so the page's general button rules don't make it bigger. */
+.next-step-button {
+  min-height: 0;
+  height: 24px;
+  margin: 0;
+  padding: 0 0.55rem;
+  line-height: 22px;
+  border: 1px solid var(--cc-lime);
+  border-radius: 0;
+  color: var(--cc-on-lime);
+  background: var(--cc-lime);
+  font-family: var(--cc-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.next-step-button:hover { box-shadow: 3px 3px 0 var(--cc-ink); transform: translate(-1px, -1px); }
+.next-step-button:focus-visible { outline: 2px solid var(--cc-white); outline-offset: 2px; }
+
+/* Experience names open that experience's practice page. */
+.experience-link {
+  color: inherit;
+  text-decoration: none;
+}
+.experience-link:hover { color: var(--cc-lime); text-decoration: underline; }
 
 /* ==================================================================
    Error banner
@@ -259,13 +276,13 @@
   margin-bottom: 1.5rem;
 }
 
+/* Title with its note underneath, so the note reads with the title it explains. */
 .summary-section-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  margin: 2rem 0 0.875rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  margin: 2.25rem 0 1rem;
 }
 
 .summary-section-title {
@@ -277,9 +294,12 @@
 }
 
 .summary-section-note {
+  max-width: 72ch;
   margin: 0;
   color: var(--cc-muted);
-  font-size: 0.82rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  text-align: left;
 }
 
 .summary-grid {
@@ -455,7 +475,7 @@
 }
 
 .progress-table tbody td {
-  padding: 0.65rem 0.5rem;
+  padding: 0.85rem 0.6rem;
   border-bottom: 1px solid var(--cc-line);
   color: var(--cc-ink);
   vertical-align: middle;
@@ -465,8 +485,13 @@
 /* Experience / Scenario column reads better left-aligned */
 .progress-table thead th:first-child,
 .progress-table tbody td:first-child {
-  padding-left: 1rem;
+  padding-left: 1.1rem;
   text-align: left;
+}
+
+.skill-progress-table tbody td:first-child {
+  color: var(--cc-ink);
+  font-weight: 500;
 }
 
 .progress-table tbody tr:last-child td {
@@ -481,12 +506,13 @@
   text-align: center;
 }
 
-.skill-progress-table th:nth-child(1) { width: 15%; }
-.skill-progress-table th:nth-child(2),
-.skill-progress-table th:nth-child(3) { width: 17%; }
+.skill-progress-table th:nth-child(1) { width: 16%; }
+.skill-progress-table th:nth-child(2) { width: 14%; }
+.skill-progress-table th:nth-child(3),
 .skill-progress-table th:nth-child(4) { width: 15%; }
-.skill-progress-table th:nth-child(5) { width: 8%; }
-.skill-progress-table th:nth-child(6) { width: 15%; }
+.skill-progress-table th:nth-child(5) { width: 14%; }
+.skill-progress-table th:nth-child(6) { width: 8%; }
+.skill-progress-table th:nth-child(7) { width: 14%; }
 
 .construction-progress-table th:nth-child(1) { width: 25%; }
 .construction-progress-table th:nth-child(2),
@@ -575,15 +601,23 @@
   outline: none;
 }
 
+.meter-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  cursor: help;
+}
+
 .progress-table .accuracy-breakdown {
   width: 100%;
-  max-width: 140px;
+  max-width: 170px;
   margin-right: auto;
   margin-left: auto;
 }
 
 .construction-progress-table .accuracy-breakdown {
-  max-width: 150px;
+  max-width: 170px;
 }
 
 .accuracy-breakdown:hover,
@@ -598,10 +632,9 @@
 
 .accuracy-bar {
   position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 20px;
+  flex: 1;
+  min-width: 0;
+  height: 8px;
   overflow: hidden;
   border-radius: var(--cc-radius-pill);
   background: var(--cc-surface-3);
@@ -628,14 +661,14 @@
   background: var(--cc-line-2);
 }
 
-.accuracy-bar-label {
-  position: relative;
-  z-index: 1;
-  margin-right: 0.5rem;
-  margin-left: auto;
+.accuracy-bar-label,
+.consistency-bar-label {
+  flex: none;
+  width: 4.5ch;
   color: var(--cc-ink);
-  font-size: 0.75rem;
+  font-size: 0.78rem;
   font-weight: 600;
+  text-align: right;
 }
 
 .accuracy-breakdown-panel {
@@ -696,7 +729,7 @@
   position: relative;
   display: flex;
   width: 100%;
-  max-width: 140px;
+  max-width: 170px;
   margin: 0 auto;
   outline: none;
 }
@@ -713,10 +746,9 @@
 
 .consistency-bar {
   position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 20px;
+  flex: 1;
+  min-width: 0;
+  height: 8px;
   overflow: hidden;
   border-radius: var(--cc-radius-pill);
   background: var(--cc-surface-3);
@@ -731,16 +763,6 @@
 
 .consistency-bar--empty .consistency-bar-fill {
   background: var(--cc-line-2);
-}
-
-.consistency-bar-label {
-  position: relative;
-  z-index: 1;
-  margin-left: auto;
-  padding: 0 0.45rem;
-  color: var(--cc-ink);
-  font-size: 0.72rem;
-  font-weight: 600;
 }
 
 .consistency-breakdown-panel {
@@ -871,8 +893,8 @@
     min-width: 0;
   }
 
-  .progress-table .accuracy-bar-label {
-    margin-right: 0.25rem;
+  .progress-table .accuracy-bar-label,
+  .progress-table .consistency-bar-label {
     font-size: 0.68rem;
   }
 }
@@ -929,3 +951,4 @@
   flex: 1;
   padding: 2rem;
 }
+

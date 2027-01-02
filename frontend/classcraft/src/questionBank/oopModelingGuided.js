@@ -5,7 +5,9 @@
  * GO4 teaches them: whose member is whose and who may use it (encapsulation), the line between
  * the classes (inheritance and the other links), whether a parent is only a general idea
  * (abstraction), and how many of one go with the other.
- * What it does: OOP_GUIDED_SCENARIOS[i] = { id, classA, classB, line, abstract, mult, members, text }.
+ * What it does: OOP_GUIDED_SCENARIOS[i] = { id, level, classA, classB, line, abstract, mult, members, text }.
+ *   - level: 1 (unset), 2 or 3. The next question's level follows the streak (levelFor in
+ *     guidedUtils.js), so the third in a row is close to a Challenge question.
  *   - classA is drawn on the left: the parent, the whole, or the first class of an association.
  *     The line's symbol (triangle or diamond) is drawn at classA. classB is on the right.
  *   - line: Association, Inheritance, Aggregation or Composition (graded only, never shown).
@@ -91,6 +93,36 @@ export const OOP_GUIDED_SCENARIOS = [
   { id: 20, classA: "ShoppingCart", classB: "Product", line: "Aggregation", abstract: null, mult: "0..*",
     members: [m("m1", "totalAmount: double", "a", "+"), m("m2", "addProduct(): void", "a", "+"), m("m3", "barcode: String", "b", "-"), m("m4", "getPrice(): double", "b", "+")],
     text: "[[A ShoppingCart holds zero or more Products.|mult]] [[If the ShoppingCart is abandoned, the Products still exist in the store.|line]] [[Anyone can see the ShoppingCart's 'totalAmount'|m1]], and [[anyone can call its 'addProduct()'|m2]]. [[A Product's 'barcode' can only be used inside the Product itself|m3]], and [[anyone can call its 'getPrice()'|m4]]." },
+
+  // ---- Level 2: who may use each member is said in other words ("hides", "shared with") ----
+  { id: 21, level: 2, classA: "Instrument", classB: "Piano", line: "Inheritance", abstract: true, mult: null,
+    members: [m("m1", "brand: String", "a", "+"), m("m2", "tuning: String", "a", "#"), m("m3", "keyCount: int", "b", "-")],
+    text: "[[A music shop never sells just an 'Instrument': the word only stands for the real ones.|abstract]] [[Every Instrument shows its 'brand' to everyone|m1]], while [[its 'tuning' is shared only with the instruments that come from it|m2]]. [[A Piano is a kind of Instrument.|line]] [[The Piano hides its 'keyCount' from every other class.|m3]]" },
+  { id: 22, level: 2, classA: "Recipe", classB: "Step", line: "Composition", abstract: null, mult: "1..*",
+    members: [m("m1", "recipeName: String", "a", "+"), m("m2", "addStep(): void", "a", "+"), m("m3", "durationMinutes: int", "b", "-")],
+    text: "[[A Recipe is written as one or more Steps|mult]], and [[a Step means nothing once its recipe is deleted|line]]. [[Everyone can read a Recipe's 'recipeName'|m1]] and [[call its 'addStep()'|m2]]. [[A Step keeps its 'durationMinutes' hidden from other classes.|m3]]" },
+  { id: 23, level: 2, classA: "Classroom", classB: "Chair", line: "Aggregation", abstract: null, mult: "0..*",
+    members: [m("m1", "roomNumber: String", "a", "+"), m("m2", "countChairs(): int", "a", "+"), m("m3", "condition: String", "b", "-")],
+    text: "[[A Classroom has zero or more Chairs.|mult]] [[When a classroom is closed, its chairs are carried to another room.|line]] [[Anyone can see a Classroom's 'roomNumber'|m1]], and [[anyone can call its 'countChairs()'|m2]]. [[A Chair hides its 'condition' from other classes.|m3]]" },
+  { id: 24, level: 2, classA: "Tutor", classB: "Student", line: "Association", abstract: null, mult: "0..*",
+    members: [m("m1", "hourlyRate: double", "a", "-"), m("m2", "bookSession(): void", "a", "+"), m("m3", "gradeLevel: int", "b", "+")],
+    text: "[[A Tutor helps zero or more Students|mult]], and a Student may have several Tutors. [[They only meet for sessions: neither is part of the other.|line]] [[A Tutor hides its 'hourlyRate' from other classes|m1]], and [[anyone can call its 'bookSession()'|m2]]. [[Anyone can see a Student's 'gradeLevel'.|m3]]" },
+
+  // ---- Level 3: close to a Challenge question: more members, a child's own version of a
+  // parent's method, the visibility said as private / protected-style words, and details that
+  // belong to neither class ----
+  { id: 25, level: 3, classA: "Notification", classB: "EmailNotification", line: "Inheritance", abstract: true, mult: null,
+    members: [m("m1", "message: String", "a", "#"), m("m2", "send(): void", "a", "+"), m("m3", "emailAddress: String", "b", "-"), m("m4", "send(): void", "b", "+")],
+    text: "[[The app never sends a plain Notification: it is only the general idea behind the real ones.|abstract]] [[Every Notification keeps a 'message' that it and its subclasses can use|m1]], and [[anyone can call its 'send()'|m2]]. [[An EmailNotification is one kind of Notification|line]], [[with an 'emailAddress' private to it|m3]]. [[It sends in its own way, with its own public 'send()'.|m4]] The user's settings decide which notifications they get." },
+  { id: 26, level: 3, classA: "Document", classB: "Page", line: "Composition", abstract: null, mult: "1..*",
+    members: [m("m1", "title: String", "a", "+"), m("m2", "wordCount: int", "a", "-"), m("m3", "countWords(): int", "a", "+"), m("m4", "pageNumber: int", "b", "-")],
+    text: "[[A Document is made of one or more Pages.|mult]] [[Deleting a document deletes its pages, and a page is never shared between documents.|line]] [[Everyone can see a Document's 'title'|m1]], but [[its 'wordCount' is private|m2]] and [[is worked out by 'countWords()', which anyone can call|m3]]. [[A Page keeps a 'pageNumber' only it can use.|m4]] The printer settings are stored by the app." },
+  { id: 27, level: 3, classA: "Conference", classB: "Speaker", line: "Aggregation", abstract: null, mult: "0..*",
+    members: [m("m1", "venue: String", "a", "+"), m("m2", "inviteSpeaker(): void", "a", "+"), m("m3", "fee: double", "b", "-"), m("m4", "topic: String", "b", "#")],
+    text: "[[A Conference invites Speakers: early on it may have none, later many.|mult]] [[When a conference ends, its speakers go on to talk at other events.|line]] [[Anyone can see the conference's 'venue'|m1]] and [[call its 'inviteSpeaker()'|m2]]. [[A Speaker's 'fee' is private to the Speaker|m3]], while [[the 'topic' they talk about can be used by Speaker and any class that extends it.|m4]] Tickets are sold by a separate shop." },
+  { id: 28, level: 3, classA: "Ticket", classB: "VipTicket", line: "Inheritance", abstract: false, mult: null,
+    members: [m("m1", "seat: String", "a", "+"), m("m2", "price: double", "a", "#"), m("m3", "print(): void", "a", "+"), m("m4", "print(): void", "b", "+"), m("m5", "loungeAccess: boolean", "b", "-")],
+    text: "[[The cinema sells plain Tickets every day, and some buyers upgrade theirs.|abstract]] [[A VipTicket is one kind of Ticket.|line]] [[Every Ticket has a 'seat' anyone can read|m1]] and [[a 'price' that only Ticket and its subclasses can use|m2]]. [[Anyone can call 'print()' on a Ticket|m3]], and [[a VipTicket prints in its own way, with its own public 'print()'.|m4]] [[A VipTicket's 'loungeAccess' is private.|m5]] Snacks are sold separately." },
 ];
 
 /** The four OOP pillars, as Learn the Basics GO4 teaches them, and its concept for each. */

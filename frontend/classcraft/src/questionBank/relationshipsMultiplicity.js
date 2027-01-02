@@ -3,7 +3,9 @@
  * Development), Pip's highlights, and the grading for them.
  * Purpose: one activity about connecting two classes, as Learn the Basics GO3 teaches it: the
  * kind of line, the end its symbol sits on, and the multiplicity at each end.
- * What it does: RM_SCENARIOS[i] = { id, classA, classB, line, end, multA, multB, text }.
+ * What it does: RM_SCENARIOS[i] = { id, level, classA, classB, line, end, multA, multB, text }.
+ *   - level: 1 (unset), 2 or 3. The next question's level follows the streak (levelFor in
+ *     guidedUtils.js), so the third in a row is close to a Challenge question.
  *   - line: Association, Inheritance, Aggregation or Composition (graded only, never shown).
  *   - end: "a" (classA, drawn on the left) or "b" (classB) gets the diamond or triangle; null for
  *     an Association.
@@ -70,6 +72,35 @@ export const RM_SCENARIOS = [
     text: "[[An Account has any number of Transactions, even none when it is new|end,multB]]. [[Each Transaction belongs to exactly one Account|multA]]. [[If the Account is deleted, its Transactions are deleted with it|kind]]." },
   { id: 20, classA: "School", classB: "Classroom", line: "Composition", end: "a", multA: "1", multB: "1..*",
     text: "[[A School has one or more Classrooms|end,multB]], and [[each Classroom is in exactly one School|multA]]. [[If the School is demolished, its Classrooms are destroyed with it|kind]]." },
+
+  // ---- Level 2: the kind of line is said less directly, so it has to be worked out ----
+  { id: 21, level: 2, classA: "Customer", classB: "Order", line: "Association", end: null, multA: "1", multB: "0..*",
+    text: "In an online shop, [[a Customer can place any number of Orders, or none yet|multB]]. [[Every Order is placed by exactly one Customer|multA]]. [[An order only records who placed it: the customer is not one of its parts|kind]]." },
+  { id: 22, level: 2, classA: "Smartphone", classB: "Device", line: "Inheritance", end: "b", multA: null, multB: null,
+    text: "A Smartphone [[can do everything any Device can|kind]], like turning on and charging. [[Device is the more general class; Smartphone only adds its apps|end]]." },
+  { id: 23, level: 2, classA: "Club", classB: "Student", line: "Aggregation", end: "a", multA: "0..*", multB: "1..*",
+    text: "[[A school Club needs at least one Student to run|end,multB]], and [[a Student can join many clubs or none|multA]]. [[When a club stops meeting, its students are still enrolled at the school|kind]]." },
+  { id: 24, level: 2, classA: "Building", classB: "Floor", line: "Composition", end: "a", multA: "1", multB: "1..*",
+    text: "[[A Building is made of one or more Floors|end,multB]], and [[each Floor is in exactly one Building|multA]]. [[A floor can't be kept once its building is knocked down|kind]]." },
+  { id: 25, level: 2, classA: "Pilot", classB: "Flight", line: "Association", end: null, multA: "1..*", multB: "0..*",
+    text: "A Pilot [[flies any number of Flights, or none while on leave|multB]], and [[each Flight needs at least one Pilot|multA]]. [[A pilot is not part of a flight; they only work on it|kind]]." },
+  { id: 26, level: 2, classA: "Invoice", classB: "InvoiceLine", line: "Composition", end: "a", multA: "1", multB: "1..*",
+    text: "[[An Invoice lists one or more InvoiceLines|end,multB]], and [[each line is printed on exactly one Invoice|multA]]. [[Throw away the invoice and its lines have nothing left to belong to|kind]]." },
+
+  // ---- Level 3: close to a Challenge question: a longer story with details that are not about
+  // the link, and every cue said in the story's own words ----
+  { id: 27, level: 3, classA: "Band", classB: "Musician", line: "Aggregation", end: "a", multA: "0..1", multB: "1..*",
+    text: "[[A Band is formed by one or more Musicians|end,multB]], and [[a Musician plays in at most one band at a time, or none between bands|multA]]. The band also books venues and sells its own tickets. [[When a band splits up, its musicians keep playing elsewhere|kind]]." },
+  { id: 28, level: 3, classA: "Workbook", classB: "Sheet", line: "Composition", end: "a", multA: "1", multB: "1..*",
+    text: "[[A Workbook file holds one or more Sheets|end,multB]], and [[each Sheet is saved inside exactly one Workbook|multA]]. Users can rename sheets and change their colours freely. [[Delete the workbook file and nothing of its sheets is left|kind]]." },
+  { id: 29, level: 3, classA: "Student", classB: "Locker", line: "Association", end: null, multA: "0..1", multB: "0..1",
+    text: "[[A Student may rent at most one Locker for the term, or none|multB]], and [[a Locker is rented by at most one Student at a time|multA]]. The school office numbers every locker and keeps the spare keys. [[Renting a locker does not make either one a part of the other|kind]]." },
+  { id: 30, level: 3, classA: "Cat", classB: "Pet", line: "Inheritance", end: "b", multA: null, multB: null,
+    text: "The clinic records every Pet's name and birthday, and it also employs many Vets. [[A Cat is recorded like any other Pet|kind]], [[with a few extra notes only cats need, such as indoor or outdoor|end]]." },
+  { id: 31, level: 3, classA: "Fleet", classB: "Truck", line: "Aggregation", end: "a", multA: "1", multB: "0..*",
+    text: "[[A delivery Fleet can start with no trucks and grow to many|end,multB]]. [[Each Truck is assigned to exactly one Fleet|multA]]. Drivers are scheduled by the office, not by the fleet. [[If a fleet is closed, its trucks are moved to another one|kind]]." },
+  { id: 32, level: 3, classA: "Survey", classB: "Question", line: "Composition", end: "a", multA: "1", multB: "1..*",
+    text: "[[A Survey is built from one or more Questions|end,multB]], and [[each Question is written for exactly one Survey|multA]]. Anyone with the link can answer it, as often as the owner allows. [[Removing a survey removes its questions as well|kind]]." },
 ];
 
 export const LINES = ["Association", "Inheritance", "Aggregation", "Composition"];

@@ -12,7 +12,7 @@
  * lesson (see lessons.jsx): { activityKey, concepts, stories, eyebrow, title, intro, Blueprint }.
  * Used by Classes and Objects (GO1) and Class Construction (GO2).
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import LessonFeedback from "../LessonFeedback";
 import ConceptStory from "./ConceptStory";
@@ -37,9 +37,33 @@ function suggestedNext(concepts, progress) {
 
 const pad = (n) => String(n).padStart(2, "0");
 
-// A concept practised in Skill Development: in place of "Check yourself", a link to that activity.
-function PracticeLink({ concept }) {
+// "Go to <activity>?": asked before leaving the lesson for its Skill Development activity.
+function PracticePrompt({ practice, onStay }) {
   const navigate = useNavigate();
+  const stayRef = useRef(null);
+  useEffect(() => {
+    stayRef.current?.focus();
+    const onKey = (event) => { if (event.key === "Escape") onStay(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onStay]);
+  return (
+    <div className="topic-confirm-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onStay(); }}>
+      <section className="topic-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="go1-practice-confirm-title" aria-describedby="go1-practice-confirm-message">
+        <h2 id="go1-practice-confirm-title">Go to {practice.activity}?</h2>
+        <p id="go1-practice-confirm-message">You&apos;ll leave this lesson and practice with Pip there.</p>
+        <div className="topic-confirm-actions">
+          <button type="button" className="topic-confirm-stay" ref={stayRef} onClick={onStay}>Stay here</button>
+          <button type="button" className="topic-confirm-go" onClick={() => { window.scrollTo(0, 0); navigate(practice.path); }}>Go practice →</button>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+// A concept practised in Skill Development: in place of "Check yourself", a link to that activity.
+// onGo opens the "Go to <activity>?" prompt.
+function PracticeLink({ concept, onGo }) {
   const { practice } = concept;
   return (
     <section className="go1-practice" aria-labelledby={`go1-practice-${concept.id}`}>
@@ -55,7 +79,7 @@ function PracticeLink({ concept }) {
         <div className="pip-actions">
           <span className="pip-actions-spacer" />
           {/* Same look as the "+ practiceWithPip()" button on the Skill Development page */}
-          <button type="button" className="go1-practice-go" onClick={() => navigate(practice.path)} aria-label={`Practice with Pip in ${practice.activity}`}>
+          <button type="button" className="go1-practice-go" onClick={onGo} aria-label={`Practice with Pip in ${practice.activity}`}>
             + practiceWithPip()
           </button>
         </div>
@@ -162,6 +186,8 @@ function ConceptView({ lesson, concept, progress, onOpen, onBack, onChecked }) {
   const missing = concept.requires.filter((id) => !progress[id]?.passed);
   const row = progress[concept.id];
   const checkRef = useRef(null);
+  const [asking, setAsking] = useState(false);
+  const stay = useCallback(() => setAsking(false), [setAsking]);
   // Every scenario starts with the concept's definition (and, for relationships, a step that
   // places the symbol), so it can't be skipped like the line under the title.
   const stories = useMemo(() => withDefinition(concept, lesson.stories[concept.id]), [concept, lesson.stories]);
@@ -195,13 +221,13 @@ function ConceptView({ lesson, concept, progress, onOpen, onBack, onChecked }) {
         key={concept.id}
         stories={stories}
         onSeen={(which) => markSeen(lesson.activityKey, concept.id, which)}
-        onDone={() => checkRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        onDone={() => (concept.practice ? setAsking(true) : checkRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }))}
         doneLabel={concept.practice ? "Test your skill" : undefined}
       />
 
       <div ref={checkRef} className="go1-check-anchor" />
       {concept.practice ? (
-        <PracticeLink concept={concept} />
+        <PracticeLink concept={concept} onGo={() => setAsking(true)} />
       ) : (
         <ConceptCheck
           key={`check-${concept.id}`}
@@ -212,6 +238,8 @@ function ConceptView({ lesson, concept, progress, onOpen, onBack, onChecked }) {
           hardUnlocked={row.hardUnlocked}
         />
       )}
+
+      {asking && concept.practice && <PracticePrompt practice={concept.practice} onStay={stay} />}
 
       {/* Same look as the topic pager (TopicPager), which is hidden while a concept is open. */}
       <nav className="topic-pager go1-concept-pager" aria-label="Concept navigation">

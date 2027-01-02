@@ -64,6 +64,8 @@ export const FORMATION_CHALLENGE_SCENARIOS = [
       "A Thermostat stores the current temperature and the target temperature (both with decimals) and whether it is switched on or off. All of its data is private. Anyone can set a new target temperature and read the current one. The room's size and the owner's phone number are not part of it.",
     targetClass: "Thermostat",
     validAttributes: ["- currentTemp: double", "- targetTemp: double", "- isOn: boolean"],
+    // Other names that mean the same (sameName in formationGrade.js).
+    aliases: { isOn: ["switchedOn", "isSwitchedOn", "powerOn", "isPoweredOn", "poweredOn", "turnedOn", "isTurnedOn", "power", "powerStatus", "onOff", "isOnOff"] },
     validMethods: ["+ setTarget(temp: double): void", "+ getCurrentTemp(): double"],
     pieces: [
       { id: "p1", text: "Thermostat", type: "class" },
@@ -114,6 +116,8 @@ export const FORMATION_CHALLENGE_SCENARIOS = [
       "A Course has a course code and a title that anyone can see, and a whole-number limit on seats that only the Course and its subclasses can change. Anyone can enroll a student in it and check whether it is full. The professor's office number and a student's GPA belong elsewhere.",
     targetClass: "Course",
     validAttributes: ["+ courseCode: String", "+ title: String", "# maxSeats: int"],
+    // Other names that mean the same (sameName in formationGrade.js).
+    aliases: { title: ["name", "courseName"], maxSeats: ["capacity", "seatLimit", "limit", "seatCount", "totalSeats", "seats"] },
     validMethods: ["+ enroll(student: Student): void", "+ isFull(): boolean"],
     pieces: [
       { id: "p1", text: "Course", type: "class" },

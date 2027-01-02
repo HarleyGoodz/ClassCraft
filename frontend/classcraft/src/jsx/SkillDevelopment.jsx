@@ -27,6 +27,7 @@ import { RM_GUIDED_KEY, RM_KEY } from "../questionBank/relationshipsMultiplicity
 import { OOP_GUIDED_KEY, OOP_KEY } from "../questionBank/oopModelingGuided.js";
 import "../css/skill_development_css.css";
 import "../css/relationship_challenge.css";
+import { useLogoutConfirm } from "../components/LogoutConfirm";
 
 const EXPERIENCES = [
   {
@@ -194,15 +195,7 @@ export default function SkillDevelopment() {
     loadProgress();
   }, []);
 
-  async function handleLogout() {
-    // Removed setError to prevent crashes
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Logout failed:", error.message);
-      return;
-    }
-    navigate("/", { replace: true });
-  }
+  const [handleLogout, logoutDialog] = useLogoutConfirm();
 
   function handlePractice(experience) {
     // Guided by Pip: the page picks its own questions.
@@ -238,6 +231,7 @@ export default function SkillDevelopment() {
     <div className="app-shell">
       {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
+      {logoutDialog}
 
       {/* ===== Main content ===== */}
       <main className="skill-development">

@@ -1664,6 +1664,95 @@ form.simple-auth-form h2::after {
   text-align: left;
 }
 
+/* "Log out?" check (components/LogoutConfirm.jsx). Same frame as the topic confirm below:
+   square panel, mono buttons, the safe choice in lime. */
+.logout-confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(4 9 18 / 76%);
+  animation: logout-fade 140ms ease-out;
+}
+
+.logout-confirm-dialog {
+  width: min(100%, 360px);
+  box-sizing: border-box;
+  padding: 1.25rem 1.5rem 1.35rem;
+  border: 1px solid var(--cc-line-3);
+  color: var(--cc-ink);
+  background: var(--cc-panel);
+  box-shadow: 8px 8px 0 rgb(0 0 0 / 45%);
+  text-align: left;
+  animation: logout-rise 160ms ease-out;
+}
+
+.logout-confirm-who {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.1rem;
+  color: var(--cc-ink);
+  font-family: var(--cc-font-mono);
+  font-size: 0.8rem;
+}
+.logout-confirm-avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--cc-on-lime);
+  background: var(--cc-lime);
+  font-weight: 700;
+}
+
+.logout-confirm-dialog h2 {
+  margin: 0 0 0.4rem;
+  color: var(--cc-white);
+  font-family: var(--cc-font-display);
+  font-size: 1.3rem;
+}
+.logout-confirm-dialog p { margin: 0; color: var(--cc-text); line-height: 1.5; }
+/* Reserved line so an error doesn't push the buttons down. */
+.logout-confirm-dialog .logout-confirm-error { min-height: 1.4em; margin-top: 0.4rem; font-size: 0.85rem; color: var(--cc-err); }
+
+.logout-confirm-actions { display: flex; gap: 0.75rem; margin-top: 0.6rem; }
+.logout-confirm-actions button {
+  flex: 1;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  border-radius: 0;
+  font-family: var(--cc-font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+.logout-cancel-button { border: 1px solid var(--cc-lime); color: var(--cc-on-lime); background: var(--cc-lime); }
+.logout-confirm-button { border: 1px solid var(--cc-err); color: var(--cc-err); background: transparent; }
+.logout-cancel-button:not(:disabled):hover {
+  box-shadow: 4px 4px 0 var(--cc-ink);
+  transform: translate(-2px, -2px);
+}
+.logout-confirm-button:not(:disabled):hover {
+  border-color: var(--cc-err-solid);
+  color: var(--cc-white);
+  background: var(--cc-err-solid);
+  box-shadow: 4px 4px 0 var(--cc-err);
+  transform: translate(-2px, -2px);
+}
+.logout-confirm-actions button:disabled { opacity: 0.6; cursor: default; }
+.logout-confirm-actions button:focus-visible { outline: 2px solid var(--cc-white); outline-offset: 3px; }
+
+@keyframes logout-fade { from { opacity: 0; } }
+@keyframes logout-rise { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) {
+  .logout-confirm-backdrop, .logout-confirm-dialog { animation: none; }
+}
+
+
 /* "Move on to the next topic?" check (TopicPager confirmNext) */
 .topic-confirm-backdrop {
   position: fixed;

@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
 import { supabase } from "../../utils/supabase";
+import { useLogoutConfirm } from "../../components/LogoutConfirm";
 import "../../css/dashboard_css.css";
 import "../../css/admin_dashboard.css";
 
@@ -59,8 +60,7 @@ export default function AdminLayout() {
   const [status, setStatus] = useState("loading");
   const [error, setError] = useState("");
   const [adminName, setAdminName] = useState("Admin");
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [logoutError, setLogoutError] = useState("");
+  const [handleLogout, logoutDialog] = useLogoutConfirm("You can sign in again any time.");
 
   useEffect(() => {
     let active = true;
@@ -103,23 +103,11 @@ export default function AdminLayout() {
     [data]
   );
 
-  async function confirmLogout() {
-    const { error: signOutError } = await supabase.auth.signOut();
-    if (signOutError) {
-      setLogoutError(signOutError.message);
-      return;
-    }
-    navigate("/", { replace: true });
-  }
-
   return (
     <div className="app-shell">
       <AdminTopNav
         username={adminName}
-        onLogout={() => {
-          setLogoutError("");
-          setShowLogoutConfirm(true);
-        }}
+        onLogout={handleLogout}
       />
 
       {status === "ready" ? (
@@ -145,27 +133,7 @@ export default function AdminLayout() {
         </main>
       )}
 
-      {showLogoutConfirm && (
-        <div
-          className="logout-confirm-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setShowLogoutConfirm(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setShowLogoutConfirm(false);
-          }}
-        >
-          <section className="logout-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="logout-confirm-title">
-            <h2 id="logout-confirm-title">Log out?</h2>
-            <p>Are you sure you want to log out of ClassCraft?</p>
-            {logoutError && <p className="logout-confirm-error" role="alert">{logoutError}</p>}
-            <div className="logout-confirm-actions">
-              <button type="button" className="logout-cancel-button" onClick={() => setShowLogoutConfirm(false)}>Cancel</button>
-              <button type="button" className="logout-confirm-button" onClick={confirmLogout}>Log out</button>
-            </div>
-          </section>
-        </div>
-      )}
+      {logoutDialog}
     </div>
   );
 }

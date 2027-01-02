@@ -858,6 +858,7 @@ export default function ConceptCheck({ concept, onChecked, streak = 0, triedSets
             value={v[side]}
             onChange={(event) => setLink(i, { [side]: event.target.value })}
             onFocus={() => { setSelected(i); setMultSide(side); }}
+            onPointerDown={() => { setSelected(i); setMultSide(side); }}
             readOnly={locked(i)}
             placeholder="drop"
             aria-label={`Line ${i + 1}, multiplicity next to ${cls}: how many ${cls} one ${other} has`}

@@ -642,16 +642,17 @@ button.gf-row.is-viewing { box-shadow: 0 0 0 2px var(--pip-gold), 0 0 16px rgb(2
   animation: gf-win-title 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s backwards;
 }
 @keyframes gf-win-title { from { opacity: 0; transform: translateY(8px) scale(0.7); } }
-.gf-win-stars { display: flex; gap: 10px; }
+.gf-win-stars { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .gf-win-stars i {
-  width: 30px;
-  height: 30px;
+  width: 24px;
+  height: 24px;
   background: rgb(255 255 255 / 15%);
   clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
 }
 .gf-win-stars i.is-on { background: var(--pip-gold); animation: gf-star-on 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards; animation-delay: calc(var(--i) * 0.15s + 0.5s); }
 .gf-win-stars i.is-new { animation: gf-star-new 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) backwards, gf-star-glow 1.4s ease-in-out 1.6s 3; animation-delay: calc(var(--i) * 0.15s + 0.7s), 1.8s; }
 @keyframes gf-star-on { from { transform: scale(0); } }
+.gf-win-count { margin-left: 4px; color: var(--pip-gold); font-size: 0.85em; }
 @keyframes gf-star-new {
   0% { transform: scale(0) rotate(-180deg); background: #fff; }
   60% { transform: scale(1.5) rotate(10deg); background: #fff; }
@@ -958,3 +959,12 @@ body:has(.formation-guided.is-challenge .gf-actions) .pip-launcher { bottom: 84p
   100% { transform: scale(1); }
 }
 .og-step .gf-row-star { width: 13px; height: 13px; }
+
+/* Harder questions (levels 2 and 3) have more parts: tighter rows keep the page from scrolling. */
+.formation-guided .gf-box.is-long .gf-section { gap: 0.3rem; padding-block: 0.45rem; }
+.formation-guided .gf-box.is-long .gf-row { min-height: 2.1rem; }
+.formation-guided .gf-box.is-long .gf-row :is(input, .cdf-btn-check) { padding-block: 0.4rem; }
+/* The answer key's "also as names" / "other types": the same chips, smaller, on their own line */
+.gf-answer-also { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex-basis: 100%; font-size: 0.78rem; }
+.gf-answer-also code { font-size: 0.74rem; opacity: 0.85; }
+.gf-answer-also-label { color: var(--cc-muted); font-style: italic; margin-right: 2px; }
