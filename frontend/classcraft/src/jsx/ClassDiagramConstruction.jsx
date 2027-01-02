@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
-import { storedUsername } from "../utils/storedSession";
+import { readStoredUser, storedUsername } from "../utils/storedSession";
 import {
   getCachedLearningAttempts,
+  hasCachedLearningAttempts,
   getSkillScenarioBreakdown,
   hasAttemptBelowTarget,
   loadLearningAttempts,
@@ -11,6 +12,7 @@ import {
 } from "../utils/learningAttempts";
 import { CDC_SCENARIOS } from "../questionBank/classDiagramConstruction.jsx";
 import "../css/class_diagram_construction_css.css";
+import { useLogoutConfirm } from "../components/LogoutConfirm";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", end: true },
@@ -59,10 +61,16 @@ function TopNav({ username, onLogout }) {
 export default function ClassDiagramConstruction() {
   const navigate = useNavigate();
   const [username, setUsername] = useState(storedUsername);
-  const [attempts, setAttempts] = useState([]);
+  // The progress cached in this browser, shown at once; the server's copy replaces it when it
+  // arrives. "Loading" only shows when nothing is cached yet.
+  const [cached] = useState(() => {
+    const userId = readStoredUser()?.id;
+    return hasCachedLearningAttempts(userId) ? getCachedLearningAttempts(userId) : null;
+  });
+  const [attempts, setAttempts] = useState(() => cached ?? []);
   const [practiceMode, setPracticeMode] = useState("unmastered");
   const [progressError, setProgressError] = useState("");
-  const [loadingProgress, setLoadingProgress] = useState(true);
+  const [loadingProgress, setLoadingProgress] = useState(cached === null);
 
   useEffect(() => {
     let active = true;
@@ -117,14 +125,7 @@ export default function ClassDiagramConstruction() {
     return !masteredIds.has(scenarioId);
   });
 
-  async function handleLogout() {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Logout failed:", error.message);
-      return;
-    }
-    navigate("/", { replace: true });
-  }
+  const [handleLogout, logoutDialog] = useLogoutConfirm();
 
   const completedCount = masteredIds.size;
 
@@ -139,6 +140,7 @@ export default function ClassDiagramConstruction() {
     <div className="app-shell">
       {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
+      {logoutDialog}
 
       {/* ===== Main content ===== */}
       <main className="cdc-page">
@@ -208,7 +210,7 @@ export default function ClassDiagramConstruction() {
                     ? practiceMode === "below-80"
                       ? `No scenarios below ${TARGET_FIRST_ATTEMPT_ACCURACY}% yet.`
                       : "All done. Pick Include completed."
-                    : `${availableScenarios.length} scenarios available`}
+                    : ""}
               </p>
               <button
                 type="button"

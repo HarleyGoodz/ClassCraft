@@ -3,8 +3,9 @@
  * Same look as the other Skill Development pages; loads the username and handles log out.
  */
 import { useEffect, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { supabase } from "../../utils/supabase";
+import { useLogoutConfirm } from "../LogoutConfirm";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", end: true },
@@ -14,7 +15,6 @@ const NAV_ITEMS = [
 ];
 
 export default function ChallengeTopNav() {
-  const navigate = useNavigate();
   const [username, setUsername] = useState("User");
 
   useEffect(() => {
@@ -25,14 +25,7 @@ export default function ChallengeTopNav() {
     loadUser();
   }, []);
 
-  async function handleLogout() {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Logout failed:", error.message);
-      return;
-    }
-    navigate("/", { replace: true });
-  }
+  const [handleLogout, logoutDialog] = useLogoutConfirm();
 
   const initial = (username || "U").trim().charAt(0).toUpperCase();
   return (
@@ -66,6 +59,7 @@ export default function ChallengeTopNav() {
           </button>
         </div>
       </div>
+      {logoutDialog}
     </header>
   );
 }

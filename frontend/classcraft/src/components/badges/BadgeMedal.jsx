@@ -142,6 +142,12 @@ const ICONS = {
       <path d="M6.2 13l2.8 2 2-1.6" />
     </>
   ),
+  // On a Roll (Challenge questions in a row): a lightning bolt
+  bolt: (
+    <>
+      <path d="M13.5 2 4.5 13.5h6.5L10 22l9.5-12H13z" />
+    </>
+  ),
   trophy: (
     <>
       <path d="M7 3h10v6a5 5 0 0 1-10 0z" />

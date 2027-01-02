@@ -23,7 +23,7 @@ export const RM_CHALLENGE_SCENARIOS = [
   {
     id: "rmc-1",
     title: "Campus records",
-    story: "A University is made up of one or more Departments: if the university shuts down, its departments are dissolved with it, and each department belongs to exactly one university. Each Department lists the Professors who teach there, at least one, but a professor can move to another department, or be between departments for a while, and still be a professor.",
+    story: "A University is made up of one or more Departments: if the university shuts down, its departments are dissolved with it, and each department belongs to exactly one university. Each Department lists the Professors who teach there, at least one, and a professor is in at most one department: a professor can move to another department, or be between departments for a while, and still be a professor.",
     classes: ["Professor", "Department", "University"],
     links: [
       { type: "Aggregation", symbolAt: "right", left: "1..*", right: "0..1", clue: "When a department is dissolved, does the professor stop existing?" },
@@ -33,7 +33,7 @@ export const RM_CHALLENGE_SCENARIOS = [
   {
     id: "rmc-2",
     title: "Banking app",
-    story: "A SavingsAccount works like any BankAccount but also earns interest. Every BankAccount belongs to exactly one Customer, and a customer can hold any number of accounts, even none yet. Closing an account does not remove the customer, and the customer was never part of the account.",
+    story: "A SavingsAccount works like any BankAccount but also earns interest. Every BankAccount belongs to exactly one Customer, and a customer can hold any number of accounts, even none yet. The two only know each other: neither is part of the other.",
     classes: ["SavingsAccount", "BankAccount", "Customer"],
     links: [
       { type: "Inheritance", symbolAt: "right", left: null, right: null, clue: "Is a SavingsAccount made of a BankAccount, or is it a BankAccount?" },
@@ -43,17 +43,17 @@ export const RM_CHALLENGE_SCENARIOS = [
   {
     id: "rmc-3",
     title: "Home listing",
-    story: "In a real-estate app, a House is listed with one or more Rooms, and each Room is recorded as part of exactly one House: remove the listing and its rooms go too. A Person lives in at most one House, and a house can be home to any number of people, even none when it is empty. Moving out leaves both the person and the house as they were.",
+    story: "In a real-estate app, a House is listed with one or more Rooms, and each Room is recorded as part of exactly one House: remove the listing and its rooms go too. A Person rents at most one House, and a house can be rented by any number of people, even none when it is empty. A person is not part of the house; they only rent it.",
     classes: ["Room", "House", "Person"],
     links: [
       { type: "Composition", symbolAt: "right", left: "1..*", right: "1", clue: "Is a room kept anywhere once its house listing is removed?" },
-      { type: "Association", symbolAt: null, left: "0..1", right: "0..*", clue: "Is a person part of a house, or do they only live there?" },
+      { type: "Association", symbolAt: null, left: "0..1", right: "0..*", clue: "Is a person part of a house, or do they only rent it?" },
     ],
   },
   {
     id: "rmc-4",
     title: "Online shop",
-    story: "A Customer places any number of Orders, and every Order is placed by exactly one customer; the two simply deal with each other. An Order is made of one or more OrderLines, and each OrderLine belongs to exactly one order: delete the order and its lines are deleted with it. Each OrderLine is for exactly one Product, and a product can appear on many order lines or none; deleting a line never deletes the product.",
+    story: "A Customer places any number of Orders, and every Order is placed by exactly one customer; the two simply deal with each other. An Order is made of one or more OrderLines, and each OrderLine belongs to exactly one order: delete the order and its lines are deleted with it. Each OrderLine is for exactly one Product, and a product can appear on many order lines or none. The line only names the product: a product is not part of any line.",
     classes: ["Customer", "Order", "OrderLine", "Product"],
     links: [
       { type: "Association", symbolAt: null, left: "1", right: "0..*", clue: "Is an order part of the customer, or do they only deal with each other?" },
@@ -64,18 +64,18 @@ export const RM_CHALLENGE_SCENARIOS = [
   {
     id: "rmc-5",
     title: "Sports league",
-    story: "A League is made up of two or more Teams: if the league is disbanded, its teams are disbanded with it, and each team plays in exactly one league. A Team has a squad of at least five Players, but a player can leave a team, or be without one, and is still a player. Every Player is a specific type of Person, with a name and a birthday like any person.",
+    story: "A League is made up of one or more Teams: if the league is disbanded, its teams are disbanded with it, and each team plays in exactly one league. A Team has a squad of at least one Player, and a player is on at most one team: a player can leave a team, or be without one, and is still a player. Every Player is a specific type of Person, with a name and a birthday like any person.",
     classes: ["League", "Team", "Player", "Person"],
     links: [
-      { type: "Composition", symbolAt: "left", left: "1", right: "2..*", clue: "Can a team carry on once its league is disbanded?" },
-      { type: "Aggregation", symbolAt: "left", left: "0..1", right: "5..*", clue: "When a player leaves a team, does the player stop existing?" },
+      { type: "Composition", symbolAt: "left", left: "1", right: "1..*", clue: "Can a team carry on once its league is disbanded?" },
+      { type: "Aggregation", symbolAt: "left", left: "0..1", right: "1..*", clue: "When a player leaves a team, does the player stop existing?" },
       { type: "Inheritance", symbolAt: "right", left: null, right: null, clue: "Is a player part of a person, or is a player a person?" },
     ],
   },
   {
     id: "rmc-6",
     title: "Clinic records",
-    story: "Doctors treat Patients: a doctor sees any number of patients, and a patient sees one or more doctors, but each exists whether or not they have met. A Patient has exactly one MedicalRecord, kept only inside that patient's file: remove the file and the record is erased with it.",
+    story: "Doctors treat Patients: a doctor sees any number of patients, and a patient sees one or more doctors, but neither is part of the other: they only meet for visits. A Patient has exactly one MedicalRecord, kept only inside that patient's file: remove the file and the record is erased with it.",
     classes: ["Doctor", "Patient", "MedicalRecord"],
     links: [
       { type: "Association", symbolAt: null, left: "1..*", right: "0..*", clue: "Is the patient a part of the doctor, or are they simply connected?" },
@@ -85,10 +85,10 @@ export const RM_CHALLENGE_SCENARIOS = [
   {
     id: "rmc-7",
     title: "Car garage",
-    story: "A Garage stores up to 20 Cars and may be empty; a car is parked in at most one garage, and if the garage closes, its cars are simply parked somewhere else. Every Car has exactly one Engine, and each engine is built into exactly one car: scrap the car and its engine is scrapped with it.",
+    story: "A Garage stores any number of Cars and may be empty; a car is parked in at most one garage, and if the garage closes, its cars are simply parked somewhere else. Every Car has exactly one Engine, and each engine is built into exactly one car: scrap the car and its engine is scrapped with it.",
     classes: ["Garage", "Car", "Engine"],
     links: [
-      { type: "Aggregation", symbolAt: "left", left: "0..1", right: "0..20", clue: "When a garage closes, do its cars stop existing?" },
+      { type: "Aggregation", symbolAt: "left", left: "0..1", right: "0..*", clue: "When a garage closes, do its cars stop existing?" },
       { type: "Composition", symbolAt: "left", left: "1", right: "1", clue: "Is the engine kept anywhere once its car is scrapped?" },
     ],
   },
@@ -143,7 +143,7 @@ export function linkProblems(link, placed, leftName, rightName) {
     const says = howMany(value, at);
     return says
       ? `Next to ${at} you put «${value.trim()}»: that says each ${from} has ${says}. How many ${plural(at)} go with one ${from}?`
-      : `Next to ${at}, «${value.trim()}» isn't a multiplicity. Use forms like 1, 0..1, *, 1..* or 2..4.`;
+      : `Next to ${at}, «${value.trim()}» isn't a multiplicity. Use 1, 0..1, 0..* or 1..*.`;
   };
   if (link.left && !g.leftOk) out.push(number(placed.left, leftName, rightName));
   if (link.right && !g.rightOk) out.push(number(placed.right, rightName, leftName));

@@ -1481,8 +1481,25 @@
   box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
   font-family: var(--cc-font-mono);
 }
-/* No arrows on the sides any more, so no hover zone around the box */
-.cdx .cds-class-box.cdx-box::after { content: none; }
+/* The arrows on the sides (cds-handle): a hover zone around the box keeps them reachable */
+.cdx .cds-class-box.cdx-box::after { inset: -32px; }
+.cdx .cdx-box .cdx-port { z-index: 6; }
+.cdx .cds-class-box.cdx-box.is-dragging .cdx-port { opacity: 0; }
+/* The grip along the top: a strip of dots to grab the box by */
+.cdx-grip {
+  display: block;
+  flex: none;
+  height: 14px;
+  cursor: grab;
+  touch-action: none;
+  background:
+    radial-gradient(circle, var(--cc-line-3) 1.2px, transparent 1.6px) center / 6px 6px repeat-x,
+    color-mix(in srgb, var(--cc-blue) 26%, var(--cc-surface));
+  border-bottom: 1px solid var(--cc-line-3);
+}
+.cdx-grip:hover { background-color: color-mix(in srgb, var(--cc-blue) 40%, var(--cc-surface)); }
+.cdx .cds-class-box.cdx-box.is-dragging,
+.cdx .cds-class-box.cdx-box.is-dragging .cdx-grip { cursor: grabbing; }
 /* Drawing a line (a line kind picked): a crosshair over every class, lime on the one under the
    pointer, the one the line starts from and the one it would end on */
 .cdx .cds-class-box.cdx-box.is-connectable { cursor: crosshair; }
@@ -1495,7 +1512,7 @@
 .cdx .cds-class-box.cdx-box:focus-within { border-color: var(--cc-lime); }
 .cdx-sec { display: flex; flex-direction: column; gap: 4px; padding: 5px 6px; }
 .cdx-sec + .cdx-sec { border-top: 1px solid var(--cc-line-3); }
-.cdx-sec-name { padding-top: 11px; background: color-mix(in srgb, var(--cc-blue) 16%, var(--cc-surface)); }
+.cdx-sec-name { padding-top: 6px; background: color-mix(in srgb, var(--cc-blue) 16%, var(--cc-surface)); }
 .cdx-sec-last { flex: 1; }
 .cdx-row { position: relative; display: flex; align-items: flex-start; }
 .cdx-row .cdx-in { padding-right: 22px; }

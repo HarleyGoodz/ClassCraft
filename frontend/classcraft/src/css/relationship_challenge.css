@@ -482,3 +482,37 @@
 .is-challenge .rc-tag {
   margin-bottom: 0.25rem;
 }
+
+/* ---------- entering Challenge mode ----------
+ * When a challenge page opens: an orange line sweeps across the top, then the page's parts rise
+ * in one after another (top bar, title, scenario, board, actions). Plays once, on load: these
+ * parts stay mounted between questions, and parts that appear later are left alone. */
+main.formation-guided.is-challenge::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  height: 3px;
+  background: var(--rc-accent);
+  transform-origin: left;
+  pointer-events: none;
+  animation: rc-sweep 0.9s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+main.formation-guided.is-challenge > :is(.activity-topbar, .gf-head, .gf-scenario, .gf-stage, .gf-actions) {
+  animation: rc-rise 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+main.formation-guided.is-challenge > .activity-topbar { animation-delay: 0.15s; }
+main.formation-guided.is-challenge > .gf-head { animation-delay: 0.22s; }
+main.formation-guided.is-challenge > .gf-scenario { animation-delay: 0.29s; }
+main.formation-guided.is-challenge > .gf-stage { animation-delay: 0.36s; }
+main.formation-guided.is-challenge > .gf-actions { animation-delay: 0.43s; }
+@keyframes rc-sweep {
+  0% { transform: scaleX(0); opacity: 1; }
+  65% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes rc-rise { from { opacity: 0; transform: translateY(14px); } }
+@media (prefers-reduced-motion: reduce) {
+  main.formation-guided.is-challenge::before,
+  main.formation-guided.is-challenge > :is(.activity-topbar, .gf-head, .gf-scenario, .gf-stage, .gf-actions) { animation: none; }
+}

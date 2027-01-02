@@ -58,11 +58,10 @@ const SPOTS = { 3: [[78, 40], [372, 40], [225, 168]], 4: [[78, 33], [372, 33], [
 const toEnd = (symbolAt) => (symbolAt === "left" ? "a" : symbolAt === "right" ? "b" : undefined);
 const toSide = (end) => (end === "a" ? "left" : "right");
 const kindOf = (type) => type.toLowerCase();
-// The multiplicities to drag (there is no typing). One set for every scenario, so it never hints at
-// one scenario's answer: every value the scenarios use, plus 2..4.
+// The multiplicities to drag (there is no typing): the four basic ones, the same for every
+// scenario, so the set never hints at one scenario's answer.
 const CHALLENGE_MULTS = [
   ["1", "exactly one"], ["0..1", "zero or one"], ["0..*", "zero or more"], ["1..*", "at least one"],
-  ["2..*", "two or more"], ["5..*", "five or more"], ["2..4", "two to four"], ["0..20", "zero to twenty"],
 ];
 const hasSymbol = (type) => type !== "Association";
 const hasNumbers = (type) => type !== "Inheritance";
@@ -83,7 +82,7 @@ export function RelationshipsMultiplicityChallengeActivity({ questions }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const scenario = questions[currentIndex];
   const [lines, setLines] = useState([]); // the lines the learner drew
-  const [drawKind, setDrawKind] = useState("Association"); // the kind the next drawn line gets
+  const [drawKind, setDrawKind] = useState(null); // the kind the next drawn line gets (null: none picked)
   const [selected, setSelected] = useState(null); // the line a clicked number goes on
   const [multSide, setMultSide] = useState("left"); // the box a clicked number goes in
   const [kindDrag, setKindDrag] = useState(null);
@@ -125,7 +124,7 @@ export function RelationshipsMultiplicityChallengeActivity({ questions }) {
   // the class the drag starts from (the whole), a triangle where it ends (the parent). Drawn
   // again between the same two classes, the line takes the new kind and keeps its numbers.
   function connect(from, to) {
-    if (isSubmitted) return;
+    if (isSubmitted || !drawKind) return;
     const [a, b] = names.indexOf(from) < names.indexOf(to) ? [from, to] : [to, from];
     const at = drawKind === "Inheritance" ? to : from;
     const symbolAt = hasSymbol(drawKind) ? (at === a ? "left" : "right") : null;
@@ -320,6 +319,7 @@ export function RelationshipsMultiplicityChallengeActivity({ questions }) {
             type="text"
             value={line?.[side] ?? ""}
             onFocus={() => { setSelected(k); setMultSide(side); }}
+            onPointerDown={() => { setSelected(k); setMultSide(side); }}
             readOnly
             aria-label={`Multiplicity next to ${cls} on the line to ${other}: how many ${cls} one ${other} has`}
             spellCheck={false}
@@ -345,7 +345,9 @@ export function RelationshipsMultiplicityChallengeActivity({ questions }) {
     ? multDrag.over === null ? `Drop ${multDrag.value} in a box at the end of a line.` : `It goes next to ${lines[multDrag.over][multDrag.side === "left" ? "a" : "b"]}.`
     : kindDrag
       ? kindDrag.over === null ? "Drop it on a line to change it." : hasSymbol(kindDrag.type) ? "The symbol goes at the class you drop it nearer." : "Drop it to make this an association."
-      : drawKind === "Inheritance"
+      : !drawKind
+        ? "Pick a line, then drag from one class onto another."
+        : drawKind === "Inheritance"
         ? "Drag from the child class onto its parent to draw an inheritance line."
         : drawKind === "Association"
           ? "Drag from one class onto another to connect them."
@@ -422,11 +424,11 @@ export function RelationshipsMultiplicityChallengeActivity({ questions }) {
                       onPointerDown={(event) => startKindDrag(event, type)}
                       onClick={() => {
                         if (kindDragged.current) { kindDragged.current = false; return; }
-                        setDrawKind(type);
+                        setDrawKind(drawKind === type ? null : type); // click it again to put it down
                       }}
                       aria-pressed={drawKind === type}
                       disabled={isSubmitted}
-                      title={`Draw the next line as ${type.toLowerCase()} (or drag it onto a line to change that line)`}
+                      title={drawKind === type ? `Stop drawing ${type.toLowerCase()} lines` : `Draw the next line as ${type.toLowerCase()} (or drag it onto a line to change that line)`}
                     >
                       <span className="go3-kind-grip" aria-hidden="true">⋮⋮</span>
                       <LineGlyph type={kindOf(type)} end={type === "Inheritance" ? "b" : "a"} len={40} />

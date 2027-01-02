@@ -123,9 +123,7 @@ export default function BadgesPanel({ attempts }) {
     <section className="summary-section badges-section" aria-labelledby="badges-heading">
       <div className="summary-section-head">
         <h2 className="summary-section-title" id="badges-heading">Badges</h2>
-        <p className="summary-section-note">
-          {newCount > 0 ? `${newCount} new since your last visit` : "Earn badges by learning, practicing and taking on challenges."}
-        </p>
+        {newCount > 0 && <p className="summary-section-note">{newCount} new since your last visit</p>}
       </div>
 
       <div className="badges-panel">

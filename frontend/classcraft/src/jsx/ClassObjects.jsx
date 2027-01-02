@@ -7,7 +7,7 @@
  * once every concept is passed.
  */
 import { useEffect, useState } from "react";
-import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { supabase } from "../utils/supabase";
 import { storedUsername } from "../utils/storedSession";
 import "../css/class_objects.css";
@@ -18,6 +18,7 @@ import ConceptBreakdown from "../components/go1/ConceptBreakdown";
 import { GO1_LESSON } from "../components/go1/lessons";
 import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking";
 import { getGo1Progress, getGo1Summary } from "../questionBank/go1Concepts";
+import { useLogoutConfirm } from "../components/LogoutConfirm";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", end: true },
@@ -64,7 +65,6 @@ function TopNav({ username, onLogout }) {
 }
 
 export default function ClassObjects() {
-  const navigate = useNavigate();
   const [username, setUsername] = useState(storedUsername);
   const { attempts, recordAttempt, trackingError, loaded } = useLearningAttemptTracking();
   const go1 = getGo1Summary(getGo1Progress(attempts));
@@ -84,19 +84,13 @@ export default function ClassObjects() {
     loadUser();
   }, []);
 
-  async function handleLogout() {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Logout failed:", error.message);
-      return;
-    }
-    navigate("/", { replace: true });
-  }
+  const [handleLogout, logoutDialog] = useLogoutConfirm();
 
   return (
     <div className="app-shell">
       {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
+      {logoutDialog}
 
       {/* ===== Main content ===== */}
       <main className="class-objects lesson-page">

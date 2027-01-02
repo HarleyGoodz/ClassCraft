@@ -23,13 +23,23 @@ import { GuidedExperiencePrompt } from "../components/SkillPracticeStatus";
 import "../css/pip_tutor.css";
 import PartyPop from "../components/PartyPop";
 import TestAnswerKey from "../components/TestAnswerKey";
-import { challengeAnswer, gradeChallengeLines } from "../utils/formationGrade";
+import { acceptedVariants, challengeAnswer, gradeChallengeLines } from "../utils/formationGrade";
 import ActivityTopBar from "../components/ActivityTopBar";
 import { SkipPrompt } from "../components/guided/GuidedParts";
 import "../css/class_diagram_formation.css";
 import "../css/formation_guided.css";
+import { useLogoutConfirm } from "../components/LogoutConfirm";
 
 // The headline when the whole class is right (picked per scenario, so it varies).
+// What the grader knows about a scenario (see gradeChallengeLines).
+const gradeContext = (scn) => ({
+  className: scn.targetClass,
+  // The other classes the scenario names (its class pieces): their names are not this class's words.
+  otherClasses: scn.pieces.filter((p) => p.type === "class" && p.text !== scn.targetClass).map((p) => p.text),
+  text: scn.text,
+  aliases: scn.aliases,
+});
+
 const WIN_LINES = ["Flawless build!", "Clean class!", "Spot on!", "Nailed it!", "Perfect blueprint!"];
 
 // Twinkling sparkles round the box being typed in (shown while it has focus).
@@ -100,14 +110,7 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
     loadUser();
   }, []);
 
-  async function handleLogout() {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Logout failed:", error.message);
-      return;
-    }
-    navigate("/", { replace: true });
-  }
+  const [handleLogout, logoutDialog] = useLogoutConfirm();
 
   const [currentScenarioIndex, setCurrentScenarioIndex] = useState(0);
   const currentScenario = SCENARIOS[currentScenarioIndex];
@@ -155,8 +158,9 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
   const evaluateBoard = () => {
     const name = typed.className.trim();
     const classOk = name === currentScenario.targetClass;
-    const attr = gradeChallengeLines(texts("attributes"), currentScenario.validAttributes, "attribute");
-    const meth = gradeChallengeLines(texts("methods"), currentScenario.validMethods, "method");
+    const ctx = gradeContext(currentScenario);
+    const attr = gradeChallengeLines(texts("attributes"), currentScenario.validAttributes, "attribute", ctx);
+    const meth = gradeChallengeLines(texts("methods"), currentScenario.validMethods, "method", ctx);
 
     const mistakes = (result, noun) => [
       ...result.results.filter((r) => r && !r.ok).map((r) => r.mistake),
@@ -285,6 +289,7 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
     <div className="app-shell">
       {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
+      {logoutDialog}
 
       <main className={`class-diagram-formation formation-guided is-typing${challenge ? " is-challenge" : ""}`}>
         <ActivityTopBar current={currentScenarioIndex + 1} total={SCENARIOS.length} challenge={challenge} showProgress={false} />
@@ -378,8 +383,15 @@ export function ClassDiagramFormationActivity({ scenarios: SCENARIOS, initialAtt
         <TestAnswerKey
           answers={[
             { head: "Class name", options: [currentScenario.targetClass] },
-            ...currentScenario.validAttributes.map((line, i) => ({ head: `Attribute ${i + 1}`, options: challengeAnswer(line), note: i === 0 ? "for every line, a name with the same words also counts (e.g. copies_left)" : null })),
-            ...currentScenario.validMethods.map((line, i) => ({ head: `Method ${i + 1}`, options: challengeAnswer(line) })),
+            ...[["attribute", currentScenario.validAttributes], ["method", currentScenario.validMethods]].flatMap(([kind, list]) =>
+              list.map((line, i) => {
+                const more = acceptedVariants(line, list, kind, gradeContext(currentScenario));
+                return {
+                  head: `${kind === "method" ? "Method" : "Attribute"} ${i + 1}`,
+                  options: challengeAnswer(line),
+                  also: [{ label: "also as names", items: more.names }, { label: "other types", items: more.types }],
+                };
+              })),
           ]}
           tools={locked && <button type="button" onClick={handleRetry} className="gf-answer-toggle">Retry (testing)</button>}
         />

@@ -19,10 +19,13 @@ import "../../css/relationship_challenge.css";
 export default function ChallengeGate({ challenge, children }) {
   const location = useLocation();
   const { attempts, loaded } = useLearningAttemptTracking(location.state?.learningAttempts);
+  // The attempts the page before passed, or the cached ones: no wait for the server.
+  const knownAttempts = location.state?.learningAttempts?.length ? attempts : loaded ? attempts : null;
   const { questions, loading, error } = useSkillQuestionSet(
     challenge.key,
     challenge.scenarios,
-    location.state?.skillQuestions
+    location.state?.skillQuestions,
+    knownAttempts
   );
 
   const mastered = getSkillScenarioBreakdown(attempts, challenge.base).filter(

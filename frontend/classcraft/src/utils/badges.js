@@ -22,6 +22,8 @@ const SEEN_PREFIX = "classcraft:badges-seen:";
 /** Challenge-mode scenarios at 80%+ needed for a Challenge badge. */
 const CHALLENGE_MASTERY_GOAL = 3;
 const ON_TARGET_GOAL = 5;
+/** Challenge questions in a row with every point right, for the On a Roll badge. */
+const CHALLENGE_STREAK_GOAL = 5;
 const ATTEMPTS_GOAL = 25;
 
 // Tiers set the medal colour: bronze → silver → gold → legendary.
@@ -183,9 +185,18 @@ BADGES.push(
     check: challengeMastery(activity),
   })),
   {
+    id: "on-a-roll", group: "challenge", tier: "gold", icon: "bolt",
+    name: "On a Roll",
+    description: `Get ${CHALLENGE_STREAK_GOAL} Challenge questions in a row completely right, in any Skill Development challenge.`,
+    check: (s) => ({
+      earned: s.challengeStreak >= CHALLENGE_STREAK_GOAL,
+      progress: [Math.min(s.challengeStreak, CHALLENGE_STREAK_GOAL), CHALLENGE_STREAK_GOAL],
+    }),
+  },
+  {
     id: "challenge-champion", group: "challenge", tier: "legendary", icon: "trophy",
     name: "Challenge Champion",
-    description: "Earn all four Challenge badges.",
+    description: `Earn all ${CHALLENGE_BADGES.length} Challenge badges for the activities.`,
     check: (s) => {
       const done = CHALLENGE_BADGES.filter(([, activity]) => challengeMastery(activity)(s).earned).length;
       return { earned: done === CHALLENGE_BADGES.length, progress: [done, CHALLENGE_BADGES.length] };
@@ -201,6 +212,28 @@ const PRACTICE_ACTIVITIES = [
   "oop-class-modeling",
   ...CHALLENGE_BADGES.map(([, activity]) => `${activity}-challenge`),
 ];
+
+const CHALLENGE_KEYS = CHALLENGE_BADGES.map(([, activity]) => `${activity}-challenge`);
+/**
+ * The longest run of Challenge questions answered completely right, one after another in the
+ * order they were done (any of the challenges; a miss or a skipped question ends the run).
+ */
+function bestChallengeStreak(attempts) {
+  const tries = attempts
+    .map((attempt, i) => ({ attempt, i }))
+    .filter(({ attempt }) => CHALLENGE_KEYS.includes(attempt.activityKey))
+    .sort((a, b) => (a.attempt.createdAt && b.attempt.createdAt
+      ? String(a.attempt.createdAt).localeCompare(String(b.attempt.createdAt))
+      : a.i - b.i));
+  let run = 0;
+  let best = 0;
+  for (const { attempt } of tries) {
+    const perfect = attempt.requiredElements > 0 && attempt.correctElements >= attempt.requiredElements;
+    run = perfect ? run + 1 : 0;
+    best = Math.max(best, run);
+  }
+  return best;
+}
 
 function scorePct(score) {
   return score.requiredElements > 0 ? (score.correctElements / score.requiredElements) * 100 : 0;
@@ -233,6 +266,7 @@ export function computeBadgeStats(attempts, openedLessons = [], completedLessons
       return firstBelow && s.scoreHistory.slice(1).some((score) => scorePct(score) >= TARGET_FIRST_ATTEMPT_ACCURACY);
     }).length,
     masteredByActivity,
+    challengeStreak: bestChallengeStreak(attempts),
     guidedFormation,
     guidedRelationships,
     guidedOop,

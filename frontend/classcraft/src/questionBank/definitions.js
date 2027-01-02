@@ -158,6 +158,7 @@ export const DEFINITIONS = {
     text: "One class contains or manages another, but the contained object can still exist independently.",
     rule: "The hollow diamond sits at the whole.",
     tip: "Ask: \"which one holds the other?\"",
+    lifeIntro: "Another way to explain aggregation: the parts live on without the whole.",
     examples: [
       diagram(460, 200, [C("Team", 230, 45), C("Player", 230, 155)], [L("Team", "Player", "aggregation", { end: "a" })]),
       diagram(520, 200, [C("Playlist", 110, 45), C("Song", 110, 155), C("Shelf", 400, 45), C("Book", 400, 155)], [L("Playlist", "Song", "aggregation", { end: "a" }), L("Shelf", "Book", "aggregation", { end: "a" })]),
@@ -177,6 +178,7 @@ export const DEFINITIONS = {
     compare: COMPARE, compareAt: 2,
     rule: "The filled diamond sits at the whole.",
     tip: "Ask: \"if I delete the whole, do the parts go too?\"",
+    lifeIntro: "Another way to explain composition: the parts don't live on without the whole.",
     examples: [
       diagram(520, 200, [C("Order", 110, 45), C("OrderItem", 110, 155), C("Team", 400, 45), C("Player", 400, 155)], [L("Order", "OrderItem", "composition", { end: "a" }), L("Team", "Player", "aggregation", { end: "a" })]),
       diagram(520, 200, [C("House", 110, 45), C("Room", 110, 155), C("Playlist", 400, 45), C("Song", 400, 155)], [L("House", "Room", "composition", { end: "a" }), L("Playlist", "Song", "aggregation", { end: "a" })]),
@@ -271,6 +273,13 @@ export function withDefinition(concept, stories = []) {
     };
     const place = def.place?.[k];
     const turn = place && { say: "Your turn: where does the symbol go?", try: true, scene: { type: "place", ...place } };
-    return { ...story, steps: [first, ...(draw ? [draw] : []), ...(turn ? [turn] : []), ...story.steps] };
+    // A story that opens by deleting the whole (aggregation, composition) shows that right after
+    // how to draw it, as another way to explain the relationship (def.lifeIntro).
+    const [opening, ...rest] = story.steps;
+    const life = def.lifeIntro && ["lifecycle", "lifecompare"].includes(opening?.scene?.type)
+      ? { ...opening, say: `${def.lifeIntro} ${opening.say}` }
+      : null;
+    const after = life ? rest : story.steps;
+    return { ...story, steps: [first, ...(draw ? [draw] : []), ...(life ? [life] : []), ...(turn ? [turn] : []), ...after] };
   });
 }

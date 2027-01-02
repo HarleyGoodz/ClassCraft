@@ -55,7 +55,7 @@ import PartyPop from "../components/PartyPop";
 import TestAnswerKey from "../components/TestAnswerKey";
 import { StreakMeter, TypeOut } from "../components/guided/GuidedParts";
 import { MiniLine, Symbol } from "../components/guided/RelationshipLine";
-import { reducedMotion, shuffle } from "../components/guided/guidedUtils";
+import { levelFor, pickByLevel, reducedMotion, shuffle } from "../components/guided/guidedUtils";
 import { playDropTing } from "../utils/practiceSounds";
 import "../css/class_diagram_formation.css";
 import "../css/pip_tutor.css";
@@ -78,7 +78,11 @@ export default function OOPModelingGuided() {
 
   const [queue] = useState(() => shuffle(OOP_GUIDED_SCENARIOS.map((s) => s.id)));
   const [currentId, setCurrentId] = useState(null);
-  const id = currentId ?? queue.find((x) => !passed.has(String(x))) ?? queue[0];
+  const [sessionRuns, setSessionRuns] = useState([]);
+  // The level of the next question follows this visit's results (levelFor), from level 1: up after a perfect run, down only after two misses.
+  const levelOf = (x) => OOP_GUIDED_SCENARIOS.find((s) => s.id === x)?.level ?? 1;
+  const runs = sessionRuns;
+  const id = currentId ?? pickByLevel(queue, levelOf, levelFor(runs), passed);
   const scenario = OOP_GUIDED_SCENARIOS.find((s) => s.id === id);
   const A = scenario.classA;
   const B = scenario.classB;
@@ -86,7 +90,6 @@ export default function OOPModelingGuided() {
 
   const [results, setResults] = useState([]);
   const [sessionLog, setSessionLog] = useState([]);
-  const [sessionRuns, setSessionRuns] = useState([]);
   // What is on the diagram for the part being asked: for a member { owner, vis }; otherwise the
   // line, "abstract" / "plain", or the number.
   const [draft, setDraft] = useState(null);
@@ -289,10 +292,7 @@ export default function OOPModelingGuided() {
   }
 
   function nextQuestion() {
-    const from = queue.indexOf(id);
-    const order = [...queue.slice(from + 1), ...queue.slice(0, from + 1)];
-    const nextId = order.find((x) => !passed.has(String(x)) && x !== id) ?? order[0];
-    setCurrentId(nextId);
+    setCurrentId(pickByLevel(queue, levelOf, levelFor(runs), passed, id));
     setResults([]);
     setDraft(null);
     setViewing(null);
@@ -439,10 +439,12 @@ export default function OOPModelingGuided() {
       ? (
         <span className="gf-win">
           <span className="gf-win-title">{WIN_LINES[(Number(id) || 0) % WIN_LINES.length]}</span>
-          <span className="gf-win-stars" aria-label={`${doneCount} of ${GUIDED_GOAL} in a row`}>
-            {Array.from({ length: GUIDED_GOAL }, (_, i) => (
-              <i key={i} className={`${i < doneCount ? "is-on" : ""}${i === doneCount - 1 ? " is-new" : ""}`} style={{ "--i": i }} />
+          {/* One star per part, as on the box: every one earned. */}
+          <span className="gf-win-stars" aria-label={`${results.filter(partOk).length} stars`}>
+            {Array.from({ length: results.filter(partOk).length }, (_, i) => (
+              <i key={i} className={`is-on${i === results.filter(partOk).length - 1 ? " is-new" : ""}`} style={{ "--i": i }} />
             ))}
+            <span className="gf-win-count" aria-hidden="true">{results.filter(partOk).length} stars</span>
           </span>
           <span className="gf-win-line">
             {reached

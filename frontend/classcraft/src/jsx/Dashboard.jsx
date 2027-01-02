@@ -1,6 +1,7 @@
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { supabase } from "../utils/supabase";
+import { useLogoutConfirm } from "../components/LogoutConfirm";
 import { storedUsername } from "../utils/storedSession";
 import {
   getFirstAttemptMetrics,
@@ -9,8 +10,11 @@ import {
   getCachedLearningAttempts,
   LEARNING_ACTIVITIES,
   loadLearningAttempts,
+  SKILL_EXPERIENCE_SOURCES,
+  skillDashboardAttempts,
   TARGET_FIRST_ATTEMPT_ACCURACY,
 } from "../utils/learningAttempts";
+import { GUIDED_GOAL, guidedRuns, guidedStreakOf } from "../questionBank/formationGuided.js";
 import BadgesPanel from "../components/badges/BadgesPanel";
 import "../css/dashboard_css.css";
 
@@ -35,8 +39,10 @@ function AccuracyBar({
       aria-label={`Overall ${attemptLabel} accuracy: ${value === null ? "not available" : `${value}%`}`}
       aria-describedby={showBreakdown ? breakdownId : undefined}
     >
-      <div className={`accuracy-bar accuracy-bar--${status}`}>
-        <div className="accuracy-bar-fill" style={{ width: `${pct}%` }} />
+      <div className="meter-row">
+        <div className={`accuracy-bar accuracy-bar--${status}`}>
+          <div className="accuracy-bar-fill" style={{ width: `${pct}%` }} />
+        </div>
         <span className="accuracy-bar-label">{value === null ? "—" : `${pct}%`}</span>
       </div>
       {showBreakdown && (
@@ -113,8 +119,10 @@ function ConsistencyBar({ value, met, total, scenarios }) {
       aria-label={`Consistency: ${isEmpty ? "not available" : `${value}%`}`}
       aria-describedby={tooltipId}
     >
-      <div className={`consistency-bar${isEmpty ? " consistency-bar--empty" : ""}`}>
-        <div className="consistency-bar-fill" style={{ width: `${value ?? 0}%` }} />
+      <div className="meter-row">
+        <div className={`consistency-bar${isEmpty ? " consistency-bar--empty" : ""}`}>
+          <div className="consistency-bar-fill" style={{ width: `${value ?? 0}%` }} />
+        </div>
         <span className="consistency-bar-label">{isEmpty ? "—" : `${value}%`}</span>
       </div>
       <div className="consistency-breakdown-panel" id={tooltipId}>
@@ -146,9 +154,77 @@ function StatusBadge({ value, targetValue = value }) {
   return <span className="badge badge--warn">Needs practice</span>;
 }
 
+// Practice with Pip: done once GUIDED_GOAL questions in a row were all right (that opens Challenge mode).
+function PipStatus({ pip }) {
+  if (pip.unlocked) return <span className="badge badge--pass" title="Challenge mode is unlocked">Complete</span>;
+  if (!pip.tries) return <span className="badge badge--muted">Not started</span>;
+  return <span className="badge badge--info" title={`${pip.progress} of ${GUIDED_GOAL} questions in a row all right`}>In progress · {pip.progress}/{GUIDED_GOAL}</span>;
+}
+
 function SkillMetricStatus({ activity }) {
   if (!activity.attemptedScenarios) return <span className="badge badge--info">No attempts</span>;
   return <StatusBadge value={activity.accuracy} targetValue={activity.accuracyValue} />;
+}
+
+// The one thing to do next, from the learner's own results: finish Pip practice first (it opens
+// Challenge mode), then bring any experience under the 80% first-attempt target up to it.
+// place and does fill in the "Go to …?" prompt the button opens (NextStepPrompt).
+function nextStep(skills) {
+  const pipLeft = skills.find((s) => !s.pip.unlocked);
+  if (pipLeft) {
+    return {
+      text: pipLeft.pip.tries
+        ? `${pipLeft.label} with Pip: ${pipLeft.pip.progress}/${GUIDED_GOAL} in a row`
+        : `Start ${pipLeft.label} with Pip`,
+      to: `/skill-development/${pipLeft.key}`,
+      action: "Practice with Pip",
+      place: pipLeft.label,
+      does: "practice with Pip there",
+    };
+  }
+  const below = skills.find((s) => !s.attemptedScenarios || s.accuracyValue < TARGET_FIRST_ATTEMPT_ACCURACY);
+  if (below) {
+    return {
+      text: below.attemptedScenarios
+        ? `${below.label}: ${below.accuracy}% on first attempts, target ${TARGET_FIRST_ATTEMPT_ACCURACY}%`
+        : `${below.label} Challenge`,
+      to: `/skill-development/${below.key}/challenge`,
+      action: "Open Challenge",
+      place: `the ${below.label} Challenge`,
+      does: "take on the Challenge there",
+    };
+  }
+  return {
+    text: "All on track. Try a Class Diagram Construction scenario",
+    to: "/class-diagram-construction",
+    action: "Open scenarios",
+    place: "Class Diagram Construction",
+    does: "pick a scenario there",
+  };
+}
+
+// "Go to <place>?" before the Next button leaves the dashboard (same frame as the topic confirm).
+function NextStepPrompt({ step, onStay }) {
+  const navigate = useNavigate();
+  const stayRef = useRef(null);
+  useEffect(() => {
+    stayRef.current?.focus();
+    const onKey = (event) => { if (event.key === "Escape") onStay(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onStay]);
+  return (
+    <div className="topic-confirm-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onStay(); }}>
+      <section className="topic-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="next-step-title" aria-describedby="next-step-message">
+        <h2 id="next-step-title">Go to {step.place}?</h2>
+        <p id="next-step-message">You&apos;ll leave the dashboard and {step.does}.</p>
+        <div className="topic-confirm-actions">
+          <button type="button" className="topic-confirm-stay" ref={stayRef} onClick={onStay}>Stay here</button>
+          <button type="button" className="topic-confirm-go" onClick={() => { window.scrollTo(0, 0); navigate(step.to); }}>Go</button>
+        </div>
+      </section>
+    </div>
+  );
 }
 
 const NAV_ITEMS = [
@@ -223,9 +299,11 @@ export default function Dashboard() {
   const [username, setUsername] = useState(storedUsername);
   const [error, setError] = useState(null);
   const [attempts, setAttempts] = useState([]);
+  const [ready, setReady] = useState(false);
+  const [goStep, setGoStep] = useState(null);
+  const closeGoStep = useCallback(() => setGoStep(null), []);
   const [activeTab, setActiveTab] = useState("skills");
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [logoutError, setLogoutError] = useState("");
+  const [handleLogout, logoutDialog] = useLogoutConfirm();
 
   useEffect(() => {
     async function loadUser() {
@@ -240,8 +318,11 @@ export default function Dashboard() {
 
       try {
         setUsername(user.user_metadata?.username || "User");
-        setAttempts(getCachedLearningAttempts(user.id));
+        const cached = getCachedLearningAttempts(user.id);
+        setAttempts(cached);
+        if (cached.length) setReady(true);
         setAttempts(await loadLearningAttempts());
+        setReady(true);
       } catch (err) {
         const message = err?.message ?? "";
         setError(
@@ -262,31 +343,23 @@ export default function Dashboard() {
     loadUser();
   }, [navigate]);
 
-  function handleLogout() {
-    setLogoutError("");
-    setShowLogoutConfirm(true);
-  }
-
-  async function confirmLogout() {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      setLogoutError(error.message);
-      return;
-    }
-    navigate("/", { replace: true });
-  }
-
   async function handleSignInAgain() {
     // The session is already invalid, so a failed signOut shouldn't block the redirect.
     await supabase.auth.signOut().catch(() => {});
     navigate("/", { replace: true });
   }
 
+  // Each experience counts its practice with Pip, its Challenge mode and older practice tries.
+  const skillAttempts = skillDashboardAttempts(attempts);
   const skillExperiences = LEARNING_ACTIVITIES.slice(0, 3).map((activity) => {
-    const scenarios = getScenarioMetrics(attempts, activity.key);
+    const scenarios = getScenarioMetrics(skillAttempts, activity.key);
+    const source = SKILL_EXPERIENCE_SOURCES.find((s) => s.key === activity.key);
+    const pipRuns = guidedRuns(attempts, source.pip);
+    const pip = { ...guidedStreakOf(pipRuns), tries: pipRuns.length };
     return {
       ...activity,
-      ...getFirstAttemptMetrics(attempts, activity.key),
+      pip,
+      ...getFirstAttemptMetrics(skillAttempts, activity.key),
       accuracyBreakdown: scenarios.filter((scenario) => scenario.accuracy !== null),
       latestAccuracyBreakdown: scenarios.filter(
         (scenario) => scenario.latestAttemptAccuracyValue !== null
@@ -294,7 +367,7 @@ export default function Dashboard() {
     };
   });
   const skillActivityKeys = new Set(skillExperiences.map((activity) => activity.key));
-  const skillScenarios = getScenarioMetrics(attempts).filter(
+  const skillScenarios = getScenarioMetrics(skillAttempts).filter(
     (scenario) => skillActivityKeys.has(scenario.activityKey)
   );
   const attemptedSkillScenarios = skillScenarios.filter((scenario) => scenario.accuracy !== null);
@@ -325,8 +398,23 @@ export default function Dashboard() {
       {/* ===== Main content ===== */}
       <main className="my-progress">
         <header className="my-progress-header">
-          <h1>Hello, {username}!</h1>
-          <p>Here's how you're doing in Skill Development and Class Diagram Construction.</p>
+          <div className="my-progress-greeting">
+            <h1>Hello, {username}!</h1>
+            <p>Here's how you're doing in Skill Development and Class Diagram Construction.</p>
+          </div>
+          {/* The line is always there so the page doesn't shift when the results arrive. */}
+          <div className="next-step" aria-live="polite">
+            {ready && (() => {
+              const step = nextStep(skillExperiences);
+              return (
+                <>
+                  <span className="next-step-label">Next</span>
+                  <span className="next-step-text">{step.text}</span>
+                  <button type="button" className="next-step-button" onClick={() => setGoStep(step)}>{step.action}</button>
+                </>
+              );
+            })()}
+          </div>
         </header>
 
         {error && <ErrorBanner error={error} onSignInAgain={handleSignInAgain} />}
@@ -337,15 +425,12 @@ export default function Dashboard() {
             <h2 className="summary-section-title" id="progress-overview-heading">
               Progress overview
             </h2>
-            <p className="summary-section-note">
-              First-attempt accuracy stays fixed; latest-attempt accuracy uses your most recent score per scenario.
-            </p>
           </div>
           <div className="summary-grid">
             <MetricCard
               title="First-attempt accuracy"
               value={overallFirstAccuracy === null ? "—" : `${overallFirstAccuracy}%`}
-              description={`Across ${attemptedSkillScenarios.length} attempted scenarios`}
+              description={`Across ${attemptedSkillScenarios.length} attempted scenario${attemptedSkillScenarios.length === 1 ? "" : "s"}`}
               breakdown={skillExperiences.map((activity) => ({
                 label: activity.label,
                 value: activity.accuracy === null ? "No attempts" : `${activity.accuracy}%`,
@@ -384,7 +469,6 @@ export default function Dashboard() {
         {/* ===== Tabs ===== */}
         <div className="summary-section-head progress-section-head">
           <h2 className="summary-section-title">Activity breakdown</h2>
-          <p className="summary-section-note">Hover a bar to see how it was worked out.</p>
         </div>
         <div className="progress-tabs" role="tablist" aria-label="Progress area">
           <button
@@ -414,6 +498,7 @@ export default function Dashboard() {
               <thead>
                 <tr>
                   <th>Experience</th>
+                  <th>Practice with Pip</th>
                   <th>First attempt</th>
                   <th>Latest attempt</th>
                   <th>Consistency</th>
@@ -424,7 +509,10 @@ export default function Dashboard() {
               <tbody>
                 {skillExperiences.map((item) => (
                   <tr key={item.key}>
-                    <td>{item.label}</td>
+                    <td>
+                      <Link className="experience-link" to={`/skill-development/${item.key}`}>{item.label}</Link>
+                    </td>
+                    <td className="cell-center"><PipStatus pip={item.pip} /></td>
                     <td>
                       <AccuracyBar
                         value={item.accuracy}
@@ -537,27 +625,8 @@ export default function Dashboard() {
         {/* ===== Badges ===== */}
         <BadgesPanel attempts={attempts} />
       </main>
-      {showLogoutConfirm && (
-        <div
-          className="logout-confirm-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setShowLogoutConfirm(false);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setShowLogoutConfirm(false);
-          }}
-        >
-          <section className="logout-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="logout-confirm-title">
-            <h2 id="logout-confirm-title">Log out?</h2>
-            <p>Are you sure you want to log out of ClassCraft?</p>
-            {logoutError && <p className="logout-confirm-error" role="alert">{logoutError}</p>}
-            <div className="logout-confirm-actions">
-              <button type="button" className="logout-cancel-button" onClick={() => setShowLogoutConfirm(false)}>Cancel</button>
-              <button type="button" className="logout-confirm-button" onClick={confirmLogout}>Log out</button>
-            </div>
-          </section>
-        </div>
-      )}
+      {goStep && <NextStepPrompt step={goStep} onStay={closeGoStep} />}
+      {logoutDialog}
     </div>
   );
 }

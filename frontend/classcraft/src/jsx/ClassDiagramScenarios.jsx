@@ -18,9 +18,10 @@ import LineGlyph from "../components/go1/LineGlyph";
 import { dropAt, swallowNextClick, trackDrag } from "../components/go1/dragDrop";
 import { MULT_CHIPS } from "../questionBank/relationshipsMultiplicity.js";
 import TestAnswerKey from "../components/TestAnswerKey";
-import { challengeAnswer, gradeChallengeLines } from "../utils/formationGrade";
+import { acceptedVariants, challengeAnswer, gradeChallengeLines } from "../utils/formationGrade";
 import { multAnswer, normMult, validMult } from "../questionBank/linkCheck";
 import { GUIDED_LESSONS, guidedHistory, guidedNeedsLesson } from "../questionBank/formationGuided";
+import { levelFor } from "../components/guided/guidedUtils";
 import { OOP_LESSONS } from "../questionBank/oopModelingGuided";
 import { LINE_CONCEPT, RM_LESSON_PATH } from "../questionBank/relationshipsMultiplicity.js";
 import "../css/class_diagram_construction_css.css";
@@ -31,6 +32,7 @@ import "../css/pip_tutor.css";
 import "../css/formation_guided.css";
 import "../css/relationships_guided.css";
 import "../css/relationship_challenge.css";
+import { useLogoutConfirm } from "../components/LogoutConfirm";
 
 /*
   Independent Class Diagram Construction – real-life scenarios.
@@ -61,6 +63,27 @@ import "../css/relationship_challenge.css";
 */
 
 const TARGET_PERCENT = 80;
+
+/*
+ * Adaptive order: each scenario has a level from what it asks for. 1: at most one whole-part
+ * line (the other a plain association); 2: a composition and an aggregation to tell apart;
+ * 3: inheritance, with abstract classes and polymorphism. The first scenario is level 1; after each one the level follows the results
+ * of this visit (levelFor, as in practice with Pip): up after one at 80%+, the same after a miss,
+ * down one after two misses in a row.
+ */
+const levelOfScenario = (scn) =>
+  scn.relations.some((r) => r.rel === "Inheritance") ? 3
+    : scn.relations.filter((r) => r.rel === "Composition" || r.rel === "Aggregation").length >= 2 ? 2
+      : 1;
+/** The first of `indices` (into pool) at the wanted level, else at the nearest level. */
+function pickAtLevel(pool, indices, level) {
+  let best = null;
+  for (const i of indices) {
+    const gap = Math.abs(levelOfScenario(pool[i]) - level);
+    if (best === null || gap < best.gap) best = { i, gap };
+  }
+  return best?.i ?? 0;
+}
 const MAX_BOXES = 6;
 const RELATIONSHIPS = ["Association", "Inheritance", "Aggregation", "Composition"];
 const DIRECTIONAL = ["Inheritance", "Aggregation", "Composition"];
@@ -150,6 +173,8 @@ const classesOf = (scn) => scn.classes.map((name) => ({
   abstract: scn.pieces.some((p) => p.owner === name && !isMember(p.text) && p.text.includes("«abstract»")),
 }));
 // The UML lines a class should have, as they would be typed: "- password: String"
+// What the grader knows about one class of a scenario (see gradeChallengeLines).
+const gradeCtx = (scn, cls) => ({ className: cls, otherClasses: scn.classes.filter((c) => c !== cls), text: scn.scenario });
 const memberLines = (scn, cls, kind) => scn.pieces
   .filter((p) => p.owner === cls && isMember(p.text) && (kind === "method") === isMethod(p.text))
   .map((p) => `${p.vis} ${p.text}`);
@@ -197,7 +222,7 @@ function grade(scn, boxes, links) {
         });
         return;
       }
-      const result = gradeChallengeLines(rows.map((row) => row.text), memberLines(scn, cls, kind), kind);
+      const result = gradeChallengeLines(rows.map((row) => row.text), memberLines(scn, cls, kind), kind, gradeCtx(scn, cls));
       rows.forEach((row, r) => {
         const res = result.results[r];
         itemOk[row.id] = Boolean(res?.ok);
@@ -450,17 +475,14 @@ export default function ClassDiagramScenarios() {
     loadUser();
   }, []);
 
-  async function handleLogout() {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Logout failed:", error.message);
-      return;
-    }
-    navigate("/", { replace: true });
-  }
+  const [handleLogout, logoutDialog] = useLogoutConfirm();
 
-  const [index, setIndex] = useState(0);
+  // The scenarios played this visit, in order (indices into practiceScenarios); the last is open.
+  const firstPick = () => pickAtLevel(practiceScenarios, practiceScenarios.map((_, i) => i), 1);
+  const [played, setPlayed] = useState(() => [firstPick()]);
+  const [index, setIndex] = useState(() => played[0]);
   const scenario = practiceScenarios[index];
+  const lastScenario = played.length >= practiceScenarios.length;
 
   const nextUid = useRef(1);
   const [boxes, setBoxes] = useState([]); // [{ uid, name, attrs: [{ id, text }], methods, x, y }] starts empty
@@ -610,8 +632,9 @@ export default function ClassDiagramScenarios() {
   // --- Links (like draw.io): drag from an arrow on a box's side onto another box.
   // Tapping an arrow instead starts "connect mode": then tap the box to connect to.
   const [connectFrom, setConnectFrom] = useState(null);
+  const linking = drawKind !== null || connectFrom !== null;
   useEffect(() => {
-    if (!drawKind) return undefined;
+    if (!linking) return undefined;
     const onKey = (event) => {
       if (event.key !== "Escape") return;
       setDrawKind(null);
@@ -619,12 +642,14 @@ export default function ClassDiagramScenarios() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [drawKind]);
+  }, [linking]);
+  // The arrows on a box's sides work with no kind picked too: they draw an association, and a
+  // kind dragged onto the line changes it.
   const createLink = (from, to) => {
-    if (from === to || !drawKind) return;
+    if (from === to) return;
     if (links[`${from}-${to}`] || links[`${to}-${from}`]) return;
     edited();
-    setLinks({ ...links, [`${from}-${to}`]: newLink(drawKind) });
+    setLinks({ ...links, [`${from}-${to}`]: newLink(drawKind ?? "Association") });
     setSelLink(`${from}-${to}`); // the new line is selected: its numbers can go in next
     setMultSide("multL");
   };
@@ -878,15 +903,25 @@ export default function ClassDiagramScenarios() {
     });
   };
 
+  // Next: a scenario not played yet, at the level this visit's results call for.
   const handleNext = () => {
-    if (index < practiceScenarios.length - 1) goToScenario(index + 1);
-    else setFinished(true);
+    const left = practiceScenarios.map((_, i) => i).filter((i) => !played.includes(i));
+    if (left.length === 0) {
+      setFinished(true);
+      return;
+    }
+    const runs = played.map((i) => Boolean(results[i]) && percentOf(results[i]) >= TARGET_PERCENT);
+    const pick = pickAtLevel(practiceScenarios, left, levelFor(runs));
+    setPlayed([...played, pick]);
+    goToScenario(pick);
   };
 
   const restartAll = () => {
+    const first = firstPick();
     setResults({});
     setFinished(false);
-    goToScenario(0);
+    setPlayed([first]);
+    goToScenario(first);
   };
 
   // --- Rendering helpers ---
@@ -1061,7 +1096,16 @@ export default function ClassDiagramScenarios() {
       }}
       style={{ left: box.x, top: box.y, width: box.w, minHeight: box.h }}
       onPointerDown={(event) => {
-        if (drawKind && !event.target.closest("button, input, textarea, .cdx-rs")) startLinkDrag(event, box.uid);
+        // The grip always moves the box; elsewhere, while drawing (a kind picked, or an arrow
+        // tapped), a press on the box draws the line.
+        // A press in the hover zone around the box (for its arrows) is on the canvas, not the box.
+        const r = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) {
+          setSelLink(null);
+          return;
+        }
+        const onGrip = event.target.closest(".cdx-grip");
+        if (!onGrip && (drawKind || connectFrom !== null) && !event.target.closest("button, input, textarea, .cdx-rs")) startLinkDrag(event, box.uid);
         else startBoxDrag(event, box);
       }}
       onPointerMove={(event) => { moveLinkDrag(event); moveBoxDrag(event); }}
@@ -1077,6 +1121,22 @@ export default function ClassDiagramScenarios() {
       <button type="button" className="go3-line-x cdx-box-x" onClick={() => removeBox(box.uid)} aria-label={`Remove box ${i + 1}`} title="Remove this box">
         ×
       </button>
+
+      {/* The grip on top: press and drag to move the box (the name's text box fills the rest) */}
+      <span className="cdx-grip" title="Drag to move this class" aria-hidden="true" />
+
+      {/* An arrow on each side: drag it onto another class to draw a line (or tap it, then the class) */}
+      {["top", "right", "bottom", "left"].map((side) => (
+        <span
+          key={side}
+          className={`cds-handle cds-handle--${side} cdx-port${connectFrom === box.uid ? " is-active" : ""}`}
+          onPointerDown={(event) => startLinkDrag(event, box.uid)}
+          title={`Drag onto another class to draw ${drawKind ? (drawKind === "Inheritance" || drawKind === "Association" ? "an " : "a ") + drawKind.toLowerCase() : "a line"}`}
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 12 12" width="12" height="12"><path d="M2 6 H9 M6 3 L9 6 L6 9" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+        </span>
+      ))}
 
       {/* Every edge and corner: drag to resize the box */}
       {["n", "e", "s", "w", "ne", "nw", "se", "sw"].map((dir) => (
@@ -1154,6 +1214,7 @@ export default function ClassDiagramScenarios() {
     return (
       <div className="app-shell">
         <TopNav username={username} onLogout={handleLogout} />
+      {logoutDialog}
         <main className="cds-page">
           <section className="cds-results">
             <h1>All scenarios complete</h1>
@@ -1162,7 +1223,8 @@ export default function ClassDiagramScenarios() {
               Goal: model at least {TARGET_PERCENT}% of the required diagram elements in each scenario.
             </p>
             <ul className="cds-result-list">
-              {practiceScenarios.map((s, i) => {
+              {played.map((i) => {
+                const s = practiceScenarios[i];
                 const r = results[i];
                 const pct = r ? percentOf(r) : 0;
                 return (
@@ -1188,10 +1250,11 @@ export default function ClassDiagramScenarios() {
   return (
     <div className="app-shell">
       <TopNav username={username} onLogout={handleLogout} />
+      {logoutDialog}
 
       <main className="class-diagram-formation formation-guided rel-guided is-challenge is-typing rmx cdx">
         <ActivityTopBar
-          current={index + 1}
+          current={played.length}
           total={practiceScenarios.length}
           challenge
           backTo="/class-diagram-construction"
@@ -1362,10 +1425,15 @@ export default function ClassDiagramScenarios() {
               options: c.abstract ? [`«abstract» ${c.name}`, `<<abstract>> ${c.name}`] : [c.name],
             })),
             ...scenario.classes.flatMap((cls) => ["attribute", "method"].flatMap((kind) =>
-              memberLines(scenario, cls, kind).map((line) => ({
-                head: `${cls} ${kind}`,
-                options: challengeAnswer(line),
-              })))),
+              memberLines(scenario, cls, kind).map((line, _, list) => {
+                // Every other name and type the grader takes for this line, as graded (gradeCtx).
+                const more = acceptedVariants(line, list, kind, gradeCtx(scenario, cls));
+                return {
+                  head: `${cls} ${kind}`,
+                  options: challengeAnswer(line),
+                  also: [{ label: "also as names", items: more.names }, { label: "other types", items: more.types }],
+                };
+              }))),
             ...scenario.relations.map((r) => ({
               head: `${r.p} — ${r.q}`,
               options: [`${r.rel}${DIRECTIONAL.includes(r.rel) ? `, symbol at ${r.p}` : ""}`],
@@ -1388,7 +1456,7 @@ export default function ClassDiagramScenarios() {
               disabled={!report}
               title={report ? undefined : "Ask for feedback first"}
             >
-              {index === practiceScenarios.length - 1 ? "Finish" : "Next"}
+              {lastScenario ? "Finish" : "Next"}
             </button>
           </div>
         </div>

@@ -34,6 +34,7 @@ function topicProgress(attempts, key) {
 }
 
 import "../css/LearnBasics_css.css";
+import { useLogoutConfirm } from "../components/LogoutConfirm";
 
 const NAV_ITEMS = [
   { to: "/dashboard", label: "Dashboard", end: true },
@@ -100,19 +101,13 @@ export default function LearnBasics() {
     loadUser();
   }, []);
 
-  async function handleLogout() {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      console.error("Logout failed:", error.message);
-      return;
-    }
-    navigate("/", { replace: true });
-  }
+  const [handleLogout, logoutDialog] = useLogoutConfirm();
 
   return (
     <div className="app-shell">
       {/* ===== Top navigation ===== */}
       <TopNav username={username} onLogout={handleLogout} />
+      {logoutDialog}
 
       {/* ===== Main content ===== */}
       <main className="learn-basics">

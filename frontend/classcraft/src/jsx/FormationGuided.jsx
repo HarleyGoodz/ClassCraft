@@ -47,6 +47,7 @@ import {
   gradeAttribute,
   gradeClassName,
   gradeMethod,
+  guidedVariants,
 } from "../utils/formationGrade.js";
 import { useLearningAttemptTracking } from "../hooks/useLearningAttemptTracking";
 import { CHALLENGES } from "../utils/challenges";
@@ -54,7 +55,7 @@ import ChallengeTopNav from "../components/challenge/ChallengeTopNav";
 import ActivityTopBar from "../components/ActivityTopBar";
 import PipAvatar from "../components/pip/PipAvatar";
 import { StreakMeter, TypeOut } from "../components/guided/GuidedParts";
-import { reducedMotion, shuffle } from "../components/guided/guidedUtils";
+import { levelFor, pickByLevel, reducedMotion, shuffle } from "../components/guided/guidedUtils";
 import PartyPop from "../components/PartyPop";
 import TestAnswerKey from "../components/TestAnswerKey";
 import { playDropTing } from "../utils/practiceSounds";
@@ -68,14 +69,20 @@ const CHALLENGE = CHALLENGES["class-diagram-formation"];
 // Testing-only answer key: every line the box accepts, each accepted name with each accepted
 // type (gradeClassName / gradeAttribute / gradeMethod in formationGrade.js).
 const LISTS = ["List", "ArrayList", "Set", "Map"];
+// The "also" groups are the other names and types the grader takes for the part (guidedVariants).
 function answerFor(step, guide) {
   if (step.kind === "class") return { head: "Class name", options: guide.className };
+  const also = (part, kind) => {
+    const v = guidedVariants(part, kind, gradeCtx(step, guide));
+    return [{ label: "also as names", items: v.names }, { label: "other types", items: v.types }];
+  };
   if (step.kind === "attr") {
     const a = guide.attributes[step.index];
     return {
       head: `Attribute ${step.index + 1}`,
       options: a.names.flatMap((name) => a.types.map((type) => `- ${name} : ${type}`)),
       note: a.types.some((type) => LISTS.includes(type)) ? "List<Item> counts as List" : null,
+      also: also(a, "attribute"),
     };
   }
   const m = guide.methods[step.index];
@@ -83,15 +90,27 @@ function answerFor(step, guide) {
     head: `Method ${step.index + 1}`,
     options: m.names.flatMap((name) => m.returns.map((type) => `+ ${name}() : ${type}`)),
     note: "parameters are optional, written name : Type",
+    also: also(m, "method"),
   };
 }
 
-const ALL_IDS = SCENARIOS.map((s) => s.id).filter((id) => GUIDED_FORMATION[id]);
+const ALL_IDS = Object.keys(GUIDED_FORMATION).map(Number);
+
+// What the grader knows for one part: the scenario's words and the class name widen what counts
+// as the same name, and the other parts of the same kind (siblings) narrow it (formationGrade.js).
+function gradeCtx(step, guide) {
+  const others = (list) => list.filter((_, i) => i !== step.index).flatMap((part) => part.names);
+  return {
+    className: guide.className[0],
+    text: guide.text.replace(/\[\[([^|\]]+)\|[^\]]+\]\]/g, "$1"),
+    siblings: others(step.kind === "attr" ? guide.attributes : guide.methods),
+  };
+}
 
 function grade(step, guide, typed) {
   if (step.kind === "class") return gradeClassName(typed, guide.className);
-  if (step.kind === "attr") return gradeAttribute(typed, guide.attributes[step.index]);
-  return gradeMethod(typed, guide.methods[step.index]);
+  if (step.kind === "attr") return gradeAttribute(typed, guide.attributes[step.index], gradeCtx(step, guide));
+  return gradeMethod(typed, guide.methods[step.index], gradeCtx(step, guide));
 }
 
 // What Pip asks for a step. first: the first attribute (or method) after the step before it.
@@ -129,17 +148,19 @@ export default function FormationGuided() {
 
   const [queue] = useState(() => shuffle(ALL_IDS));
   const [currentId, setCurrentId] = useState(null);
-  const id = currentId ?? queue.find((x) => !passed.has(String(x))) ?? queue[0];
-  const scenario = SCENARIOS.find((s) => s.id === id);
+  const [sessionRuns, setSessionRuns] = useState([]);
+  // The level of the next question follows this visit's results (levelFor), from level 1: up after a perfect run, down only after two misses.
+  const levelOf = (x) => GUIDED_FORMATION[x]?.level ?? 1;
+  const runs = sessionRuns;
+  const id = currentId ?? pickByLevel(queue, levelOf, levelFor(runs), passed);
   const guide = GUIDED_FORMATION[id];
+  // The newer, harder questions carry their own title; the first ten share it with SCENARIOS.
+  const title = guide.title ?? SCENARIOS.find((s) => s.id === id)?.title;
   const steps = guidedSteps(guide);
 
   const [results, setResults] = useState([]);
   // How each part went this visit ([{ kind, ok }]); with the saved ones, Pip adapts to it.
   const [sessionLog, setSessionLog] = useState([]);
-  // Each question finished on this visit (true = every part right); with the saved ones it
-  // makes the streak that opens Challenge mode.
-  const [sessionRuns, setSessionRuns] = useState([]);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
@@ -261,10 +282,7 @@ export default function FormationGuided() {
   }
 
   function nextQuestion() {
-    const from = queue.indexOf(id);
-    const order = [...queue.slice(from + 1), ...queue.slice(0, from + 1)];
-    const nextId = order.find((x) => !passed.has(String(x)) && x !== id) ?? order[0];
-    setCurrentId(nextId);
+    setCurrentId(pickByLevel(queue, levelOf, levelFor(runs), passed, id));
     setResults([]);
     setDraft("");
     setViewing(null);
@@ -299,15 +317,17 @@ export default function FormationGuided() {
   const feedback = last && !(allRight && !last.note) && notesOn(last, lastStep.kind);
   const reached = allRight && unlocked;
   const ask = !finished
-    ? askFor(step, at === 0 || steps[at - 1].kind !== step.kind, scenario.title)
+    ? askFor(step, at === 0 || steps[at - 1].kind !== step.kind, title)
     : allRight
       ? (
         <span className="gf-win">
           <span className="gf-win-title">{WIN_LINES[(Number(id) || 0) % WIN_LINES.length]}</span>
-          <span className="gf-win-stars" aria-label={`${doneCount} of ${GUIDED_GOAL} in a row`}>
-            {Array.from({ length: GUIDED_GOAL }, (_, i) => (
-              <i key={i} className={`${i < doneCount ? "is-on" : ""}${i === doneCount - 1 ? " is-new" : ""}`} style={{ "--i": i }} />
+          {/* One star per part, as on the box: every one earned. */}
+          <span className="gf-win-stars" aria-label={`${results.length} stars`}>
+            {Array.from({ length: results.length }, (_, i) => (
+              <i key={i} className={`is-on${i === results.length - 1 ? " is-new" : ""}`} style={{ "--i": i }} />
             ))}
+            <span className="gf-win-count" aria-hidden="true">{results.length} stars</span>
           </span>
           <span className="gf-win-line">
             {reached
@@ -466,7 +486,7 @@ export default function FormationGuided() {
       <main className="class-diagram-formation formation-guided">
         <ActivityTopBar right={<StreakMeter count={doneCount} unlocked={unlocked} onOpen={() => navigate(CHALLENGE.path, { state: { learningAttempts: attempts } })} />} />
         <div className="gf-head">
-          <h1 className="cdf-title">{scenario.title}</h1>
+          <h1 className="cdf-title">{title}</h1>
           <span className="gf-tag">Guided by Pip</span>
         </div>
         {trackingError && <p role="alert" style={{ color: "var(--cc-err)" }}>{trackingError}</p>}
@@ -495,7 +515,7 @@ export default function FormationGuided() {
           <div className="gf-box-wrap">
             {allRight && <span key={`stamp-${id}`} className="gf-stamp" aria-hidden="true">★ Class built ★</span>}
             {pointer !== null && <span className="gf-pointer" style={{ top: pointer }} aria-hidden="true">▶</span>}
-            <div ref={boxRef} className={`cdf-uml-box gf-box${allRight ? " is-complete" : ""}`} key={id}>
+            <div ref={boxRef} className={`cdf-uml-box gf-box${steps.length > 4 ? " is-long" : ""}${allRight ? " is-complete" : ""}`} key={id}>
               <div className="cdf-uml-section cdf-uml-class gf-section">
                 <span className="cdf-section-label">Class Name</span>
                 {row("class", 0)}

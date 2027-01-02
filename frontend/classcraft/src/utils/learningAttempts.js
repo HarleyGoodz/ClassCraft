@@ -4,7 +4,7 @@ import { CDC_SCENARIOS } from "../questionBank/classDiagramConstruction.jsx";
 import { FORMATION_CHALLENGE_SCENARIOS } from "../questionBank/formationChallenge.js";
 import { RM_CHALLENGE_KEY, RM_CHALLENGE_SCENARIOS } from "../questionBank/relationshipsMultiplicityChallenge.js";
 import { OOP_CHALLENGE_SCENARIOS } from "../questionBank/oopChallenge.js";
-import { GUIDED_FORMATION_KEY } from "../questionBank/formationGuided.js";
+import { GUIDED_FORMATION, GUIDED_FORMATION_KEY } from "../questionBank/formationGuided.js";
 import { RM_GUIDED_KEY, RM_KEY, RM_SCENARIOS } from "../questionBank/relationshipsMultiplicity.js";
 import { OOP_GUIDED_KEY, OOP_GUIDED_SCENARIOS, OOP_KEY } from "../questionBank/oopModelingGuided.js";
 import { GO1_ACTIVITY_KEY, GO1_CONCEPTS } from "../questionBank/go1Concepts.js";
@@ -46,7 +46,10 @@ export function hasAttemptBelowTarget(scenario, target = TARGET_FIRST_ATTEMPT_AC
 const SKILL_SCENARIOS = {
   "class-diagram-formation": formationQuestions.map((question) => [question.id, question.title]),
   // Guided by Pip: saved only as finished all right, so it is not in LEARNING_ACTIVITIES (no metrics).
-  [GUIDED_FORMATION_KEY]: formationQuestions.map((question) => [question.id, question.title]),
+  [GUIDED_FORMATION_KEY]: Object.entries(GUIDED_FORMATION).map(([id, guide]) => [
+    Number(id),
+    guide.title ?? formationQuestions.find((question) => question.id === Number(id))?.title,
+  ]),
   [RM_GUIDED_KEY]: RM_SCENARIOS.map((question) => [question.id, `${question.classA} — ${question.classB}`]),
   [RM_KEY]: RM_SCENARIOS.map((question) => [question.id, `${question.classA} — ${question.classB}`]),
   [OOP_GUIDED_KEY]: OOP_GUIDED_SCENARIOS.map((question) => [question.id, `${question.classA} — ${question.classB}`]),
@@ -66,7 +69,46 @@ const CONSTRUCTION_SCENARIO_LABELS = new Map(
   CDC_SCENARIOS.map((scenario) => [String(scenario.id), scenario.title])
 );
 
+/*
+ * The dashboard's Skill Development experiences: each counts its practice with Pip, its
+ * Challenge mode and the older practice() tries together (skillDashboardAttempts).
+ */
+export const SKILL_EXPERIENCE_SOURCES = [
+  { key: "class-diagram-formation", pip: GUIDED_FORMATION_KEY, challenge: "class-diagram-formation-challenge" },
+  { key: RM_KEY, pip: RM_GUIDED_KEY, challenge: RM_CHALLENGE_KEY },
+  { key: OOP_KEY, pip: OOP_GUIDED_KEY, challenge: "oop-class-modeling-challenge" },
+];
+/**
+ * The attempts of every Skill Development experience, under the experience's key. A try with Pip
+ * is saved as all right or not; here it is scored by its parts (the parts right of all parts),
+ * like the other tries. Scenario keys get "pip:" / "challenge:" so the modes stay apart.
+ */
+export function skillDashboardAttempts(attempts) {
+  const out = [];
+  for (const source of SKILL_EXPERIENCE_SOURCES) {
+    for (const attempt of attempts) {
+      if (attempt.activityKey === source.key) out.push(attempt);
+      else if (attempt.activityKey === source.pip) {
+        const parts = attempt.submittedResponse?.results;
+        out.push({
+          ...attempt,
+          activityKey: source.key,
+          scenarioKey: `pip:${attempt.scenarioKey}`,
+          ...(parts?.length ? { correctElements: parts.filter((part) => part.ok).length, requiredElements: parts.length } : {}),
+        });
+      } else if (attempt.activityKey === source.challenge) {
+        out.push({ ...attempt, activityKey: source.key, scenarioKey: `challenge:${attempt.scenarioKey}` });
+      }
+    }
+  }
+  return out;
+}
+
 export function getScenarioLabel(activityKey, scenarioKey) {
+  // A dashboard key (skillDashboardAttempts): the scenario's name and its mode.
+  const mode = String(scenarioKey).match(/^(pip|challenge):(.*)$/);
+  const source = mode && SKILL_EXPERIENCE_SOURCES.find((s) => s.key === activityKey);
+  if (source) return `${getScenarioLabel(source[mode[1]], mode[2])} (${mode[1] === "pip" ? "with Pip" : "Challenge"})`;
   if (activityKey === "class-diagram-construction") {
     return CONSTRUCTION_SCENARIO_LABELS.get(String(scenarioKey)) ?? `Scenario ${scenarioKey}`;
   }
