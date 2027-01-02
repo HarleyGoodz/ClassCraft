@@ -165,15 +165,14 @@
    load, so the page below doesn't move; an empty line shows no frame. */
 .next-step {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem 0.6rem;
+  gap: 1.1rem;
   width: fit-content;
   max-width: 100%;
-  min-height: 32px;
+  min-height: 50px;
   box-sizing: border-box;
   margin: 0;
-  padding: 0.2rem 0.25rem 0.2rem 0.6rem;
+  padding: 0.45rem 0.45rem 0.45rem 0.8rem;
   border: 1px solid var(--cc-line-3);
   background: var(--cc-surface);
 }
@@ -185,26 +184,44 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.next-step-text { color: var(--cc-ink); font-size: 0.76rem; }
-/* Sizes set outright so the page's general button rules don't make it bigger. */
+/* Two lines: "NEXT" and where to go, then how far along (Pip's streak as small squares). */
+.next-step-body { display: grid; grid-template-columns: auto 1fr; column-gap: 0.6rem; row-gap: 0.1rem; align-items: baseline; min-width: 0; }
+.next-step-title { color: var(--cc-ink); font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.next-step-meta {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--cc-muted);
+  font-family: var(--cc-font-mono);
+  font-size: 0.68rem;
+}
+.next-step-pips { display: inline-flex; gap: 3px; }
+.next-step-pips i { width: 8px; height: 8px; border: 1px solid var(--cc-line-3); background: transparent; }
+.next-step-pips i.is-on { border-color: var(--cc-lime); background: var(--cc-lime); }
+/* The page's main action: the one solid lime control. Sizes are set outright so general link
+   and button rules don't change them. */
 .next-step-button {
+  display: inline-flex;
+  align-items: center;
   min-height: 0;
-  height: 24px;
+  flex: none;
+  height: 32px;
   margin: 0;
-  padding: 0 0.55rem;
-  line-height: 22px;
+  padding: 0 0.8rem;
+  text-decoration: none;
   border: 1px solid var(--cc-lime);
   border-radius: 0;
   color: var(--cc-on-lime);
   background: var(--cc-lime);
   font-family: var(--cc-font-mono);
-  font-size: 0.68rem;
+  font-size: 0.72rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
-.next-step-button:hover { box-shadow: 3px 3px 0 var(--cc-ink); transform: translate(-1px, -1px); }
+.next-step-button:hover { color: var(--cc-on-lime); box-shadow: 3px 3px 0 var(--cc-ink); transform: translate(-1px, -1px); }
 .next-step-button:focus-visible { outline: 2px solid var(--cc-white); outline-offset: 2px; }
 
 /* Experience names open that experience's practice page. */
@@ -382,9 +399,17 @@
 }
 
 .summary-card-value-wrap:hover .summary-card-breakdown-tooltip,
-.summary-card-value-wrap:focus .summary-card-breakdown-tooltip {
+.summary-card-value-wrap.is-open .summary-card-breakdown-tooltip {
   display: block;
 }
+
+/* Clicking or tapping the number opens its details. */
+.summary-card-value-wrap { cursor: pointer; }
+.app-shell .summary-card-value-wrap .summary-value { white-space: nowrap; }
+
+/* The overview leads with one measure; the others are quieter (white, not lime). */
+.app-shell .summary-card:not(.summary-card--lead) .summary-value { color: var(--cc-ink); }
+.app-shell .summary-card--lead .summary-value { font-size: 2.3rem; }
 
 .summary-card-breakdown-tooltip strong {
   display: block;
@@ -518,8 +543,8 @@
 .construction-progress-table th:nth-child(2),
 .construction-progress-table th:nth-child(3) { width: 15%; }
 .construction-progress-table th:nth-child(4) { width: 12%; }
-.construction-progress-table th:nth-child(5) { width: 14%; }
-.construction-progress-table th:nth-child(6) { width: 7%; }
+.construction-progress-table th:nth-child(5) { width: 8%; }
+.construction-progress-table th:nth-child(6) { width: 14%; }
 
 .progress-table details > summary {
   color: var(--cc-info);
@@ -606,7 +631,6 @@
   align-items: center;
   gap: 0.6rem;
   width: 100%;
-  cursor: help;
 }
 
 .progress-table .accuracy-breakdown {
@@ -700,9 +724,15 @@
 }
 
 .accuracy-breakdown:hover .accuracy-breakdown-panel,
-.accuracy-breakdown:focus-within .accuracy-breakdown-panel {
+.accuracy-breakdown.is-open .accuracy-breakdown-panel {
   display: block;
 }
+
+/* Bars that open their working-out: a pointer and a dotted underline under the number. */
+.accuracy-breakdown[role="button"],
+.consistency-metric[role="button"] { cursor: pointer; }
+.accuracy-breakdown[role="button"] .accuracy-bar-label,
+.consistency-metric[role="button"] .consistency-bar-label { text-decoration: underline dotted; text-underline-offset: 3px; }
 
 .accuracy-breakdown-panel strong {
   display: block;
@@ -788,7 +818,7 @@
 }
 
 .consistency-metric--interactive:hover .consistency-breakdown-panel,
-.consistency-metric--interactive:focus-within .consistency-breakdown-panel {
+.consistency-metric--interactive.is-open .consistency-breakdown-panel {
   display: block;
 }
 
@@ -897,6 +927,96 @@
   .progress-table .consistency-bar-label {
     font-size: 0.68rem;
   }
+}
+
+/* ==================================================================
+   First load: stand-in blocks (DashboardSkeleton) instead of zeros
+   ================================================================== */
+.dash-skeleton { display: grid; gap: 1.5rem; margin-top: 2.25rem; }
+.dash-skeleton-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem; }
+.dash-skeleton span { display: block; border: 1px solid var(--cc-line); background: var(--cc-surface); animation: dash-pulse 1.4s ease-in-out infinite; }
+.dash-skeleton-cards span { height: 128px; }
+.dash-skeleton-table { height: 250px; }
+.dash-skeleton-badges { height: 220px; }
+@keyframes dash-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .dash-skeleton span { animation: none; } }
+
+/* ==================================================================
+   Phone and small tablet
+   ================================================================== */
+@media (max-width: 720px) {
+  /* Table rows become stacked blocks: the column name on the left, the value on the right. */
+  .app-shell .progress-table,
+  .app-shell .progress-table tbody,
+  .app-shell .progress-table tr,
+  .app-shell .progress-table td { display: block; width: 100%; box-sizing: border-box; }
+  .app-shell .progress-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .app-shell .progress-table tbody tr { padding: 0.75rem 1rem; border-bottom: 1px solid var(--cc-line); }
+  .app-shell .progress-table tbody tr:last-child { border-bottom: 0; }
+  .app-shell .progress-table tbody td,
+  .app-shell .progress-table tbody td:first-child {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 34px;
+    padding: 0.2rem 0;
+    border: 0;
+    text-align: right;
+    overflow-wrap: normal;
+  }
+  .app-shell .progress-table tbody td[data-label]::before {
+    content: attr(data-label);
+    flex: none;
+    color: var(--cc-muted);
+    font-family: var(--cc-font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: left;
+  }
+  /* The row's name is its heading. */
+  .app-shell .progress-table tbody td:first-child { padding-bottom: 0.4rem; font-size: 0.95rem; text-align: left; }
+  .app-shell .progress-table tbody td:first-child::before { content: none; }
+  .app-shell .construction-progress-table .construction-scenario-cell { display: block; padding: 0 0 0.4rem; }
+  .app-shell .progress-table .accuracy-breakdown,
+  .app-shell .progress-table .consistency-metric { width: 170px; max-width: 55%; margin: 0; }
+  /* Stacked rows sit on the right, so their panels open leftwards inside the screen. */
+  .app-shell .progress-table .accuracy-breakdown-panel,
+  .app-shell .progress-table .consistency-breakdown-panel { right: 0; left: auto; width: min(280px, calc(100vw - 3rem)); }
+}
+
+@media (max-width: 640px) {
+  /* Nav: logo and account on one row, the page links in a row under them that scrolls sideways. */
+  .app-shell .topnav-inner { gap: 0 0.75rem; min-height: 0; }
+  .app-shell .topnav-brand { padding: 0.75rem 0; font-size: 1.05rem; }
+  .app-shell .topnav-user { order: 2; margin-left: auto; padding: 0.5rem 0; gap: 0.5rem; }
+  .app-shell .topnav-username { display: none; }
+  .app-shell .topnav-links {
+    order: 3;
+    flex: 1 0 100%;
+    flex-wrap: nowrap;
+    margin: 0 -1rem;
+    padding: 0 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .app-shell .topnav-links::-webkit-scrollbar { display: none; }
+  .app-shell .topnav-link { flex: none; min-height: 40px; white-space: nowrap; }
+
+  /* Cards: two small ones per row instead of four tall ones stacked. */
+  .app-shell .summary-grid,
+  .app-shell .dash-skeleton-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+  .app-shell .summary-card { padding: 0.8rem; }
+  .app-shell .summary-value { font-size: 1.45rem; }
+  .app-shell .summary-sub { font-size: 0.72rem; }
+  .app-shell .my-progress-header h1 { font-size: 2rem; }
 }
 
 /* ==================================================================

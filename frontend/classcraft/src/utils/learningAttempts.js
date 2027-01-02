@@ -65,6 +65,7 @@ const SKILL_SCENARIOS = {
   [GO3_ACTIVITY_KEY]: GO3_CONCEPTS.map((concept) => [concept.id, concept.title]),
   [GO4_ACTIVITY_KEY]: GO4_CONCEPTS.map((concept) => [concept.id, concept.title]),
 };
+export const CONSTRUCTION_SCENARIO_COUNT = CDC_SCENARIOS.length;
 const CONSTRUCTION_SCENARIO_LABELS = new Map(
   CDC_SCENARIOS.map((scenario) => [String(scenario.id), scenario.title])
 );

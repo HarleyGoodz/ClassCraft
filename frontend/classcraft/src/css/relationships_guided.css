@@ -122,7 +122,7 @@
   font-size: 0.8rem;
   font-weight: 700;
   color: var(--cc-ink);
-  animation: rg-drop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: rg-drop 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .rg-chip .rg-mini { width: 36px; }
 @keyframes rg-drop { from { transform: translateY(-10px) scale(0.85); opacity: 0; } }
@@ -151,7 +151,7 @@
 }
 .rg-end:hover .rg-end-ring { background: color-mix(in srgb, var(--gf-spot) 25%, transparent); }
 @keyframes rg-ring { 50% { border-color: var(--pip-gold); transform: scale(1.12); } }
-.rg-end-sym { position: absolute; top: 50%; transform: translateY(-50%); line-height: 0; animation: rg-pop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.rg-end-sym { position: absolute; top: 50%; transform: translateY(-50%); line-height: 0; animation: rg-pop 0.35s cubic-bezier(0.22, 1, 0.36, 1); }
 .rg-end-sym.at-a { left: 0; }
 .rg-end-sym.at-b { right: 0; }
 @keyframes rg-pop { from { transform: translateY(-50%) scale(0.3); opacity: 0; } }
@@ -385,7 +385,7 @@
 /* Done: the diagram glides up into the space the empty tray leaves (--rg-lift, set by the page). */
 .rel-guided:not(.is-challenge) .rg-board > .rg-diagram {
   transform: translateY(calc(-1 * var(--rg-lift, 0px)));
-  transition: transform 0.7s cubic-bezier(0.34, 1.25, 0.64, 1) 0.15s;
+  transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1) 0.15s;
 }
 @media (prefers-reduced-motion: reduce) {
   .rel-guided:not(.is-challenge) .rg-board > .rg-diagram { transition: none; }

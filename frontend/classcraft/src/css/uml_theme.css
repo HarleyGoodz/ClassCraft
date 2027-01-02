@@ -1505,13 +1505,6 @@ form.simple-auth-form h2::after {
   text-transform: uppercase;
 }
 
-/* One solid lime header bar across the whole table. */
-.progress-table thead th {
-  border-bottom-color: var(--cc-lime);
-  background: var(--cc-lime);
-  color: var(--cc-on-lime);
-  font-weight: 600;
-}
 
 .progress-table tbody tr:last-child td {
   border-bottom: 0;
@@ -1771,7 +1764,7 @@ form.simple-auth-form h2::after {
   color: var(--cc-ink);
   background: var(--cc-panel);
   box-shadow: 0 24px 80px rgb(0 0 0 / 42%);
-  animation: topic-confirm-pop 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  animation: topic-confirm-pop 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .topic-confirm-dialog h2 { margin: 0 0 0.65rem; font-size: 1.15rem; color: var(--cc-white); }
 .topic-confirm-dialog p { margin: 0; color: var(--cc-text); line-height: 1.5; }

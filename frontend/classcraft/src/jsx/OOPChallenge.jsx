@@ -29,6 +29,7 @@ import ChallengeGate from "../components/challenge/ChallengeGate";
 import ChallengeTopNav from "../components/challenge/ChallengeTopNav";
 import ActivityTopBar from "../components/ActivityTopBar";
 import PartyPop from "../components/PartyPop";
+import { useStuckPrompt } from "../components/challenge/StuckPrompt";
 import TestAnswerKey from "../components/TestAnswerKey";
 import { SkipPrompt } from "../components/guided/GuidedParts";
 import { MiniLine, Symbol } from "../components/guided/RelationshipLine";
@@ -59,6 +60,7 @@ export function OOPChallengeActivity({ questions }) {
   const navigate = useNavigate();
   const { startDrag, previewElement } = usePointerDragDrop();
   const { recordAttempt, trackingError } = useLearningAttemptTracking(location.state?.learningAttempts);
+  const stuck = useStuckPrompt(CHALLENGE);
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const scenario = questions[currentIndex];
@@ -128,6 +130,7 @@ export function OOPChallengeActivity({ questions }) {
     setIsSubmitted(true);
     setArmed(null);
     if (grade.points === grade.max) setCelebrate(true);
+    stuck.report(grade.points, grade.max);
     await save();
   }
   function goNext() {
@@ -388,6 +391,7 @@ export function OOPChallengeActivity({ questions }) {
         </div>
 
         <PartyPop active={celebrate} message={null} onDone={() => setCelebrate(false)} />
+        {stuck.prompt}
         {confirmSkip && (
           <SkipPrompt
             empty={!anyPlaced}

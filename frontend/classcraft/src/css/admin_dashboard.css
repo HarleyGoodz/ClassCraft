@@ -66,7 +66,7 @@
 
 .admin-table tbody tr.is-selected {
   background: var(--cc-blue-tint);
-  box-shadow: inset 3px 0 0 var(--cc-lime);
+  box-shadow: inset 0 0 0 1px var(--cc-lime);
 }
 
 .admin-score-bar {

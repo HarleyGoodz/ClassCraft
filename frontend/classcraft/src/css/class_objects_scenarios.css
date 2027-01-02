@@ -209,7 +209,7 @@
 /* ---------- Objects drawn as actual things ---------- */
 /* Each object card "stamps" out of the blueprint when a scenario appears. */
 .object-stamp {
-  animation: object-stamp-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  animation: object-stamp-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes object-stamp-in {
@@ -248,7 +248,7 @@
   color: var(--cc-ink);
   font-size: 0.82rem;
   line-height: 1.4;
-  animation: object-bubble-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: object-bubble-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes object-bubble-pop {
@@ -424,7 +424,7 @@
 .thing-book.is-open {
   transform-box: fill-box;
   transform-origin: center;
-  animation: thing-open 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: thing-open 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes thing-open {
@@ -543,7 +543,7 @@
   font-family: var(--cc-font-body);
   transform-box: fill-box;
   transform-origin: left bottom;
-  animation: thing-woof 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: thing-woof 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .thing-woof--small {
@@ -598,7 +598,7 @@
 }
 
 .thing-stamp {
-  animation: thing-stamp 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: thing-stamp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes thing-stamp {
@@ -625,7 +625,7 @@
 }
 
 .thing-pop {
-  animation: thing-woof 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: thing-woof 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .thing-flash {
@@ -649,7 +649,7 @@
 .thing-part {
   transform-box: fill-box;
   transform-origin: center bottom;
-  animation: thing-part-in 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: thing-part-in 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes thing-part-in {
@@ -676,7 +676,7 @@
 }
 
 .object-alive .object-thing {
-  animation: object-alive-jump 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  animation: object-alive-jump 0.6s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes object-alive {

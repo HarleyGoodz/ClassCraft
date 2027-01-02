@@ -29,6 +29,9 @@ export const CHALLENGES = {
     // Practised with Pip, with no scores: GUIDED_GOAL guided questions right in a row open the challenge.
     guided: true,
     guidedKey: GUIDED_FORMATION_KEY,
+    // Where "Finding these tricky?" (StuckPrompt.jsx) sends a learner who keeps missing.
+    guidedPath: "/skill-development/class-diagram-formation",
+    lesson: { path: "/learn-basics/class-construction", title: "Writing a Class in UML" },
   },
   [RM_KEY]: {
     key: RM_CHALLENGE_KEY,
@@ -40,6 +43,8 @@ export const CHALLENGES = {
     // Practised with Pip (RelationshipsMultiplicityGuided.jsx).
     guided: true,
     guidedKey: RM_GUIDED_KEY,
+    guidedPath: "/skill-development/relationships-multiplicity",
+    lesson: { path: "/learn-basics/relationships-multiplicity", title: "Connecting Classes" },
   },
   [OOP_KEY]: {
     key: "oop-class-modeling-challenge",
@@ -51,6 +56,8 @@ export const CHALLENGES = {
     // Practised with Pip (OOPModelingGuided.jsx).
     guided: true,
     guidedKey: OOP_GUIDED_KEY,
+    guidedPath: "/skill-development/oop-class-modeling",
+    lesson: { path: "/learn-basics/four-oop-pillars", title: "OOP Pillars in a Diagram" },
   },
 };
 
